@@ -239,3 +239,15 @@ main[role="main"] {                                /* PM 用栅格列做主区 *
 @media (max-width: 991.98px) {
     table > thead > tr > th { position: static !important; box-shadow: none; }
 }
+
+/* ============ 七、PM 顶栏常驻（S25，单系统试点） ============
+   只改 PM：页面仍整页滚动（不锁 body），侧栏保持 S23 吸顶，
+   顶栏在主列内 sticky，滚动时固定在窗口顶部。
+   其余四套的顶栏此前已满足或结构不同，后续逐套单独处理。 */
+@media (min-width: 992px) {
+    main[role="main"] > .navbar {
+        position: sticky;
+        top: 0;
+        z-index: 1035;
+    }
+}
