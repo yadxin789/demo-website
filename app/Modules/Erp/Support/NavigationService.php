@@ -281,6 +281,8 @@ class NavigationService
             return false;
         }
 
+        // 兼容配置里的裸路由名：补 erp. 前缀后再解析（与 resolveRouteName 同口径）
+        $routeName = $this->resolveRouteName($routeName) ?? $routeName;
         $route = Route::getRoutes()->getByName($routeName);
         if (! $route) {
             return false;
