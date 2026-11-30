@@ -87,6 +87,17 @@ echo '== HR 后台'
 for p in hr/admin hr/admin/users hr/admin/departments hr/admin/positions \
          hr/admin/roles hr/admin/ai-guide hr/admin/ops hr/admin/settings; do check hr "$p"; done
 
+echo '== 演示数据基线（每日零点复位用）'
+for c in erp pm shop mes hr; do
+  if [ -s "/var/lib/demo-baseline/$c.sqlite" ]; then
+    printf '  OK  %-42s %s\n' "baseline/$c.sqlite" "$(du -k "/var/lib/demo-baseline/$c.sqlite" | cut -f1)KB"
+    pass=$((pass+1))
+  else
+    printf '  ERR %-42s 基线缺失\n' "baseline/$c.sqlite"
+    fail=$((fail+1))
+  fi
+done
 echo
 echo "通过 $pass 项，失败 $fail 项"
 rm -rf "$J"
+

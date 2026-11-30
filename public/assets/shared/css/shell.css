@@ -178,3 +178,64 @@ main[role="main"] {                                /* PM 用栅格列做主区 *
 
 /* 徽标（badge）统一圆角 */
 .badge { border-radius: 6px; font-weight: 500; }
+
+/* ============ 五、滚动与表头固定（S23） ============
+   问题：主内容区滚动时侧栏跟着滚（PM/MES/Shop），表格表头滚出视口。
+   做法：桌面端把侧栏钉在视口顶部并自带纵向滚动；表格容器限高，表头 sticky。 */
+@media (min-width: 992px) {
+    /* 侧栏固定：PM 栅格列 / Shop grid 列 / MES·HR flex 列
+       （ERP 的 .sidebar 本来就是 position:fixed，不在此列，避免主区偏移翻倍） */
+    nav.sidebar,
+    .app-sidebar,
+    .mes-side,
+    .hr-side {
+        position: sticky !important;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+        overflow-x: hidden;
+        scrollbar-width: thin;
+    }
+
+    nav.sidebar,
+    .app-sidebar,
+    .mes-side,
+    .hr-side {
+        align-self: start;
+    }
+
+    /* 侧栏滚动条不挤压内容 */
+    nav.sidebar::-webkit-scrollbar,
+    .app-sidebar::-webkit-scrollbar,
+    .mes-side::-webkit-scrollbar,
+    .hr-side::-webkit-scrollbar { width: 6px; }
+    nav.sidebar::-webkit-scrollbar-thumb,
+    .app-sidebar::-webkit-scrollbar-thumb,
+    .mes-side::-webkit-scrollbar-thumb,
+    .hr-side::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .22); border-radius: 3px; }
+
+    /* 表格：限高成独立滚动区，表头 sticky */
+    .table-responsive {
+        max-height: calc(100vh - 210px);
+        overflow: auto;
+    }
+
+    .table-responsive > .table,
+    .table-responsive > table { margin-bottom: 0; }
+
+    table > thead > tr > th {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        background: #f8fafc !important;
+        box-shadow: inset 0 -1px 0 var(--shell-card-border);
+    }
+
+    /* 表头单元格在 sticky 状态下保持不透明（含排序按钮底色） */
+    table > thead > tr > th > * { position: relative; z-index: 1; }
+}
+
+/* 窄屏：侧栏为抽屉（fixed），表头不 sticky（卡片流下无意义） */
+@media (max-width: 991.98px) {
+    table > thead > tr > th { position: static !important; box-shadow: none; }
+}
