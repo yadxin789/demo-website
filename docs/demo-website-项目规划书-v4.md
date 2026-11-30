@@ -818,3 +818,9 @@ PM 那 2 条是形式差异：`/admin/departments/{id}`、`/admin/roles/{id}` �
 S24 的"body 锁 100vh + 主内容区滚动"方案在 PM 项目详情页实测失效：主列被压成横向滚动、内容区出现大面积空白，五个系统结构差异（栅格 / flex / grid / fixed）无法用一套 body 级规则统一。已整体 revert（`77bb044`）并重新部署，线上恢复为 S23 状态（侧栏吸顶 + 表格限高、表头 sticky），冒烟 138 项全绿。
 
 后续若再做，改为逐系统单独实现、每套先在 PM 验证，不再全站一刀切。
+
+**12.25 S25 顶栏常驻（逐系统实施）**
+
+- PM：`main[role="main"] > .navbar` 加 `position: sticky; top: 0; z-index: 1035`，顶栏随整页滚动固定在窗口顶部；页面仍整页滚动，不锁 body，侧栏沿用 S23 吸顶。
+- MES / 百货：`.mes-topbar`、`.app-topbar` 同样加 sticky，沿用各自原有底色；ERP `.topbar`、HR `.hr-topbar` 此前已是 sticky，无需改动。
+- 与 S24 的区别：只动顶栏定位，不改 body 高度、不改主内容区滚动容器、不动栅格宽度，因此不会再出现内容区压缩或横向滚动。
