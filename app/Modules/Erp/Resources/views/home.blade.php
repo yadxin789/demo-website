@@ -15,7 +15,11 @@
 
 @if ($dashboard['no_position'])
 <div class="alert alert-warning">
-    当前账号未绑定任何岗位角色，工作台不展示业务指标。请联系系统管理员在「岗位管理」中为你的账号绑定岗位。
+    @if (! empty($dashboard['has_position']))
+        当前岗位暂未匹配到可用的业务菜单与指标，请联系管理员检查岗位与角色配置。
+    @else
+        当前账号尚未分配岗位，工作台不展示业务指标。请联系系统管理员在「岗位管理」中为你的账号绑定岗位。
+    @endif
 </div>
 @endif
 

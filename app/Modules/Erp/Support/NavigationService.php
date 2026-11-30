@@ -53,6 +53,7 @@ class NavigationService
             'position_name' => null,
             'department' => null,
             'no_position' => true,
+            'has_position' => false,
             'home' => null,
             'business' => [],
             'shared' => [],
@@ -63,7 +64,14 @@ class NavigationService
             return $result;
         }
 
-        $roleNames = method_exists($user, 'getRoleNames') ? $user->getRoleNames()->all() : [];
+        // 是否已分配岗位：无岗位的外部新注册账号才需要管理员手动绑岗；
+        // 已分配岗位但角色未匹配，属于岗位/角色配置问题，文案与处理方式不同。
+        $result['has_position'] = (bool) data_get($user, 'position_id');
+
+        // 生效角色 = spatie 已绑角色 ∪ 岗位固有角色（岗位确定即角色确定，角色关联缺失时按岗位回落）
+        $roleNames = method_exists($user, 'effectiveRoleNames')
+            ? $user->effectiveRoleNames()->all()
+            : (method_exists($user, 'getRoleNames') ? $user->getRoleNames()->all() : []);
 
         // 岗位匹配：角色名直接命中 + 旧角色名经 legacy_role_map 折算
         $matchedKeys = [];

@@ -4,10 +4,14 @@
 
 <nav class="nav flex-column">
     @if($nav['no_position'])
-        <div class="nav-section">未绑定岗位</div>
+        <div class="nav-section">{{ ! empty($nav['has_position']) ? '岗位未匹配' : '未绑定岗位' }}</div>
         <div class="px-3 py-2 small text-muted">
-            当前账号没有匹配的岗位角色，菜单已关闭。<br>
-            请联系管理员在「岗位管理」中绑定岗位。
+            @if (! empty($nav['has_position']))
+                当前岗位暂未匹配到可用菜单，请联系管理员检查岗位与角色配置。
+            @else
+                当前账号尚未分配岗位，菜单已关闭。<br>
+                请联系管理员在「岗位管理」中为你的账号绑定岗位。
+            @endif
         </div>
         <a class="nav-link" href="{{ route('erp.office.profile') }}">
             <i class="fa-solid fa-user-gear"></i>个人资料

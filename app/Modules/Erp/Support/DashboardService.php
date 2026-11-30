@@ -117,7 +117,7 @@ class DashboardService
     }
 
     /**
-     * @return array{position_name:?string, department:?string, cards: array<int, array>, quick_links: array<int, array>, no_position: bool}
+     * @return array{position_name:?string, department:?string, cards: array<int, array>, quick_links: array<int, array>, no_position: bool, has_position: bool}
      */
     public function forCurrentUser(): array
     {
@@ -162,6 +162,7 @@ class DashboardService
             'position_name' => $nav['position_name'],
             'department' => $nav['department'],
             'no_position' => $nav['no_position'],
+            'has_position' => $nav['has_position'] ?? false,
             'cards' => $cards,
             'charts' => $this->chartsForKeys($keys),
             // 快捷入口复用侧边栏的业务项（已做过权限与路由校验）
