@@ -260,6 +260,5 @@ main[role="main"] {                                /* PM 用栅格列做主区 *
         position: sticky;
         top: 0;
         z-index: 1035;
-        background: #fff;
     }
 }
