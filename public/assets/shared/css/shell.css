@@ -251,3 +251,15 @@ main[role="main"] {                                /* PM 用栅格列做主区 *
         z-index: 1035;
     }
 }
+
+/* ============ 八、MES / 百货顶栏常驻（S25 第二批） ============
+   同为纯 sticky，不锁 body、不改主区高度；ERP 与 HR 顶栏此前已是 sticky。 */
+@media (min-width: 992px) {
+    .mes-topbar,
+    .app-topbar {
+        position: sticky;
+        top: 0;
+        z-index: 1035;
+        background: #fff;
+    }
+}
