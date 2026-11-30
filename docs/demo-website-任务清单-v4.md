@@ -669,3 +669,11 @@ S5 与 S6 可并行；S5 必须在 S2 之后（要参照 ERP 的模型与 UI 规
 - [x] S23-B02 `tools/make-demo-baseline.ps1` 生成五库基线（Shop 补两份种子）
 - [x] S23-B03 线上 `/var/lib/demo-baseline` 部署 5 份基线 + `/usr/local/bin/demo-reset.sh` + `/etc/cron.d/demo-website-reset`（00:00）
 - [x] S23-B04 线上手动复位一次成功，冒烟 138 项全绿，已推送 main（d481aa7）
+
+## S24 锁定外壳（仅主内容区滚动）
+- [x] S24-A01 shell.css 新增锁定外壳规则：body 100vh/overflow hidden，主区滚动，窄屏不生效
+- [x] S24-A02 PM 加 `pm-body` 并让 main 成为滚动容器、navbar sticky、侧栏内滚
+- [x] S24-A03 百货布局右列加 `shop-main-col`，app-topbar sticky
+- [x] S24-A04 表格取消自建纵向滚动，thead sticky 贴顶栏下沿（按系统给 `--shell-topbar-h`）
+- [x] S24-B01 本地 11 个关键页 200；线上部署后冒烟 138 项全绿
+- [x] S24-C01 线上核对 pm-body / shop-main-col 标记；登录页、POS、移动端未改；推送 main（f880214）

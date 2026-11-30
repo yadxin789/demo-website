@@ -802,3 +802,13 @@ PM 那 2 条是形式差异：`/admin/departments/{id}`、`/admin/roles/{id}` �
 5. **定时任务**：`/usr/local/bin/demo-reset.sh`（切到站点根目录，以 www-data 执行 `demo:reset --force`，基线目录通过 `DEMO_BASELINE_DIR` 传入）；`/etc/cron.d/demo-website-reset` 每天 `0 0 * * *`（服务器时区 Asia/Shanghai）执行，日志 `/var/log/demo-website-reset.log`。
 6. **安全垫**：复位前把当前库备份到 `storage/app/demo-reset-backup/<时间戳>/`（只保留最近两份），失败可手工回滚；复位后 `Cache::flush()` + 权限缓存重置，避免旧库的角色/权限映射导致 403；同时清理 `-wal/-shm` 残留，防止覆盖后读到旧日志。
 7. **验收**：本地五个库复位后登录页与后台首页全部 200；线上手动执行一次复位成功（295/55/86/41/42 张表），基线文件 5 份就位；冒烟扩展到 138 项（新增 5 条基线存在性检查）全绿。
+
+**12.23 锁定外壳：顶栏 + 侧栏固定，仅主内容区滚动（S24）**
+
+1. **结构目标**：五个系统统一为"顶部导航 / 侧边栏 / 主内容区"三块；桌面端 `body{height:100vh;overflow:hidden}`，顶栏与侧栏不参与滚动，主内容区 `height:100vh; overflow-y:auto`，滚动条只出现在主内容区内。手机端（≤991px）完全不套这层，仍走原有抽屉 + 页面滚动。
+2. **PM**：`body` 加 `pm-body`；`container-fluid`/`row` 撑满 100vh，侧栏 `height:100%; min-height:0` 自滚，`main[role=main]` 成为滚动容器，顶栏 `.navbar` 在主区内 `position:sticky; top:0` 常驻。
+3. **ERP**：`.app-wrapper`/`.main-content` 锁 100vh，主列滚动；`.topbar` sticky（原本已 sticky，改为在主滚动区内生效）。
+4. **MES / HR**：`.mes-shell`/`.hr-shell` 锁 100vh，侧栏 100vh 自滚，`.mes-main`/`.hr-main` 滚动，顶栏 sticky。
+5. **百货零售**：布局右列新增 `shop-main-col` 类并锁 100vh 滚动，`.app-topbar` 补 sticky；`.app-shell` 高度锁 100vh。
+6. **表头常驻**：桌面端取消表格容器自建纵向滚动（`.table-responsive`/`.table-wrapper` 改为 `overflow:visible; max-height:none`），由主内容区承担滚动；`table > thead > tr > th` sticky，`top` 取 `--shell-topbar-h`（PM 60px、ERP 58px、MES/HR/Shop 56px）贴在顶栏下沿，横向溢出交给主内容区。≤991px 关闭 sticky。
+7. **验收**：本地五系统 11 个关键页 200；线上部署后冒烟 138 项全绿；线上 PM 项目详情含 `pm-body`、36 处菜单项，百货商品页含 `shop-main-col`；登录页、POS 收银台、移动端抽屉均未改动。
