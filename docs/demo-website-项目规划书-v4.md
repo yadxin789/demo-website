@@ -812,3 +812,9 @@ PM 那 2 条是形式差异：`/admin/departments/{id}`、`/admin/roles/{id}` �
 5. **百货零售**：布局右列新增 `shop-main-col` 类并锁 100vh 滚动，`.app-topbar` 补 sticky；`.app-shell` 高度锁 100vh。
 6. **表头常驻**：桌面端取消表格容器自建纵向滚动（`.table-responsive`/`.table-wrapper` 改为 `overflow:visible; max-height:none`），由主内容区承担滚动；`table > thead > tr > th` sticky，`top` 取 `--shell-topbar-h`（PM 60px、ERP 58px、MES/HR/Shop 56px）贴在顶栏下沿，横向溢出交给主内容区。≤991px 关闭 sticky。
 7. **验收**：本地五系统 11 个关键页 200；线上部署后冒烟 138 项全绿；线上 PM 项目详情含 `pm-body`、36 处菜单项，百货商品页含 `shop-main-col`；登录页、POS 收银台、移动端抽屉均未改动。
+
+**12.24 S24 回滚记录**
+
+S24 的"body 锁 100vh + 主内容区滚动"方案在 PM 项目详情页实测失效：主列被压成横向滚动、内容区出现大面积空白，五个系统结构差异（栅格 / flex / grid / fixed）无法用一套 body 级规则统一。已整体 revert（`77bb044`）并重新部署，线上恢复为 S23 状态（侧栏吸顶 + 表格限高、表头 sticky），冒烟 138 项全绿。
+
+后续若再做，改为逐系统单独实现、每套先在 PM 验证，不再全站一刀切。
