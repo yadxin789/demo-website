@@ -7,7 +7,7 @@ use App\Modules\Erp\Http\Requests\User\UserUpdateRequest;
 use App\Modules\Erp\Models\System\Tenant;
 use App\Modules\Erp\Models\Organization\Department;
 use App\Modules\Erp\Models\Organization\Position;
-use App\Modules\Erp\Models\Organization\User;
+use App\Modules\Erp\Models\User;
 use App\Modules\Erp\Services\OperationLogger;
 use Illuminate\Http\Request;
 

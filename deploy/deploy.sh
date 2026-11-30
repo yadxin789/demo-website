@@ -73,6 +73,10 @@ if [ "$MODE" = "check" ]; then
   log "路由总数"
   "$PHP_BIN" artisan route:list --json --except-vendor 2>/dev/null | "$PHP_BIN" -r '$j=json_decode(stream_get_contents(STDIN),true); echo count($j);' || warn "route:list 失败"
   echo
+
+  log "演示账号角色绑定巡检（无角色的启用账号会在此暴露）"
+  "$PHP_BIN" artisan demo:role:audit || warn "存在未绑定角色的演示账号，请按规划书 §12.15 补齐"
+  echo
   log "门户与五产品登录页可达性"
   for u in / /about /erp/login /pm/login /shop/login /mes/login /hr/login; do
     code=$(curl -s -o /dev/null -w '%{http_code}' -m 8 "http://127.0.0.1${u}" || echo 'ERR')
@@ -124,6 +128,13 @@ for p in "${PRODUCTS[@]}"; do
     warn "${p} 库已有 ${cnt} 个账号，跳过种子（要重灌先清库；增量数据用单独 seeder 跑）"
   fi
 done
+
+# 角色兜底：旧库全量种子被跳过时，岗位角色补丁不会重放；这里幂等重放 ERP 兜底 seeder，
+# 按 positions.role_names 补齐漏绑角色，避免演示账号登录后侧栏/工作台 fail-closed。
+log "重放 ERP 岗位角色兜底（幂等，不撞唯一键）"
+"$PHP_BIN" artisan db:seed \
+  --class="App\\Modules\\Erp\\Database\\Seeders\\PositionRoleSeeder" \
+  --database=erp --force --no-interaction || warn "ERP 角色兜底重放失败，请手动检查演示账号角色绑定"
 
 if [ "$MODE" = "demo" ]; then
   # Shop 的演示业务数据不在 DatabaseSeeder 里，且非幂等：仅当商品表为空时补灌

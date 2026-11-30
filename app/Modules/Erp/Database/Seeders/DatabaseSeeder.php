@@ -46,6 +46,8 @@ class DatabaseSeeder extends Seeder
             DemoCoverageSeeder::class,        // 第一批：销售/采购/生产/库存/质量/审批/通知
             DemoCoverageExtraSeeder::class,   // 第二批：财务/CRM/人事/商品营销/平台事件/协同/研发/计划/AI/多租户/企微/语音/电商
             DemoCoverageFinalSeeder::class,   // 第三批：设计图档/回收站/目录类主数据补充
+            // 兜底：按岗位 role_names 补齐漏绑角色（幂等，旧库可单独重放），保证每个演示账号都有可演示岗位
+            PositionRoleSeeder::class,
         ]);
     }
 }

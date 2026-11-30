@@ -4,7 +4,7 @@ namespace App\Modules\Erp\Database\Seeders;
 
 use App\Modules\Erp\Models\Organization\Department;
 use App\Modules\Erp\Models\Organization\Position;
-use App\Modules\Erp\Models\Organization\User;
+use App\Modules\Erp\Models\User;
 use Illuminate\Database\Seeder;
 
 /**

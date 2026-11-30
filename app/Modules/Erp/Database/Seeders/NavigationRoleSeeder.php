@@ -153,7 +153,7 @@ class NavigationRoleSeeder extends Seeder
 
         // 演示账号绑定：兼容角色以外的账号补齐角色（修复 4 个账号 roles=NONE）
         foreach ($this->demoBindings as $username => $roleName) {
-            $user = \App\Modules\Erp\Models\Organization\User::where('username', $username)->first();
+            $user = \App\Modules\Erp\Models\User::where('username', $username)->first();
             if (! $user) {
                 $this->command?->warn('演示账号不存在：' . $username);
                 continue;

@@ -685,7 +685,7 @@ PM 那 2 条是形式差异：`/admin/departments/{id}`、`/admin/roles/{id}` �
 **12.14.3 本轮修掉的 6 类问题**
 
 1. **ERP 侧栏一项都没有**（用户报的现象）：`config/navigation.php` 里 126 条菜单写的是参考项目的裸路由名（`home`、`office.todos`…），而演示站路由一律带 `erp.` 前缀，`Route::has('home')` 全 false → 28 项全被跳过。`NavigationService` 加 `resolveRouteName()` 做"裸名 → `erp.` 前缀"兜底后，admin 侧栏恢复 3 组 28 项、skipped=0。
-2. **29 / 30 个 ERP 账号没有角色**：演示账号虽填了 `department_id` / `position_id`，但没挂岗位角色，登录后只剩"未绑定岗位"。新增 `PositionRoleSeeder` 按 `positions.role_names`（JSON）同步角色，无岗位的历史账号兜底综合岗；30 个账号全部有菜单。
+2. **29 / 30 个 ERP 账号没有角色**：演示账号虽填了 `department_id` / `position_id`，但没挂岗位角色，登录后只剩"未绑定岗位"。`PositionRoleSeeder` 按 `positions.role_names`（JSON）同步角色，无岗位的历史账号兜底综合岗；30 个账号全部有菜单。后续加固：兜底 Seeder 接入 `DatabaseSeeder` 编排；统一用户模型为 auth provider 注册类，归一化历史上分散在两种 `model_type` 的角色绑定行；旧库重部署时 `deploy.sh` 幂等重放兜底 Seeder，避免"库已有账号即跳过种子"导致角色补丁永不落地；新增 `demo:role:audit` 跨五系统巡检裸奔账号。
 3. **ERP 运维页 500**：`DevopsController` 无条件 `DB::select('SHOW TABLES')`，本地 SQLite 直接报错。改为按驱动分支（sqlite → `sqlite_master`、pgsql → `information_schema`、其余 → `SHOW TABLES`）。
 4. **ERP BOM 详情 500**：视图里 `BomStatus::label($bom->status)` 是静态调用实例方法，改 `tryFrom()->label()`。参考项目此处写的是"状态类静态方法"，移植成 enum 后语义不兼容，属移植期埋的坑。
 5. **ERP 业务详情页 404**：`system_admin` 岗位的 `data_scope_type = none`（"系统管理员不参与业务"），客户 / 供应商 / 采购单 / 生产单详情被行级范围过滤成 0 行。给 `username=admin` 叠加总经理岗（`data_scope=all`），演示管理员既做系统配置也能翻全部业务数据，侧栏 28 → 31 项。
@@ -719,7 +719,8 @@ PM 那 2 条是形式差异：`/admin/departments/{id}`、`/admin/roles/{id}` �
 3. **数据覆盖业务场景**：每一类业务单据至少一条"可演示链路"——列表页有行、详情页能进、状态能推进、审批能落一票。判定标准是"列表页 `<td>` 数 ≥ 1 且无 500"，而不是"表里有行"。
 4. **允许的虚拟名**：数据库演示数据可以用虚构企业名（如"演示精密电子（深圳）有限公司"），但页面静态文案、菜单、标题、页脚一律不得出现真实公司名（见 12.16）。
 5. **可复跑**：覆盖种子必须幂等，重复执行不产生重复主键冲突或脏数据；线上补数据只跑覆盖种子，不整库重置。
-6. **回归手段**：`tools/check-empty-pages.ps1` 按产品扫全部 GET 页面，输出空列表清单；`tools/smoke-live.sh` 按产品登录后抽查关键页，输出 HTTP 码与 `<td>` 计数；两者组合作为"演示数据是否达标"的验收工具。
+6. **角色绑定前置验收**：每个启用演示账号必须绑定至少一个有效岗位/业务角色；角色是菜单与工作台的唯一入口（`NavigationService` fail-closed，无角色即"未绑定岗位"）。`php artisan demo:role:audit` 跨五套系统巡检，列出无角色的启用账号，有裸奔账号时退出码非 0，纳入 `deploy.sh check` 与回归流程；ERP 漏绑账号用 `db:seed --class="App\Modules\Erp\Database\Seeders\PositionRoleSeeder"` 幂等补齐（按岗位 `role_names` 追加，不覆盖已有角色）。
+7. **回归手段**：`tools/check-empty-pages.ps1` 按产品扫全部 GET 页面，输出空列表清单；`tools/smoke-live.sh` 按产品登录后抽查关键页，输出 HTTP 码与 `<td>` 计数；两者组合作为"演示数据是否达标"的验收工具。
 7. **当前基线**：ERP 空列表从 94 收敛到 25（剩余全是表单 / 个人页 / 仪表盘 / 图表页）；PM 38 → 24；Shop 20 → 19（剩余为 POS 收银台 / 个人页 / AI 页）；MES / HR 各 5 个且均为表单或树形页。线上冒烟 85 项全绿。
 
 **12.16 后台管理边界（五系统统一）**

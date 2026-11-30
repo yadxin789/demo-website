@@ -578,6 +578,7 @@ S5 与 S6 可并行；S5 必须在 S2 之后（要参照 ERP 的模型与 UI 规
 - [x] S17-A04 PM 覆盖种子（`DemoCoverageSeeder` 12 个方法），空列表 38 → 24
 - [x] S17-A05 Shop 覆盖种子（`DemoCoverageSeeder` 7 个方法，含 POS 开班），空列表 20 → 19
 - [x] S17-A06 状态枚举归一（`tools/normalize-demo-status.php`）+ 审批代批人（`tools/patch-approval-delegates.php`），本地与线上各跑一次
+- [x] S17-A07 演示账号角色绑定加固：`PositionRoleSeeder` 接入编排并归一化双 `model_type` 绑定；新增 `demo:role:audit` 跨五系统巡检裸奔账号；`deploy.sh` 旧库幂等重放角色兜底
 
 ### B. 管理后台统一（7 项）
 - [x] S17-B01 统一皮肤 `resources/views/system/layout.blade.php`：深色侧栏、固定 8 项后台菜单、扩展维护组、返回门户与退出
