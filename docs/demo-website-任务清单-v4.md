@@ -661,3 +661,11 @@ S5 与 S6 可并行；S5 必须在 S2 之后（要参照 ERP 的模型与 UI 规
 - [x] S22-B01 渐变加 `background-color` 兜底，避免旧浏览器 color-mix 失效后白底白字
 - [x] S22-B02 本地 5 页 200 + 结构命中；线上 8 页 200 + 404 新版 + 五登录页不变
 - [x] S22-C01 线上部署（sudo 解包 + chown www-data + 清缓存 + reload fpm），冒烟 133 项全绿，推送 main（a1162bd）
+
+## S23 外壳滚动修正 + 演示数据每日复位
+- [x] S23-A01 桌面端侧栏吸顶（PM/MES/HR/Shop），ERP fixed 侧栏不动；窄屏抽屉不变
+- [x] S23-A02 表格容器限高 + 表头 sticky，≤991px 关闭
+- [x] S23-B01 `demo:reset` 命令（整库覆盖、备份、清缓存、-wal 清理、--only/--dry-run）
+- [x] S23-B02 `tools/make-demo-baseline.ps1` 生成五库基线（Shop 补两份种子）
+- [x] S23-B03 线上 `/var/lib/demo-baseline` 部署 5 份基线 + `/usr/local/bin/demo-reset.sh` + `/etc/cron.d/demo-website-reset`（00:00）
+- [x] S23-B04 线上手动复位一次成功，冒烟 138 项全绿，已推送 main（d481aa7）

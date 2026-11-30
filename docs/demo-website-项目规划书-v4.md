@@ -792,3 +792,13 @@ PM 那 2 条是形式差异：`/admin/departments/{id}`、`/admin/roles/{id}` �
 6. **预览页 / 关于页 / 404**：`.pv-hero` 改深色渐变卡（保留 badge/标题/标语层级，标题与说明转白），`--c` 在 `:root` 补默认深色兜底；404 改为居中版式（深色 404 胶囊 + 标题 + 两枚按钮）。
 7. **兼容兜底**：所有渐变先给 `background-color` 兜底再叠 `background-image`，`color-mix()` 不被支持时降级为纯深色底，不会出现白底白字。
 8. **验收**：本地与线上 `/ /erp /pm /shop /mes /hr /erp/preview /about` 均 200 且关键结构命中；`/no-such-page` 返回 404 并渲染新版；五个登录页仍 200 且样式未变；冒烟 133 项全绿；提交 `a1162bd` 已推送 main。
+
+**12.22 外壳滚动修正与演示数据每日零点复位（S23）**
+
+1. **侧栏跟随滚动**：根因是 PM（栅格列）、MES/HR（flex 列）、Shop（grid 列）的侧栏都没有脱离文档流，页面一滚菜单就滚出视口，只剩深色空柱。修法：桌面端（≥992px）把 `nav.sidebar / .app-sidebar / .mes-side / .hr-side` 统一改为 `position: sticky; top: 0; height: 100vh; overflow-y: auto`，侧栏独立滚动、菜单常驻；ERP 的 `.sidebar` 本就是 `position: fixed`，刻意排除在外，避免主区 `margin-left` 偏移翻倍。窄屏抽屉规则（fixed + translateX）保持不变。
+2. **表头跟随滚动**：桌面端 `.table-responsive` 限高 `calc(100vh - 210px)` 成为独立滚动区，`table > thead > tr > th` 设 `position: sticky; top: 0; z-index: 3` 并保持不透明底色，表头在表格内滚动时不动；未包 `table-responsive` 的表格同样因 sticky 生效。≤991px 关闭 sticky，回到卡片流。
+3. **演示数据每日复位**：新增 `php artisan demo:reset`（`--force` 定时用、`--only=` 指定系统、`--dry-run` 预演、`--no-backup` 跳过备份）。实现方式是"整库覆盖"：五个演示库各自一份基线快照，复位时把基线复制回去，客户新增/修改/删除的数据全部消失，账号与样例数据回到出厂状态；**portal 库（官网线索）不在复位范围**。
+4. **基线快照**：`tools/make-demo-baseline.ps1` 用各模块迁移路径 + 模块 DatabaseSeeder 在 `database/demo-baseline/` 下重建五个空库（Shop 额外补 DemoDataSeeder + AiSeeder，与冷启动同口径），线上存放于 webroot 之外 `/var/lib/demo-baseline/`（www-data 只读）。基线与代码同源，改动种子后需重新生成并上传。
+5. **定时任务**：`/usr/local/bin/demo-reset.sh`（切到站点根目录，以 www-data 执行 `demo:reset --force`，基线目录通过 `DEMO_BASELINE_DIR` 传入）；`/etc/cron.d/demo-website-reset` 每天 `0 0 * * *`（服务器时区 Asia/Shanghai）执行，日志 `/var/log/demo-website-reset.log`。
+6. **安全垫**：复位前把当前库备份到 `storage/app/demo-reset-backup/<时间戳>/`（只保留最近两份），失败可手工回滚；复位后 `Cache::flush()` + 权限缓存重置，避免旧库的角色/权限映射导致 403；同时清理 `-wal/-shm` 残留，防止覆盖后读到旧日志。
+7. **验收**：本地五个库复位后登录页与后台首页全部 200；线上手动执行一次复位成功（295/55/86/41/42 张表），基线文件 5 份就位；冒烟扩展到 138 项（新增 5 条基线存在性检查）全绿。
