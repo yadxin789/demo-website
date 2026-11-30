@@ -81,7 +81,7 @@
     <link rel="stylesheet" href="{{ asset('assets/shared/css/responsive.css') }}">
     <script defer src="{{ asset('assets/shared/js/responsive.js') }}"></script>
 </head>
-<body>
+<body class="pm-body">
     @php
         $currentUser = auth()->user();
         $isAdmin = $currentUser ? $currentUser->isAdmin() : false;

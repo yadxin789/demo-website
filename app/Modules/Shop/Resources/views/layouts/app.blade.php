@@ -27,7 +27,7 @@
     <div class="app-shell">
         @include('shop::partials.sidebar')
 
-        <div class="d-flex flex-column" style="min-block-size:100vh;">
+        <div class="shop-main-col d-flex flex-column">
             @include('shop::partials.navbar')
 
             <main id="app-main" class="app-main" tabindex="-1">
