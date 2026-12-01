@@ -31,26 +31,13 @@ class PlaceholderController extends Controller
         'mes.import.index' => ['Excel 导入', 'M1', '物料 / BOM / 工单三套模板，上传→校验→预览→入库。'],
         'mes.system.users.index' => ['账号管理', 'M6', '班组账号、角色分配（班组长 / 质检 / 设备 / 计划）。'],
 
-        // 后台管理 · 规划中入口（与 Shop 后台分组对齐，尚未落地真实功能）
-        'mes.admin.statuses' => ['状态管理', '规划中', '账号启用 / 停用等状态字典维护，规划中。'],
-        'mes.admin.ai-setup' => ['AI 开通引导与设置', '规划中', 'AI 助手开通引导、模型与密钥配置，规划中。'],
-        'mes.admin.payment-setup' => ['微信/支付宝接入引导', '规划中', '支付渠道开通引导与参数配置，规划中。'],
-        'mes.admin.base-data' => ['系统必备基础数据', '规划中', '编号规则、默认班次、车间日历等系统基础数据初始化，规划中。'],
-        'mes.admin.monitor' => ['定时任务与队列状态', '规划中', '定时任务运行记录、队列堆积与失败任务监控，规划中。'],
-        'mes.admin.backup' => ['数据库备份与恢复', '规划中', 'MES 数据库手动 / 自动备份、下载与恢复，规划中。'],
-        'mes.admin.purge' => ['垃圾数据清理', '规划中', '清理历史报工、临时导入预览与过期缓存等垃圾数据，规划中。'],
-        'mes.admin.trash' => ['回收站管理', '规划中', '已删除单据与主数据的查看、恢复与彻底删除，规划中。'],
+        // 共享功能占位：群聊 / 私聊需要消息表与未读状态，列入下一批。
         'mes.shared.chat' => ['站内聊天', '规划中', '车间群聊 / 私聊与消息通知，规划中。'],
     ];
 
     public function show(Request $request): View
     {
         $name = (string) $request->route()?->getName();
-
-        // admin.* 占位后台页仅系统管理员可访问；共享占位页不限岗位
-        if (str_starts_with($name, 'mes.admin.') && ! auth('mes')->user()?->hasRole('admin')) {
-            abort(403, '系统页只对系统管理员开放。');
-        }
 
         [$title, $phase, $desc] = self::MAP[$name] ?? ['该模块', '后续阶段', '本模块尚未开放。'];
 

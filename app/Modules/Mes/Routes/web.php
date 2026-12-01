@@ -23,6 +23,7 @@ use App\Modules\Mes\Http\Controllers\KanbanController;
 use App\Modules\Mes\Http\Controllers\MaintenanceController;
 use App\Modules\Mes\Http\Controllers\ProfileController;
 use App\Modules\Mes\Http\Controllers\SopController;
+use App\Modules\Mes\Http\Controllers\System\AdminOpsController;
 use App\Modules\Mes\Http\Controllers\TraceController;
 use App\Modules\Mes\Http\Controllers\MasterData\BomController;
 use App\Modules\Mes\Http\Controllers\MasterData\MaterialController;
@@ -335,23 +336,24 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                     ->name('system.notifications.index');
             });
 
-            // 站内聊天（通用共享，演示占位，规划中）
-            Route::get('shared/chat', [PlaceholderController::class, 'show'])->name('shared.chat');
-
-            // 后台占位页：基础数据设置 / 运维监控 / 数据库维护 / 回收站（仅系统管理员）
-            $placeholders = [
-                'admin.statuses' => ['admin/statuses'],
-                'admin.ai-setup' => ['admin/ai-setup'],
-                'admin.payment-setup' => ['admin/payment-setup'],
-                'admin.base-data' => ['admin/base-data'],
-                'admin.monitor' => ['admin/monitor'],
-                'admin.backup' => ['admin/backup'],
-                'admin.purge' => ['admin/purge'],
-                'admin.trash' => ['admin/trash'],
-            ];
-
-            foreach ($placeholders as $name => [$uri]) {
-                Route::get($uri, [PlaceholderController::class, 'show'])->name($name);
-            }
+            // 后台运维与基础配置（控制器内二次校验仅系统管理员）
+            Route::get('admin/statuses', [AdminOpsController::class, 'statuses'])->name('admin.statuses');
+            Route::get('admin/ai-setup', [AdminOpsController::class, 'aiSetup'])->name('admin.ai-setup');
+            Route::put('admin/ai-setup', [AdminOpsController::class, 'saveAi'])->name('admin.ai-setup.save');
+            Route::get('admin/payment-setup', [AdminOpsController::class, 'paymentSetup'])->name('admin.payment-setup');
+            Route::put('admin/payment-setup', [AdminOpsController::class, 'savePayment'])->name('admin.payment-setup.save');
+            Route::get('admin/base-data', [AdminOpsController::class, 'baseData'])->name('admin.base-data');
+            Route::get('admin/monitor', [AdminOpsController::class, 'monitor'])->name('admin.monitor');
+            Route::get('admin/backup', [AdminOpsController::class, 'backups'])->name('admin.backup');
+            Route::post('admin/backup', [AdminOpsController::class, 'backupStore'])->name('admin.backup.store');
+            Route::get('admin/backup/{backup}/download', [AdminOpsController::class, 'backupDownload'])
+                ->where('backup', 'mes-backup-[0-9]{8}-[0-9]{6}\.sqlite')
+                ->name('admin.backup.download');
+            Route::get('admin/purge', [AdminOpsController::class, 'purge'])->name('admin.purge');
+            Route::post('admin/purge/clear-cache', [AdminOpsController::class, 'clearCache'])->name('admin.purge.clear-cache');
+            Route::get('admin/trash', [AdminOpsController::class, 'trash'])->name('admin.trash');
         });
+
+        // 站内聊天：本批次仍为规划占位，路由单独保持共享命名，避免侧边栏路由未定义。
+        Route::get('shared/chat', [PlaceholderController::class, 'show'])->name('shared.chat');
     });
