@@ -22,10 +22,10 @@ class AuthorizePermission
             return redirect()->guest(route('shop.login'));
         }
 
-        $allowed = $user->isAdmin() || collect(explode(',', $codes))
+        $allowed = collect(explode(',', $codes))
             ->map(fn (string $code) => trim($code))
             ->filter()
-            ->contains(fn (string $code) => $user->hasPermission($code));
+            ->contains(fn (string $code) => $user->canAccess($code));
 
         if (! $allowed) {
             if ($request->expectsJson()) {

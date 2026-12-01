@@ -98,8 +98,14 @@ class RbacSeeder extends Seeder
         $roleCatalog = [
             'super-admin' => [
                 'name' => '超级管理员',
-                'description' => '后台管理与技术直通，不承担前台业务单据操作',
-                'permissions' => array_keys($permissionIds),
+                'description' => '后台管理与技术直通，不承担前台业务单据操作；仅持有后台/共享域权限',
+                'permissions' => array_values(array_intersect(
+                    array_keys($permissionIds),
+                    array_merge(
+                        array_filter(array_keys($permissionIds), fn ($c) => str_starts_with($c, 'admin.') || str_starts_with($c, 'shared.')),
+                        ['dashboard.view', 'audit.view']
+                    )
+                )),
             ],
             'manager' => [
                 'name' => '店长',

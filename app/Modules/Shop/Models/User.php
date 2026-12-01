@@ -93,11 +93,27 @@ class User extends Authenticatable
     }
 
     /**
-     * 菜单/入口可见性判断：技术超管直通，其余按权限码。
+     * 后台管理域与共享域权限码：超管在这些范围内直通；
+     * 前台业务域（pos/sales/warehouse/purchase/finance/report 等）必须持有对应权限码，
+     * 超管不自动获得前台业务入口。
+     */
+    public static function isBackendCode(string $code): bool
+    {
+        return str_starts_with($code, 'admin.')
+            || str_starts_with($code, 'shared.')
+            || in_array($code, ['dashboard.view', 'audit.view'], true);
+    }
+
+    /**
+     * 菜单/入口可见性判断：后台/共享域超管直通；业务域按实际权限码。
      */
     public function canAccess(string $code): bool
     {
-        return $this->isAdmin() || $this->hasPermission($code);
+        if ($this->hasPermission($code)) {
+            return true;
+        }
+
+        return $this->isAdmin() && self::isBackendCode($code);
     }
 
     public function isAdmin(): bool

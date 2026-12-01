@@ -40,9 +40,9 @@ class DashboardService
     {
         $today ??= Carbon::today();
 
-        // 分岗可见性：超管直通；其余按权限码裁剪卡片与统计口径。
+        // 分岗可见性：按权限码裁剪卡片与统计口径；超管仅保留后台概览，不展示前台业务卡片。
         $isSuper = $user?->isAdmin() ?? false;
-        $can = fn (string $code): bool => $isSuper || ($user?->canAccess($code) ?? false);
+        $can = fn (string $code): bool => $user?->canAccess($code) ?? false;
 
         $flags = [
             'showPos' => $can('pos.view') || $can('pos.order.view.own'),
@@ -118,7 +118,7 @@ class DashboardService
     {
         $query = PosOrder::with('cashier')->orderByDesc('id')->limit(8);
 
-        $canOverview = $isSuper || ($user?->canAccess('report.view') ?? false) || ($user?->canAccess('finance.report') ?? false);
+        $canOverview = ($user?->canAccess('report.view') ?? false) || ($user?->canAccess('finance.report') ?? false);
 
         if ($user && !$canOverview) {
             $query->where('cashier_id', $user->id);
