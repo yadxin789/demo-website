@@ -136,6 +136,13 @@ log "重放 ERP 岗位角色兜底（幂等，不撞唯一键）"
   --class="App\\Modules\\Erp\\Database\\Seeders\\PositionRoleSeeder" \
   --database=erp --force --no-interaction || warn "ERP 角色兜底重放失败，请手动检查演示账号角色绑定"
 
+# Shop 权限目录/角色授权/岗位状态字典为 updateOrCreate + sync，幂等可重放；
+# 旧库全量种子被跳过后，必须补放 RbacSeeder，否则服务器仍保留旧权限码，新门禁会全 403。
+log "重放 Shop 权限角色兜底（幂等，更新权限目录/角色授权/岗位状态字典）"
+"$PHP_BIN" artisan db:seed \
+  --class="App\\Modules\\Shop\\Database\\Seeders\\RbacSeeder" \
+  --database=shop --force --no-interaction || warn "Shop RbacSeeder 重放失败，请手动检查演示账号角色绑定"
+
 if [ "$MODE" = "demo" ]; then
   # Shop 的演示业务数据不在 DatabaseSeeder 里，且非幂等：仅当商品表为空时补灌
   cnt=$("$PHP_BIN" artisan tinker --execute="echo \App\Modules\Shop\Models\Product::count();" 2>/dev/null | tr -dc '0-9')

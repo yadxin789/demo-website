@@ -27,7 +27,7 @@ class ProposeProductPriceChange implements Tool
         if (! $user instanceof User) {
             return '无法识别当前用户，暂不能提交变更提案。';
         }
-        if (! $user->isAdmin() && ! $user->hasPermission('master.view')) {
+        if (! $user->isAdmin() && ! $user->hasPermission('admin.master.manage')) {
             return '你没有商品资料修改权限，不能发起改价提案。';
         }
 

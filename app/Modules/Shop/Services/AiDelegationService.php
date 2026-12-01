@@ -70,12 +70,12 @@ class AiDelegationService
 
     public function canWriteProducts(User $user): bool
     {
-        return $user->isAdmin() || $user->hasPermission('master.view');
+        return $user->isAdmin() || $user->hasPermission('admin.master.manage');
     }
 
     public function canWritePurchase(User $user): bool
     {
-        return $user->isAdmin() || $user->hasPermission('purchase.view');
+        return $user->isAdmin() || $user->hasPermission('purchase.order.manage');
     }
 
     public function canResolveProposal(User $user, AiChangeProposal $proposal): bool

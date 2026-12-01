@@ -3,6 +3,7 @@
 namespace App\Modules\Shop\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -24,6 +25,7 @@ class User extends Authenticatable
         'email',
         'avatar',
         'phone',
+        'post_id',
         'password',
         'status',
         'last_login_at',
@@ -52,6 +54,11 @@ class User extends Authenticatable
     public function employee(): HasOne
     {
         return $this->hasOne(Employee::class);
+    }
+
+    public function post(): BelongsTo
+    {
+        return $this->belongsTo(Post::class);
     }
 
     public function sessions(): HasMany
@@ -85,6 +92,14 @@ class User extends Authenticatable
         return in_array($code, $this->permissionCodes(), true);
     }
 
+    /**
+     * 菜单/入口可见性判断：技术超管直通，其余按权限码。
+     */
+    public function canAccess(string $code): bool
+    {
+        return $this->isAdmin() || $this->hasPermission($code);
+    }
+
     public function isAdmin(): bool
     {
         return $this->roles()->where('code', 'super-admin')->exists();
@@ -92,7 +107,7 @@ class User extends Authenticatable
 
     public function canManageAi(): bool
     {
-        return $this->isAdmin() || $this->hasPermission('system.ai.manage');
+        return $this->isAdmin() || $this->hasPermission('admin.ai.setup');
     }
 
     public function notifications(): HasMany

@@ -6,23 +6,33 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * 按权限码鉴权；超级管理员角色（super-admin）直通。
+ *
+ * 权限码可逗号分隔，命中其中任意一个即放行。
+ * 无权访问不渲染 403 页面：页面请求回跳工作台并提示，AJAX 请求返回 JSON 403。
+ */
 class AuthorizePermission
 {
-    /**
-     * 按权限 code 鉴权；超级管理员角色（super-admin）直通。
-     */
-    public function handle(Request $request, Closure $next, string $code): Response
+    public function handle(Request $request, Closure $next, string $codes): Response
     {
         $user = $request->user();
 
         if (! $user) {
-            abort(403, '未登录或无权限');
+            return redirect()->guest(route('shop.login'));
         }
 
-        $isSuperAdmin = $user->roles()->where('code', 'super-admin')->exists();
+        $allowed = $user->isAdmin() || collect(explode(',', $codes))
+            ->map(fn (string $code) => trim($code))
+            ->filter()
+            ->contains(fn (string $code) => $user->hasPermission($code));
 
-        if (! $isSuperAdmin && ! $user->hasPermission($code)) {
-            abort(403, '您没有访问该功能的权限');
+        if (! $allowed) {
+            if ($request->expectsJson()) {
+                abort(403, '您没有访问该功能的权限');
+            }
+
+            return redirect()->route('shop.dashboard')->with('error', '您没有访问该功能的权限，如有需要请联系管理员。');
         }
 
         return $next($request);

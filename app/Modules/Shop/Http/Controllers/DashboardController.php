@@ -13,7 +13,7 @@ class DashboardController extends Controller
 {
     public function index(DashboardService $dashboard, PaymentGatewayService $paymentGateways): View
     {
-        return view('shop::dashboard.index', $dashboard->build() + [
+        return view('shop::dashboard.index', $dashboard->build(auth()->user()) + [
             'paymentGatewaySummary' => $paymentGateways->summary(),
         ]);
     }

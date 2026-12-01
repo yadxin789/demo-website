@@ -11,6 +11,7 @@ use App\Modules\Shop\Models\Product;
 use App\Modules\Shop\Models\PurchaseOrder;
 use App\Modules\Shop\Models\SalesOrder;
 use App\Modules\Shop\Models\StockLevel;
+use App\Modules\Shop\Models\User;
 use App\Modules\Shop\Models\Warehouse;
 use App\Modules\Shop\Services\Finance\AgingService;
 use Illuminate\Support\Carbon;
@@ -35,9 +36,23 @@ class DashboardService
     /**
      * @return array<string, mixed>
      */
-    public function build(?Carbon $today = null): array
+    public function build(?User $user = null, ?Carbon $today = null): array
     {
         $today ??= Carbon::today();
+
+        // 分岗可见性：超管直通；其余按权限码裁剪卡片与统计口径。
+        $isSuper = $user?->isAdmin() ?? false;
+        $can = fn (string $code): bool => $isSuper || ($user?->canAccess($code) ?? false);
+
+        $flags = [
+            'showPos' => $can('pos.view') || $can('pos.order.view.own'),
+            'showSales' => $can('sales.order.view'),
+            'showFinance' => $can('finance.view'),
+            'showWarehouse' => $can('warehouse.view'),
+            'showPurchase' => $can('purchase.order.view') || $can('purchase.order.manage'),
+            'showOverview' => $isSuper || $can('report.view') || $can('finance.report'),
+            'showAudit' => $can('audit.view'),
+        ];
 
         $posToday = PosOrder::query()
             ->whereDate('order_date', $today)
@@ -86,15 +101,30 @@ class DashboardService
             'stockByWarehouse' => $this->stockByWarehouse(),
             'topProducts' => $this->topProducts($today),
             'arAging' => $this->arAging($today),
-            'recentOrders' => PosOrder::with('cashier')
-                ->orderByDesc('id')
-                ->limit(8)
-                ->get(),
+            'recentOrders' => $this->recentOrders($user, $isSuper),
             'recentAudits' => AuditLog::query()
                 ->orderByDesc('id')
                 ->limit(6)
                 ->get(['id', 'module', 'action', 'message', 'acted_at', 'document_no']),
+            'flags' => $flags,
         ];
+    }
+
+    /**
+     * 最近订单：仅本岗可见的收银员只看本人当班订单；具备汇总报表权限者看全店。
+     * @return \Illuminate\Support\Collection<int, PosOrder>
+     */
+    private function recentOrders(?User $user, bool $isSuper)
+    {
+        $query = PosOrder::with('cashier')->orderByDesc('id')->limit(8);
+
+        $canOverview = $isSuper || ($user?->canAccess('report.view') ?? false) || ($user?->canAccess('finance.report') ?? false);
+
+        if ($user && !$canOverview) {
+            $query->where('cashier_id', $user->id);
+        }
+
+        return $query->get();
     }
 
     /**

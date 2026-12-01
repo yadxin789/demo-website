@@ -1,0 +1,16 @@
+@extends('shop::layouts.app')
+
+@section('title', '新增岗位')
+@section('heading', '新增岗位')
+
+@section('content')
+    <div class="card" style="max-inline-size:32rem;">
+        <form method="post" action="{{ route('shop.admin.posts.store') }}" aria-label="新增岗位表单">
+            @include('shop::system.posts._form')
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check me-1"></i>保存</button>
+                <a href="{{ route('shop.admin.posts.index') }}" class="btn btn-outline-secondary">取消</a>
+            </div>
+        </form>
+    </div>
+@endsection

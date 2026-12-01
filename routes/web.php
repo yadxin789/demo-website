@@ -47,7 +47,7 @@ foreach (config('products.products', []) as $code => $product) {
     $skip = [
         'erp' => ['departments', 'positions', 'ai-guide'],
         'pm' => ['home', 'users', 'departments', 'roles'],
-        'shop' => [],
+        'shop' => ['users', 'roles'],
         'mes' => [],
         'hr' => [],
     ][$code] ?? [];

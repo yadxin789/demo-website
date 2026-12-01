@@ -13,7 +13,7 @@ use Illuminate\View\View;
 /**
  * 主数据 CSV 模板下载 / 导入 / 导出。
  *
- * 路由参数 type：products | customers | suppliers，统一挂 master.view 权限。
+ * 路由参数 type：products | customers | suppliers，统一挂 admin.master.manage 权限。
  * 导出采用流式响应，不在内存里拼整份文件；导出前先写 ACTION_EXPORT 审计。
  */
 class ExchangeController extends Controller

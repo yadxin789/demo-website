@@ -29,7 +29,7 @@ class ProposePurchaseOrder implements Tool
         if (! $user instanceof User) {
             return '无法识别当前用户，暂不能提交变更提案。';
         }
-        if (! $user->isAdmin() && ! $user->hasPermission('purchase.view')) {
+        if (! $user->isAdmin() && ! $user->hasPermission('purchase.order.manage')) {
             return '你没有采购管理权限，不能发起采购提案。';
         }
 
