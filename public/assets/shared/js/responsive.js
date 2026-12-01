@@ -105,8 +105,11 @@
         var totalEl = q('.pmb-total', bar);
 
         function sync() {
-            countEl.textContent = cartCount.textContent.trim();
-            totalEl.textContent = total.textContent.trim();
+            // 仅在值真正变化时写回，避免 textContent 重建文本节点再次触发观察者，形成自我无限循环卡死主线程。
+            var countText = cartCount.textContent.trim();
+            var totalText = total.textContent.trim();
+            if (countEl.textContent !== countText) { countEl.textContent = countText; }
+            if (totalEl.textContent !== totalText) { totalEl.textContent = totalText; }
         }
         sync();
         try {
