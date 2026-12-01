@@ -1,4 +1,3 @@
-@php($assignedRoleIds = old('role_ids', isset($user) ? $user->roles->pluck('id')->all() : []))
 @csrf
 @isset($method)
     @method($method)
@@ -37,9 +36,10 @@
     <div class="col-md-6 mb-3">
         <label for="post_id" class="form-label">岗位</label>
         <select id="post_id" name="post_id" class="form-select @error('post_id') is-invalid @enderror">
-            <option value="">— 不指定 —</option>
+            <option value="" data-role-name="">— 不指定 —</option>
             @foreach ($posts as $post)
-                <option value="{{ $post->id }}" @selected(old('post_id', $user->post_id ?? '') == $post->id)>
+                <option value="{{ $post->id }}" data-role-name="{{ $post->role?->name ?? '' }}"
+                    @selected(old('post_id', $user->post_id ?? '') == $post->id)>
                     {{ $post->name }}
                 </option>
             @endforeach
@@ -56,19 +56,36 @@
     </div>
 </div>
 
-<fieldset class="mb-3">
-    <legend class="form-label">分配角色</legend>
-    <div class="d-flex flex-wrap gap-3">
-        @foreach ($roles as $role)
-            <div class="form-check">
-                <input type="checkbox" id="role-{{ $role->id }}" name="role_ids[]" value="{{ $role->id }}"
-                       class="form-check-input" @checked(in_array($role->id, $assignedRoleIds, true))>
-                <label class="form-check-label" for="role-{{ $role->id }}">{{ $role->name }}</label>
-            </div>
-        @endforeach
+<div class="mb-3">
+    <label class="form-label">对应角色</label>
+    <div id="derived-role" class="form-control-plaintext border rounded px-3 py-2 bg-light">
+        @php
+            $currentRoleName = '';
+            if (isset($user) && $user->roles->isNotEmpty()) {
+                $currentRoleName = $user->roles->first()->name;
+            }
+        @endphp
+        <span id="derived-role-text">{{ $currentRoleName ?: '随所选岗位自动确定' }}</span>
     </div>
-    @error('role_ids.*')<div class="invalid-feedback d-block" role="alert">{{ $message }}</div>@enderror
-</fieldset>
+    <div class="form-text">角色由所选岗位绑定的标准角色自动确定，无需手动分配；更换岗位后角色随之变更。</div>
+</div>
+
+@push('scripts')
+<script>
+    (function () {
+        const postSelect = document.getElementById('post_id');
+        const roleText = document.getElementById('derived-role-text');
+        if (!postSelect || !roleText) return;
+        const sync = () => {
+            const option = postSelect.selectedOptions[0];
+            const name = option ? option.dataset.roleName : '';
+            roleText.textContent = name || '随所选岗位自动确定';
+        };
+        postSelect.addEventListener('change', sync);
+        sync();
+    })();
+</script>
+@endpush
 
 <div class="row">
     <div class="col-md-6 mb-3">

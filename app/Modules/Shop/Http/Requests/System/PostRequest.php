@@ -20,6 +20,7 @@ class PostRequest extends FormRequest
             'code' => ['required', 'string', 'max:30', Rule::unique('posts', 'code')->ignore($id)],
             'name' => ['required', 'string', 'max:50'],
             'description' => ['nullable', 'string', 'max:200'],
+            'role_id' => ['nullable', 'integer', Rule::exists('roles', 'id')],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
             'status' => ['required', Rule::in(['active', 'inactive'])],
         ];

@@ -26,6 +26,7 @@
                     <tr>
                         <th scope="col">岗位名称</th>
                         <th scope="col">编码</th>
+                        <th scope="col">对应角色</th>
                         <th scope="col">职责说明</th>
                         <th scope="col" class="text-end">排序</th>
                         <th scope="col">状态</th>
@@ -37,6 +38,13 @@
                         <tr>
                             <td>{{ $post->name }}</td>
                             <td><code>{{ $post->code }}</code></td>
+                            <td>
+                                @if ($post->role)
+                                    <span class="badge text-bg-secondary">{{ $post->role->name }}</span>
+                                @else
+                                    <span class="text-muted">—</span>
+                                @endif
+                            </td>
                             <td class="small">{{ $post->description ?? '—' }}</td>
                             <td class="text-end">{{ $post->sort_order }}</td>
                             <td>
@@ -62,7 +70,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="text-center text-muted py-4">暂无岗位</td>
+                            <td colspan="7" class="text-center text-muted py-4">暂无岗位</td>
                         </tr>
                     @endforelse
                 </tbody>

@@ -5,6 +5,7 @@ namespace App\Modules\Shop\Http\Controllers\System;
 use App\Modules\Shop\Http\Controllers\Controller;
 use App\Modules\Shop\Http\Requests\System\PostRequest;
 use App\Modules\Shop\Models\Post;
+use App\Modules\Shop\Models\Role;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -15,14 +16,16 @@ class PostManageController extends Controller
 {
     public function index(): View
     {
-        $posts = Post::orderBy('sort_order')->orderBy('id')->get();
+        $posts = Post::with('role')->orderBy('sort_order')->orderBy('id')->get();
 
         return view('shop::system.posts.index', compact('posts'));
     }
 
     public function create(): View
     {
-        return view('shop::system.posts.create');
+        return view('shop::system.posts.create', [
+            'roles' => Role::orderBy('id')->get(),
+        ]);
     }
 
     public function store(PostRequest $request): RedirectResponse
@@ -34,7 +37,10 @@ class PostManageController extends Controller
 
     public function edit(Post $post): View
     {
-        return view('shop::system.posts.edit', compact('post'));
+        return view('shop::system.posts.edit', [
+            'post' => $post,
+            'roles' => Role::orderBy('id')->get(),
+        ]);
     }
 
     public function update(PostRequest $request, Post $post): RedirectResponse

@@ -25,6 +25,20 @@
     @error('description')<div class="invalid-feedback" role="alert">{{ $message }}</div>@enderror
 </div>
 
+<div class="mb-3">
+    <label for="role_id" class="form-label">对应标准角色</label>
+    <select id="role_id" name="role_id" class="form-select @error('role_id') is-invalid @enderror">
+        <option value="">— 不绑定角色 —</option>
+        @foreach ($roles as $role)
+            <option value="{{ $role->id }}" @selected(old('role_id', $post->role_id ?? '') == $role->id)>
+                {{ $role->name }}（{{ $role->code }}）
+            </option>
+        @endforeach
+    </select>
+    <div class="form-text">选定岗位后，账号角色即取该岗位绑定的标准角色；岗位名称允许与角色同名。</div>
+    @error('role_id')<div class="invalid-feedback" role="alert">{{ $message }}</div>@enderror
+</div>
+
 <div class="row">
     <div class="col-md-6 mb-3">
         <label for="sort_order" class="form-label">排序</label>

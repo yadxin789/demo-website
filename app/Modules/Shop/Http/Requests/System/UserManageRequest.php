@@ -24,8 +24,6 @@ class UserManageRequest extends FormRequest
             'phone' => ['nullable', 'string', 'max:30'],
             'post_id' => ['nullable', 'integer', Rule::exists('posts', 'id')],
             'status' => ['required', Rule::in(['active', 'inactive'])],
-            'role_ids' => ['nullable', 'array'],
-            'role_ids.*' => [Rule::exists('roles', 'id')],
             'password' => $isUpdate
                 ? ['nullable', 'string', 'min:6', 'max:80', 'confirmed']
                 : ['required', 'string', 'min:6', 'max:80', 'confirmed'],

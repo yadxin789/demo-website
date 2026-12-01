@@ -49,7 +49,6 @@ class RbacSeeder extends Seeder
             // ===== 共享域 =====
             ['shared.notification', '通知消息', 'shared', 'menu'],
             ['shared.chat', '群聊/私聊', 'shared', 'menu'],
-            ['shared.trash.view', '垃圾站查看', 'shared', 'menu'],
 
             // ===== 前台业务域 =====
             ['dashboard.view', '岗位工作台', 'dashboard', 'menu'],
@@ -93,7 +92,7 @@ class RbacSeeder extends Seeder
         // 清理已不在目录中的旧权限码（演示库可重复种子）。
         Permission::whereNotIn('code', $catalogCodes)->delete();
 
-        $shared = ['shared.notification', 'shared.chat', 'shared.trash.view'];
+        $shared = ['shared.notification', 'shared.chat'];
 
         $roleCatalog = [
             'super-admin' => [
@@ -171,23 +170,31 @@ class RbacSeeder extends Seeder
             ));
         }
 
-        // ===== 岗位字典（组织编制） =====
+        // ===== 岗位字典（组织编制）：岗位与标准角色一一对应，选岗即定角色 =====
+        $roleIdByCode = Role::pluck('id', 'code');
+
         $postCatalog = [
-            'system-admin' => ['系统管理员', '后台管理与技术支持', 10],
-            'manager' => ['店长', '门店经营看板只读', 20],
-            'cashier' => ['收银员', 'POS 收银与当班订单', 30],
-            'sales' => ['销售员', '销售跟进与退货处理', 40],
-            'warehouse' => ['仓管员', '库存台账、上架、盘点与报废', 50],
-            'purchase' => ['采购员', '采购订单与供应商跟踪', 60],
-            'finance' => ['财务会计', '对账、结账、费用与报表', 70],
-            'auditor' => ['审计员', '审计日志与报表只读监督', 80],
+            'system-admin' => ['系统管理员', '后台管理与技术支持', 10, 'super-admin'],
+            'manager' => ['店长', '门店经营看板只读', 20, 'manager'],
+            'cashier' => ['收银员', 'POS 收银与当班订单', 30, 'cashier'],
+            'sales' => ['销售员', '销售跟进与退货处理', 40, 'sales'],
+            'warehouse' => ['仓管员', '库存台账、上架、盘点与报废', 50, 'warehouse'],
+            'purchase' => ['采购员', '采购订单与供应商跟踪', 60, 'purchase'],
+            'finance' => ['财务会计', '对账、结账、费用与报表', 70, 'finance'],
+            'auditor' => ['审计员', '审计日志与报表只读监督', 80, 'auditor'],
         ];
 
         $postIds = [];
-        foreach ($postCatalog as $code => [$name, $description, $sortOrder]) {
+        foreach ($postCatalog as $code => [$name, $description, $sortOrder, $roleCode]) {
             $postIds[$code] = Post::updateOrCreate(
                 ['code' => $code],
-                ['name' => $name, 'description' => $description, 'sort_order' => $sortOrder, 'status' => 'active']
+                [
+                    'name' => $name,
+                    'description' => $description,
+                    'sort_order' => $sortOrder,
+                    'status' => 'active',
+                    'role_id' => $roleIdByCode[$roleCode] ?? null,
+                ]
             )->id;
         }
 
