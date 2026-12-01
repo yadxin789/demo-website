@@ -7,13 +7,17 @@ use App\Modules\Shop\Models\Invoice;
 use App\Modules\Shop\Models\PaymentMethod;
 use App\Modules\Shop\Models\PosOrder;
 use App\Modules\Shop\Models\PosPayment;
+use App\Modules\Shop\Models\Post;
 use App\Modules\Shop\Models\Product;
 use App\Modules\Shop\Models\PurchaseOrder;
+use App\Modules\Shop\Models\Role;
 use App\Modules\Shop\Models\SalesOrder;
+use App\Modules\Shop\Models\Status;
 use App\Modules\Shop\Models\StockLevel;
 use App\Modules\Shop\Models\User;
 use App\Modules\Shop\Models\Warehouse;
 use App\Modules\Shop\Services\Finance\AgingService;
+use App\Modules\Shop\Services\System\SystemStatusService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -29,8 +33,10 @@ class DashboardService
     public const TREND_DAYS = 14;
     public const RANK_DAYS = 30;
 
-    public function __construct(private readonly AgingService $aging)
-    {
+    public function __construct(
+        private readonly AgingService $aging,
+        private readonly SystemStatusService $status,
+    ) {
     }
 
     /**
@@ -40,7 +46,7 @@ class DashboardService
     {
         $today ??= Carbon::today();
 
-        // 分岗可见性：按权限码裁剪卡片与统计口径；超管仅保留后台概览，不展示前台业务卡片。
+        // 分岗可见性：按权限码裁剪卡片与统计口径；管理员只看后台统计，不展示前台业务卡片。
         $isSuper = $user?->isAdmin() ?? false;
         $can = fn (string $code): bool => $user?->canAccess($code) ?? false;
 
@@ -50,7 +56,7 @@ class DashboardService
             'showFinance' => $can('finance.view'),
             'showWarehouse' => $can('warehouse.view'),
             'showPurchase' => $can('purchase.order.view') || $can('purchase.order.manage'),
-            'showOverview' => $isSuper || $can('report.view') || $can('finance.report'),
+            'showOverview' => $can('report.view') || $can('finance.report'),
             'showAudit' => $can('audit.view'),
         ];
 
@@ -106,7 +112,29 @@ class DashboardService
                 ->orderByDesc('id')
                 ->limit(6)
                 ->get(['id', 'module', 'action', 'message', 'acted_at', 'document_no']),
+            'adminStats' => $isSuper ? $this->adminStats() : null,
             'flags' => $flags,
+        ];
+    }
+
+    /**
+     * 管理员后台概览：账号/岗位/角色/状态编制数量，以及调度与队列运行状态；不含前台业务统计。
+     * @return array<string, mixed>
+     */
+    private function adminStats(): array
+    {
+        $overview = $this->status->overview();
+
+        return [
+            'user_count' => User::query()->count(),
+            'post_count' => Post::query()->count(),
+            'role_count' => Role::query()->count(),
+            'status_count' => Status::query()->count(),
+            'scheduler_running' => (bool) ($overview['scheduler']['running'] ?? false),
+            'scheduler_task_count' => (int) ($overview['scheduler']['task_count'] ?? 0),
+            'queue_running' => (bool) ($overview['queue']['running'] ?? false),
+            'queue_pending' => (int) ($overview['queue']['pending'] ?? 0),
+            'queue_failed' => (int) ($overview['queue']['failed_total'] ?? 0),
         ];
     }
 

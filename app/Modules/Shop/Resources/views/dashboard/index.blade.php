@@ -3,10 +3,19 @@
 @section('title', '仪表盘')
 
 @section('content')
+    @php
+        $isAdminDashboard = !empty($adminStats);
+    @endphp
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
         <div>
-            <h1 class="h3 mb-1">经营仪表盘</h1>
-            <p class="text-muted mb-0 small">数据日期 {{ $today }} · 近 14 天趋势 / 近 30 天结构 · 全部取自本地数据库</p>
+            <h1 class="h3 mb-1">{{ $isAdminDashboard ? '管理工作台' : '经营仪表盘' }}</h1>
+            <p class="text-muted mb-0 small">
+                @if ($isAdminDashboard)
+                    账号编制与运维状态概览 · 数据日期 {{ $today }}
+                @else
+                    数据日期 {{ $today }} · 近 14 天趋势 / 近 30 天结构 · 全部取自本地数据库
+                @endif
+            </p>
         </div>
         <div class="d-flex gap-2">
             @if (auth()->user()->canAccess('pos.view'))
@@ -40,6 +49,95 @@
             <a href="{{ route('shop.payment-gateways.index') }}" class="btn btn-sm btn-primary">
                 去完成接入 <i class="fa-solid fa-arrow-right ms-1"></i>
             </a>
+        </div>
+    @endif
+
+    @if ($isAdminDashboard)
+        <div class="row g-3 mb-3">
+            <div class="col-6 col-md-3 col-xl-2">
+                <div class="card h-100 dashboard-stat">
+                    <div class="card-body d-flex justify-content-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-muted small mb-1">用户总数</p>
+                            <p class="h5 mb-1 text-nowrap">{{ number_format($adminStats['user_count']) }}</p>
+                            <p class="small text-muted mb-0">启用账号编制</p>
+                        </div>
+                        <span class="dashboard-stat-icon tone-primary"><i class="fa-solid fa-users"></i></span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3 col-xl-2">
+                <div class="card h-100 dashboard-stat">
+                    <div class="card-body d-flex justify-content-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-muted small mb-1">岗位总数</p>
+                            <p class="h5 mb-1 text-nowrap">{{ number_format($adminStats['post_count']) }}</p>
+                            <p class="small text-muted mb-0">组织岗位字典</p>
+                        </div>
+                        <span class="dashboard-stat-icon tone-success"><i class="fa-solid fa-id-card"></i></span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3 col-xl-2">
+                <div class="card h-100 dashboard-stat">
+                    <div class="card-body d-flex justify-content-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-muted small mb-1">角色总数</p>
+                            <p class="h5 mb-1 text-nowrap">{{ number_format($adminStats['role_count']) }}</p>
+                            <p class="small text-muted mb-0">权限角色</p>
+                        </div>
+                        <span class="dashboard-stat-icon tone-warning"><i class="fa-solid fa-key"></i></span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3 col-xl-2">
+                <div class="card h-100 dashboard-stat">
+                    <div class="card-body d-flex justify-content-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-muted small mb-1">状态总数</p>
+                            <p class="h5 mb-1 text-nowrap">{{ number_format($adminStats['status_count']) }}</p>
+                            <p class="small text-muted mb-0">状态枚举字典</p>
+                        </div>
+                        <span class="dashboard-stat-icon tone-danger"><i class="fa-solid fa-toggle-on"></i></span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3 col-xl-2">
+                <div class="card h-100 dashboard-stat">
+                    <div class="card-body d-flex justify-content-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-muted small mb-1">定时任务</p>
+                            <p class="h5 mb-1">
+                                @if ($adminStats['scheduler_running'])
+                                    <span class="badge text-bg-success">运行中</span>
+                                @else
+                                    <span class="badge text-bg-secondary">未运行</span>
+                                @endif
+                            </p>
+                            <p class="small text-muted mb-0">{{ $adminStats['scheduler_task_count'] }} 个已注册任务</p>
+                        </div>
+                        <span class="dashboard-stat-icon tone-primary"><i class="fa-solid fa-tower-broadcast"></i></span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3 col-xl-2">
+                <div class="card h-100 dashboard-stat">
+                    <div class="card-body d-flex justify-content-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-muted small mb-1">队列服务</p>
+                            <p class="h5 mb-1">
+                                @if ($adminStats['queue_running'])
+                                    <span class="badge text-bg-success">运行中</span>
+                                @else
+                                    <span class="badge text-bg-secondary">未运行</span>
+                                @endif
+                            </p>
+                            <p class="small text-muted mb-0">待处理 {{ $adminStats['queue_pending'] }} · 失败 {{ $adminStats['queue_failed'] }}</p>
+                        </div>
+                        <span class="dashboard-stat-icon tone-success"><i class="fa-solid fa-layer-group"></i></span>
+                    </div>
+                </div>
+            </div>
         </div>
     @endif
 

@@ -15,12 +15,16 @@
     $gFinance = Route::is('statements.*') || Route::is('reconciliations.*') || Route::is('tax-reports.*')
         || Route::is('closing.*') || Route::is('expenses.*') || Route::is('aging.*');
     $gReport = Route::is('financial-reports.*') || Route::is('profit-stock.*');
-    $gSetting = Route::is('automation.*') || Route::is('ai.settings') || Route::is('ai.welcome')
-        || Route::is('payment-gateways.*') || Route::is('audit-logs.*') || Route::is('backups.*')
-        || Route::is('pos.stations.*') || Route::is('pos.receipt-template.*')
-        || Route::is('admin.users.*') || Route::is('admin.roles.*')
-        || Route::is('admin.posts.*') || Route::is('admin.statuses.*')
-        || Route::is('admin.purge.*');
+
+    // 后台五分组的路由归属
+    $gShared = Route::is('ai.chat') || Route::is('ai.docs') || Route::is('ai.notice')
+        || Route::is('chat.*') || Route::is('notification.*');
+    $gAdmin = Route::is('admin.users.*') || Route::is('admin.roles.*')
+        || Route::is('admin.posts.*') || Route::is('admin.statuses.*');
+    $gMaster = $gBase || Route::is('pos.stations.*') || Route::is('pos.receipt-template.*')
+        || Route::is('ai-delegation.*') || Route::is('ai.settings') || Route::is('payment-gateways.*');
+    $gOps = Route::is('automation.*') || Route::is('backups.*')
+        || Route::is('admin.purge.*') || Route::is('audit-logs.*');
 
     // 菜单可见性：父分组仅在其子项至少一项可见时展开
     $showPos = $can('pos.view') || $can('pos.order.view.own');
@@ -29,21 +33,31 @@
     $showWarehouse = $can('warehouse.view') || $can('warehouse.putaway') || $can('warehouse.count') || $can('warehouse.scrap');
     $showFinance = $can('finance.view');
     $showReport = $can('report.view') || $can('finance.report');
+
+    // 后台管理
     $showAdminUser = $can('admin.user.manage');
     $showAdminRole = $can('admin.role.manage');
     $showAdminPost = $can('admin.post.manage');
     $showAdminStatus = $can('admin.status.manage');
+    $showAdmin = $showAdminUser || $showAdminRole || $showAdminPost || $showAdminStatus;
+
+    // 基础数据
     $showAdminMaster = $can('admin.master.manage');
     $showAdminPosConfig = $can('admin.pos-config.manage');
     $showAdminAi = $can('admin.ai.setup');
     $showAdminPayment = $can('admin.payment.setup');
+    $showMaster = $showAdminMaster || $showAdminPosConfig || $showAdminAi || $showAdminPayment;
+
+    // 运维监控
     $showAdminMonitor = $can('admin.monitor.view');
     $showAdminBackup = $can('admin.db.backup') || $can('admin.db.restore');
     $showAdminPurge = $can('admin.db.purge');
     $showAudit = $can('audit.view');
-    $showAdmin = $showAdminUser || $showAdminRole || $showAdminPost || $showAdminStatus
-        || $showAdminMaster || $showAdminPosConfig || $showAdminAi || $showAdminPayment
-        || $showAdminMonitor || $showAdminBackup || $showAdminPurge || $showAudit;
+    $showOps = $showAdminMonitor || $showAdminBackup || $showAdminPurge || $showAudit;
+
+    // 共享功能
+    $showSharedChat = $can('shared.chat');
+    $showSharedNotification = $can('shared.notification');
 @endphp
 <aside class="app-sidebar" aria-label="主导航">
     <div class="d-flex align-items-center gap-1 px-3 mb-3">
@@ -52,33 +66,250 @@
     </div>
     <nav aria-label="模块菜单">
         <ul id="sidebar-nav" class="nav flex-column gap-1 px-2 list-unstyled">
+
+            {{-- 1. 工作台 --}}
             <li class="nav-item">
-                <a class="nav-link" href="{{ route('shop.dashboard') }}">
+                <a class="nav-link @if(Route::is('dashboard')) active @endif" href="{{ route('shop.dashboard') }}">
                     <i class="fa-solid fa-gauge-high sidebar-menu-icon"></i>工作台
                 </a>
             </li>
 
-            <li class="nav-item">
-                <a class="nav-link @if(Route::is('ai.chat') || Route::is('ai.docs') || Route::is('ai.notice')) active @endif" href="{{ route('shop.ai.chat') }}">
-                    <i class="fa-solid fa-robot sidebar-menu-icon"></i>AI 智能助手
+            {{-- 2. 共享功能：AI 助手 / 站内聊天 / 通知消息 --}}
+            <li class="nav-item nav-group">
+                <a class="nav-link nav-group-toggle" href="#sub-shared"
+                   data-bs-toggle="collapse" data-bs-target="#sub-shared" data-bs-parent="#sidebar-nav"
+                   aria-expanded="{{ $gShared ? 'true' : 'false' }}">
+                    <i class="fa-solid fa-share-nodes sidebar-menu-icon"></i>共享功能
+                    <i class="fa-solid fa-chevron-down sidebar-chevron"></i>
                 </a>
+                <ul class="collapse @if($gShared)show @endif nav flex-column gap-1 ps-4 list-unstyled"
+                    id="sub-shared" data-bs-parent="#sidebar-nav">
+                    <li class="nav-item">
+                        <a class="nav-link @if(Route::is('ai.chat') || Route::is('ai.docs') || Route::is('ai.notice')) active @endif" href="{{ route('shop.ai.chat') }}">
+                            <i class="fa-solid fa-robot sidebar-menu-icon"></i>AI 智能助手
+                        </a>
+                    </li>
+                    @if ($showSharedChat)
+                        <li class="nav-item">
+                            <a class="nav-link @if(Route::is('chat.*')) active @endif" href="{{ route('shop.chat.index') }}">
+                                <i class="fa-solid fa-comments sidebar-menu-icon"></i>站内聊天
+                            </a>
+                        </li>
+                    @endif
+                    @if ($showSharedNotification)
+                        <li class="nav-item">
+                            <a class="nav-link @if(Route::is('notification.*')) active @endif" href="{{ route('shop.notification.index') }}">
+                                <i class="fa-regular fa-bell sidebar-menu-icon"></i>通知消息
+                            </a>
+                        </li>
+                    @endif
+                </ul>
             </li>
-            @if ($can('admin.ai.setup'))
-                <li class="nav-item">
-                    <a class="nav-link @if(Route::is('ai-delegation.*')) active @endif" href="{{ route('shop.ai-delegation.index') }}">
-                        <i class="fa-solid fa-user-shield sidebar-menu-icon"></i>AI 授权中心
+
+            {{-- 3. 后台管理：用户 / 角色 / 岗位 / 状态 --}}
+            @if ($showAdmin)
+                <li class="nav-item nav-group">
+                    <a class="nav-link nav-group-toggle" href="#sub-admin"
+                       data-bs-toggle="collapse" data-bs-target="#sub-admin" data-bs-parent="#sidebar-nav"
+                       aria-expanded="{{ $gAdmin ? 'true' : 'false' }}">
+                        <i class="fa-solid fa-users-gear sidebar-menu-icon"></i>后台管理
+                        <i class="fa-solid fa-chevron-down sidebar-chevron"></i>
                     </a>
+                    <ul class="collapse @if($gAdmin)show @endif nav flex-column gap-1 ps-4 list-unstyled"
+                        id="sub-admin" data-bs-parent="#sidebar-nav">
+                        @if ($showAdminUser)
+                            <li class="nav-item">
+                                <a class="nav-link @if(Route::is('admin.users.*')) active @endif" href="{{ route('shop.admin.users.index') }}">
+                                    <i class="fa-solid fa-users sidebar-menu-icon"></i>用户管理
+                                </a>
+                            </li>
+                        @endif
+                        @if ($showAdminRole)
+                            <li class="nav-item">
+                                <a class="nav-link @if(Route::is('admin.roles.*')) active @endif" href="{{ route('shop.admin.roles.index') }}">
+                                    <i class="fa-solid fa-key sidebar-menu-icon"></i>角色管理
+                                </a>
+                            </li>
+                        @endif
+                        @if ($showAdminPost)
+                            <li class="nav-item">
+                                <a class="nav-link @if(Route::is('admin.posts.*')) active @endif" href="{{ route('shop.admin.posts.index') }}">
+                                    <i class="fa-solid fa-id-card sidebar-menu-icon"></i>岗位管理
+                                </a>
+                            </li>
+                        @endif
+                        @if ($showAdminStatus)
+                            <li class="nav-item">
+                                <a class="nav-link @if(Route::is('admin.statuses.*')) active @endif" href="{{ route('shop.admin.statuses.index') }}">
+                                    <i class="fa-solid fa-toggle-on sidebar-menu-icon"></i>状态管理
+                                </a>
+                            </li>
+                        @endif
+                    </ul>
                 </li>
             @endif
 
-            @if ($can('shared.chat'))
-                <li class="nav-item">
-                    <a class="nav-link @if(Route::is('chat.*')) active @endif" href="{{ route('shop.chat.index') }}">
-                        <i class="fa-solid fa-comments sidebar-menu-icon"></i>站内聊天
+            {{-- 4. 基础数据：基础资料 / 收银台与小票配置 / AI 开通引导 / 支付接入引导 --}}
+            @if ($showMaster)
+                <li class="nav-item nav-group">
+                    <a class="nav-link nav-group-toggle" href="#sub-master"
+                       data-bs-toggle="collapse" data-bs-target="#sub-master" data-bs-parent="#sidebar-nav"
+                       aria-expanded="{{ $gMaster ? 'true' : 'false' }}">
+                        <i class="fa-solid fa-database sidebar-menu-icon"></i>基础数据
+                        <i class="fa-solid fa-chevron-down sidebar-chevron"></i>
                     </a>
+                    <ul class="collapse @if($gMaster)show @endif nav flex-column gap-1 ps-4 list-unstyled"
+                        id="sub-master" data-bs-parent="#sidebar-nav">
+                        @if ($showAdminMaster)
+                            <li class="nav-item">
+                                <a class="nav-link @if($gBase) active @endif" href="#sub-base"
+                                   data-bs-toggle="collapse" data-bs-parent="#sub-master">
+                                    <i class="fa-solid fa-boxes-stacked sidebar-menu-icon"></i>基础资料
+                                    <i class="fa-solid fa-chevron-down sidebar-chevron"></i>
+                                </a>
+                                <ul class="collapse @if($gBase)show @endif nav flex-column gap-1 ps-4 list-unstyled" id="sub-base">
+                                    <li class="nav-item">
+                                        <a class="nav-link @if(Route::is('products.*')) active @endif" href="{{ route('shop.products.index') }}">
+                                            <i class="fa-solid fa-box sidebar-menu-icon"></i>商品
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link @if(Route::is('categories.*')) active @endif" href="{{ route('shop.categories.index') }}">
+                                            <i class="fa-solid fa-sitemap sidebar-menu-icon"></i>商品类别
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link @if(Route::is('units.*')) active @endif" href="{{ route('shop.units.index') }}">
+                                            <i class="fa-solid fa-ruler sidebar-menu-icon"></i>计量单位
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link @if(Route::is('taxes.*')) active @endif" href="{{ route('shop.taxes.index') }}">
+                                            <i class="fa-solid fa-percent sidebar-menu-icon"></i>税率
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link @if(Route::is('payment-methods.*')) active @endif" href="{{ route('shop.payment-methods.index') }}">
+                                            <i class="fa-solid fa-credit-card sidebar-menu-icon"></i>支付方式
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link @if(Route::is('warehouses.*')) active @endif" href="{{ route('shop.warehouses.index') }}">
+                                            <i class="fa-solid fa-warehouse sidebar-menu-icon"></i>仓库
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link @if(Route::is('locations.*')) active @endif" href="{{ route('shop.locations.index') }}">
+                                            <i class="fa-solid fa-map-location-dot sidebar-menu-icon"></i>库位
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link @if(Route::is('suppliers.*')) active @endif" href="{{ route('shop.suppliers.index') }}">
+                                            <i class="fa-solid fa-truck-field sidebar-menu-icon"></i>供应商
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link @if(Route::is('customers.*')) active @endif" href="{{ route('shop.customers.index') }}">
+                                            <i class="fa-solid fa-users sidebar-menu-icon"></i>客户
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link @if(Route::is('price-lists.*')) active @endif" href="{{ route('shop.price-lists.index') }}">
+                                            <i class="fa-solid fa-tags sidebar-menu-icon"></i>价格表
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link @if(Route::is('sequences.*')) active @endif" href="{{ route('shop.sequences.index') }}">
+                                            <i class="fa-solid fa-hashtag sidebar-menu-icon"></i>编号规则
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link @if(Route::is('products.labels.*')) active @endif" href="{{ route('shop.products.labels.index') }}">
+                                            <i class="fa-solid fa-barcode sidebar-menu-icon"></i>标签打印
+                                        </a>
+                                    </li>
+                                </ul>
+                            </li>
+                        @endif
+                        @if ($showAdminPosConfig)
+                            <li class="nav-item">
+                                <a class="nav-link @if(Route::is('pos.stations.*')) active @endif" href="{{ route('shop.pos.stations.index') }}">
+                                    <i class="fa-solid fa-desktop sidebar-menu-icon"></i>收银台配置
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @if(Route::is('pos.receipt-template.*')) active @endif" href="{{ route('shop.pos.receipt-template.index') }}">
+                                    <i class="fa-solid fa-scroll sidebar-menu-icon"></i>小票模板
+                                </a>
+                            </li>
+                        @endif
+                        @if ($showAdminAi)
+                            <li class="nav-item">
+                                <a class="nav-link @if(Route::is('ai.settings')) active @endif" href="{{ route('shop.ai.settings') }}">
+                                    <i class="fa-solid fa-robot sidebar-menu-icon"></i>AI 开通引导与设置
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @if(Route::is('ai-delegation.*')) active @endif" href="{{ route('shop.ai-delegation.index') }}">
+                                    <i class="fa-solid fa-user-shield sidebar-menu-icon"></i>AI 授权中心
+                                </a>
+                            </li>
+                        @endif
+                        @if ($showAdminPayment)
+                            <li class="nav-item">
+                                <a class="nav-link @if(Route::is('payment-gateways.*')) active @endif" href="{{ route('shop.payment-gateways.index') }}">
+                                    <i class="fa-solid fa-plug-circle-check sidebar-menu-icon"></i>微信/支付宝接入引导
+                                </a>
+                            </li>
+                        @endif
+                    </ul>
                 </li>
             @endif
 
+            {{-- 5. 运维监控：定时任务与队列 / 备份恢复 / 垃圾清理 / 审计日志 --}}
+            @if ($showOps)
+                <li class="nav-item nav-group">
+                    <a class="nav-link nav-group-toggle" href="#sub-ops"
+                       data-bs-toggle="collapse" data-bs-target="#sub-ops" data-bs-parent="#sidebar-nav"
+                       aria-expanded="{{ $gOps ? 'true' : 'false' }}">
+                        <i class="fa-solid fa-heart-pulse sidebar-menu-icon"></i>运维监控
+                        <i class="fa-solid fa-chevron-down sidebar-chevron"></i>
+                    </a>
+                    <ul class="collapse @if($gOps)show @endif nav flex-column gap-1 ps-4 list-unstyled"
+                        id="sub-ops" data-bs-parent="#sidebar-nav">
+                        @if ($showAdminMonitor)
+                            <li class="nav-item">
+                                <a class="nav-link @if(Route::is('automation.*')) active @endif" href="{{ route('shop.automation.index') }}">
+                                    <i class="fa-solid fa-tower-broadcast sidebar-menu-icon"></i>定时任务与队列
+                                </a>
+                            </li>
+                        @endif
+                        @if ($showAdminBackup)
+                            <li class="nav-item">
+                                <a class="nav-link @if(Route::is('backups.*')) active @endif" href="{{ route('shop.backups.index') }}">
+                                    <i class="fa-solid fa-database sidebar-menu-icon"></i>数据库备份与恢复
+                                </a>
+                            </li>
+                        @endif
+                        @if ($showAdminPurge)
+                            <li class="nav-item">
+                                <a class="nav-link @if(Route::is('admin.purge.*')) active @endif" href="{{ route('shop.admin.purge.index') }}">
+                                    <i class="fa-solid fa-broom sidebar-menu-icon"></i>垃圾数据清理
+                                </a>
+                            </li>
+                        @endif
+                        @if ($showAudit)
+                            <li class="nav-item">
+                                <a class="nav-link @if(Route::is('audit-logs.*')) active @endif" href="{{ route('shop.audit-logs.index') }}">
+                                    <i class="fa-solid fa-clipboard-list sidebar-menu-icon"></i>审计日志
+                                </a>
+                            </li>
+                        @endif
+                    </ul>
+                </li>
+            @endif
+
+            {{-- 前台业务分组：按岗位权限分别呈现，与后台菜单互不重叠 --}}
             @if ($showPos)
                 {{-- POS 收银 --}}
                 <li class="nav-item nav-group">
@@ -288,174 +519,6 @@
                                 <i class="fa-solid fa-chart-pie sidebar-menu-icon"></i>毛利与存货估值
                             </a>
                         </li>
-                    </ul>
-                </li>
-            @endif
-
-            @if ($showAdmin)
-                {{-- 后台管理 --}}
-                <li class="nav-item nav-group">
-                    <a class="nav-link nav-group-toggle" href="#sub-setting"
-                       data-bs-toggle="collapse" data-bs-target="#sub-setting" data-bs-parent="#sidebar-nav"
-                       aria-expanded="{{ $gSetting ? 'true' : 'false' }}">
-                        <i class="fa-solid fa-gear sidebar-menu-icon"></i>后台管理
-                        <i class="fa-solid fa-chevron-down sidebar-chevron"></i>
-                    </a>
-                    <ul class="collapse @if($gSetting)show @endif nav flex-column gap-1 ps-4 list-unstyled"
-                        id="sub-setting" data-bs-parent="#sidebar-nav">
-                        @if ($showAdminUser)
-                            <li class="nav-item">
-                                <a class="nav-link @if(Route::is('admin.users.*')) active @endif" href="{{ route('shop.admin.users.index') }}">
-                                    <i class="fa-solid fa-users sidebar-menu-icon"></i>用户管理
-                                </a>
-                            </li>
-                        @endif
-                        @if ($showAdminRole)
-                            <li class="nav-item">
-                                <a class="nav-link @if(Route::is('admin.roles.*')) active @endif" href="{{ route('shop.admin.roles.index') }}">
-                                    <i class="fa-solid fa-key sidebar-menu-icon"></i>角色管理
-                                </a>
-                            </li>
-                        @endif
-                        @if ($showAdminPost)
-                            <li class="nav-item">
-                                <a class="nav-link @if(Route::is('admin.posts.*')) active @endif" href="{{ route('shop.admin.posts.index') }}">
-                                    <i class="fa-solid fa-id-card sidebar-menu-icon"></i>岗位管理
-                                </a>
-                            </li>
-                        @endif
-                        @if ($showAdminStatus)
-                            <li class="nav-item">
-                                <a class="nav-link @if(Route::is('admin.statuses.*')) active @endif" href="{{ route('shop.admin.statuses.index') }}">
-                                    <i class="fa-solid fa-toggle-on sidebar-menu-icon"></i>状态管理
-                                </a>
-                            </li>
-                        @endif
-                        @if ($showAdminMaster)
-                            <li class="nav-item">
-                                <a class="nav-link @if($gBase) active @endif" href="#sub-base"
-                                   data-bs-toggle="collapse" data-bs-parent="#sub-setting">
-                                    <i class="fa-solid fa-boxes-stacked sidebar-menu-icon"></i>基础资料
-                                    <i class="fa-solid fa-chevron-down sidebar-chevron"></i>
-                                </a>
-                                <ul class="collapse @if($gBase)show @endif nav flex-column gap-1 ps-4 list-unstyled" id="sub-base">
-                                    <li class="nav-item">
-                                        <a class="nav-link @if(Route::is('products.*')) active @endif" href="{{ route('shop.products.index') }}">
-                                            <i class="fa-solid fa-box sidebar-menu-icon"></i>商品
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a class="nav-link @if(Route::is('categories.*')) active @endif" href="{{ route('shop.categories.index') }}">
-                                            <i class="fa-solid fa-sitemap sidebar-menu-icon"></i>商品类别
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a class="nav-link @if(Route::is('units.*')) active @endif" href="{{ route('shop.units.index') }}">
-                                            <i class="fa-solid fa-ruler sidebar-menu-icon"></i>计量单位
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a class="nav-link @if(Route::is('taxes.*')) active @endif" href="{{ route('shop.taxes.index') }}">
-                                            <i class="fa-solid fa-percent sidebar-menu-icon"></i>税率
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a class="nav-link @if(Route::is('payment-methods.*')) active @endif" href="{{ route('shop.payment-methods.index') }}">
-                                            <i class="fa-solid fa-credit-card sidebar-menu-icon"></i>支付方式
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a class="nav-link @if(Route::is('warehouses.*')) active @endif" href="{{ route('shop.warehouses.index') }}">
-                                            <i class="fa-solid fa-warehouse sidebar-menu-icon"></i>仓库
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a class="nav-link @if(Route::is('locations.*')) active @endif" href="{{ route('shop.locations.index') }}">
-                                            <i class="fa-solid fa-map-location-dot sidebar-menu-icon"></i>库位
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a class="nav-link @if(Route::is('suppliers.*')) active @endif" href="{{ route('shop.suppliers.index') }}">
-                                            <i class="fa-solid fa-truck-field sidebar-menu-icon"></i>供应商
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a class="nav-link @if(Route::is('customers.*')) active @endif" href="{{ route('shop.customers.index') }}">
-                                            <i class="fa-solid fa-users sidebar-menu-icon"></i>客户
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a class="nav-link @if(Route::is('price-lists.*')) active @endif" href="{{ route('shop.price-lists.index') }}">
-                                            <i class="fa-solid fa-tags sidebar-menu-icon"></i>价格表
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a class="nav-link @if(Route::is('sequences.*')) active @endif" href="{{ route('shop.sequences.index') }}">
-                                            <i class="fa-solid fa-hashtag sidebar-menu-icon"></i>编号规则
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a class="nav-link @if(Route::is('products.labels.*')) active @endif" href="{{ route('shop.products.labels.index') }}">
-                                            <i class="fa-solid fa-barcode sidebar-menu-icon"></i>标签打印
-                                        </a>
-                                    </li>
-                                </ul>
-                            </li>
-                        @endif
-                        @if ($showAdminPosConfig)
-                            <li class="nav-item">
-                                <a class="nav-link @if(Route::is('pos.stations.*')) active @endif" href="{{ route('shop.pos.stations.index') }}">
-                                    <i class="fa-solid fa-desktop sidebar-menu-icon"></i>收银台配置
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link @if(Route::is('pos.receipt-template.*')) active @endif" href="{{ route('shop.pos.receipt-template.index') }}">
-                                    <i class="fa-solid fa-scroll sidebar-menu-icon"></i>小票模板
-                                </a>
-                            </li>
-                        @endif
-                        @if ($showAdminAi)
-                            <li class="nav-item">
-                                <a class="nav-link @if(Route::is('ai.settings') || Route::is('ai.welcome')) active @endif" href="{{ route('shop.ai.settings') }}">
-                                    <i class="fa-solid fa-robot sidebar-menu-icon"></i>AI 设置
-                                </a>
-                            </li>
-                        @endif
-                        @if ($showAdminPayment)
-                            <li class="nav-item">
-                                <a class="nav-link @if(Route::is('payment-gateways.*')) active @endif" href="{{ route('shop.payment-gateways.index') }}">
-                                    <i class="fa-solid fa-plug-circle-check sidebar-menu-icon"></i>支付接入引导
-                                </a>
-                            </li>
-                        @endif
-                        @if ($showAdminMonitor)
-                            <li class="nav-item">
-                                <a class="nav-link @if(Route::is('automation.*')) active @endif" href="{{ route('shop.automation.index') }}">
-                                    <i class="fa-solid fa-heart-pulse sidebar-menu-icon"></i>运维监控
-                                </a>
-                            </li>
-                        @endif
-                        @if ($showAdminBackup)
-                            <li class="nav-item">
-                                <a class="nav-link @if(Route::is('backups.*')) active @endif" href="{{ route('shop.backups.index') }}">
-                                    <i class="fa-solid fa-database sidebar-menu-icon"></i>数据库备份
-                                </a>
-                            </li>
-                        @endif
-                        @if ($showAdminPurge)
-                            <li class="nav-item">
-                                <a class="nav-link @if(Route::is('admin.purge.*')) active @endif" href="{{ route('shop.admin.purge.index') }}">
-                                    <i class="fa-solid fa-broom sidebar-menu-icon"></i>垃圾数据清理
-                                </a>
-                            </li>
-                        @endif
-                        @if ($showAudit)
-                            <li class="nav-item">
-                                <a class="nav-link @if(Route::is('audit-logs.*')) active @endif" href="{{ route('shop.audit-logs.index') }}">
-                                    <i class="fa-solid fa-clipboard-list sidebar-menu-icon"></i>审计日志
-                                </a>
-                            </li>
-                        @endif
                     </ul>
                 </li>
             @endif
