@@ -226,6 +226,9 @@
                 <a class="{{ request()->routeIs('mes.admin.monitor') ? 'on' : '' }}" href="{{ route('mes.admin.monitor') }}">
                     <i class="fa-solid fa-tower-broadcast"></i> 定时任务与队列
                 </a>
+                <a class="{{ request()->routeIs('mes.admin.audit-logs') ? 'on' : '' }}" href="{{ route('mes.admin.audit-logs') }}">
+                    <i class="fa-solid fa-list-check"></i> 审计日志
+                </a>
                 <a class="{{ request()->routeIs('mes.admin.backup') ? 'on' : '' }}" href="{{ route('mes.admin.backup') }}">
                     <i class="fa-solid fa-database"></i> 数据库备份与恢复
                 </a>

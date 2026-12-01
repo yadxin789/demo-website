@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Mes\Http\Controllers\System;
 
 use App\Modules\Mes\Http\Controllers\Controller;
+use App\Modules\Mes\Models\AuditLog;
 use Illuminate\Http\RedirectResponse;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Illuminate\Support\Facades\Artisan;
@@ -80,6 +81,12 @@ class AdminOpsController extends Controller
 
         $this->saveSettings($settings);
 
+        AuditLog::record(
+            AuditLog::ACTION_AI_SETTINGS,
+            '保存 AI 演示配置',
+            ['provider' => $settings['ai']['provider'], 'enabled' => $settings['ai']['enabled']]
+        );
+
         return back()->with('status', 'AI 设置已保存（演示配置，不触发外部调用）。');
     }
 
@@ -117,6 +124,12 @@ class AdminOpsController extends Controller
         ];
 
         $this->saveSettings($settings);
+
+        AuditLog::record(
+            AuditLog::ACTION_PAYMENT_SETTINGS,
+            '保存支付演示配置',
+            ['wechat' => $settings['payment']['wechat_enabled'], 'alipay' => $settings['payment']['alipay_enabled']]
+        );
 
         return back()->with('status', '支付接入参数已保存（MES 现场业务不涉及收银，仅作后台配置演示）。');
     }
@@ -221,6 +234,8 @@ class AdminOpsController extends Controller
             return back()->with('error', '备份创建失败，请检查 storage/app 目录写权限。');
         }
 
+        AuditLog::record(AuditLog::ACTION_BACKUP_CREATE, "创建 MES 备份：{$name}", ['size' => filesize($dst)]);
+
         return back()->with('status', "备份已创建：{$name}。");
     }
 
@@ -232,6 +247,8 @@ class AdminOpsController extends Controller
 
         $path = storage_path('app/backups/'.$backup);
         abort_unless(is_file($path), 404);
+
+        AuditLog::record(AuditLog::ACTION_BACKUP_DOWNLOAD, "下载 MES 备份：{$backup}", ['size' => filesize($path)]);
 
         return response()->download($path, $backup);
     }
@@ -259,6 +276,7 @@ class AdminOpsController extends Controller
 
         Cache::flush();
         Artisan::call('view:clear');
+        AuditLog::record(AuditLog::ACTION_CACHE_CLEAR, '清理应用缓存与编译视图', ['business_data_deleted' => false]);
 
         return back()->with('status', '应用缓存与编译视图已清理；业务数据未删除。');
     }

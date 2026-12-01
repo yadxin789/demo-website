@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Mes\Http\Controllers\System;
+
+use App\Modules\Mes\Http\Controllers\Controller;
+use App\Modules\Mes\Models\AuditLog;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+/**
+ * 后台操作审计日志只读列表；日志由后台动作写入，页面不提供编辑或删除。
+ */
+class AuditLogController extends Controller
+{
+    public const ACTION_LABELS = [
+        AuditLog::ACTION_AI_SETTINGS => 'AI 设置保存',
+        AuditLog::ACTION_PAYMENT_SETTINGS => '支付配置保存',
+        AuditLog::ACTION_BACKUP_CREATE => '备份创建',
+        AuditLog::ACTION_BACKUP_DOWNLOAD => '备份下载',
+        AuditLog::ACTION_CACHE_CLEAR => '缓存清理',
+    ];
+
+    public function index(Request $request): View
+    {
+        if (! auth('mes')->user()?->hasRole('admin')) {
+            abort(403, '系统页只对系统管理员开放。');
+        }
+
+        $logs = AuditLog::query()
+            ->with('actor')
+            ->when($request->filled('action'), fn ($q) => $q->where('action', $request->input('action')))
+            ->when($request->filled('keyword'), fn ($q) => $q->where('summary', 'like', '%'.$request->input('keyword').'%'))
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('mes::system.admin.audit-logs', [
+            'logs' => $logs,
+            'actionLabels' => self::ACTION_LABELS,
+        ]);
+    }
+}

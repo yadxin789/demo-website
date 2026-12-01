@@ -38,7 +38,7 @@
             <tr><th>队列连接</th><td>{{ $queueConnection }}</td></tr>
             <tr><th>队列待处理任务</th><td>{{ $queueJobs }} 条 @if ($queueConnection === 'sync')（sync 演示模式不落队列）@endif</td></tr>
             <tr><th>定时任务</th><td>{{ count($scheduledTasks) === 0 ? '当前未注册额外 MES 计划任务' : implode('、', $scheduledTasks) }}</td></tr>
-            <tr><th>审计日志</th><td>本批次尚未启用操作审计表；后台写入留痕列入下一批实现</td></tr>
+            <tr><th>审计日志</th><td>已记录后台配置保存、备份创建/下载和缓存清理动作；完整业务操作留痕列入后续批次</td></tr>
             </tbody>
         </table>
     </div>

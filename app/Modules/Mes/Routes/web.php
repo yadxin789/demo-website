@@ -24,6 +24,7 @@ use App\Modules\Mes\Http\Controllers\MaintenanceController;
 use App\Modules\Mes\Http\Controllers\ProfileController;
 use App\Modules\Mes\Http\Controllers\SopController;
 use App\Modules\Mes\Http\Controllers\System\AdminOpsController;
+use App\Modules\Mes\Http\Controllers\System\AuditLogController;
 use App\Modules\Mes\Http\Controllers\TraceController;
 use App\Modules\Mes\Http\Controllers\MasterData\BomController;
 use App\Modules\Mes\Http\Controllers\MasterData\MaterialController;
@@ -344,6 +345,7 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
             Route::put('admin/payment-setup', [AdminOpsController::class, 'savePayment'])->name('admin.payment-setup.save');
             Route::get('admin/base-data', [AdminOpsController::class, 'baseData'])->name('admin.base-data');
             Route::get('admin/monitor', [AdminOpsController::class, 'monitor'])->name('admin.monitor');
+            Route::get('admin/audit-logs', [AuditLogController::class, 'index'])->name('admin.audit-logs');
             Route::get('admin/backup', [AdminOpsController::class, 'backups'])->name('admin.backup');
             Route::post('admin/backup', [AdminOpsController::class, 'backupStore'])->name('admin.backup.store');
             Route::get('admin/backup/{backup}/download', [AdminOpsController::class, 'backupDownload'])
