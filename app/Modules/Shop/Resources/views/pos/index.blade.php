@@ -303,5 +303,5 @@
             autoPrintReceipt: @json($autoPrintReceipt ?? false)
         };
     </script>
-    <script src="{{ asset('assets/shop/js/pos.js') }}"></script>
+    <script src="{{ asset('assets/shop/js/pos.js') }}?v={{ filemtime(public_path('assets/shop/js/pos.js')) }}"></script>
 @endpush

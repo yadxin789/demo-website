@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="{{ asset('assets/shared/css/shell.css') }}">
     {{-- 移动端适配（S19）：抽屉式侧栏 + 表格横向滚动 --}}
     <link rel="stylesheet" href="{{ asset('assets/shared/css/responsive.css') }}">
-    <script defer src="{{ asset('assets/shared/js/responsive.js') }}"></script>
+    <script defer src="{{ asset('assets/shared/js/responsive.js') }}?v={{ filemtime(public_path('assets/shared/js/responsive.js')) }}"></script>
 </head>
 <body>
     <a href="#app-main" class="skip-link">跳转到主内容</a>
@@ -52,7 +52,7 @@
         };
     </script>
     <script src="{{ asset('assets/shop/js/scan.js') }}"></script>
-    <script src="{{ asset('assets/shop/js/shop.js') }}"></script>
+    <script src="{{ asset('assets/shop/js/shop.js') }}?v={{ filemtime(public_path('assets/shop/js/shop.js')) }}"></script>
     @stack('scripts')
 </body>
 </html>
