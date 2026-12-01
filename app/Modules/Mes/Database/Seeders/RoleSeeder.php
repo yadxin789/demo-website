@@ -11,7 +11,15 @@ use Spatie\Permission\PermissionRegistrar;
 /**
  * MES 五个角色（规划书 §5.1）。
  *
- * 角色与权限一一对应岗位：计划员、班组长、质检员、设备工程师、系统管理员。
+ * 分工边界：
+ * - admin 系统管理员：只做后台管理（账号/岗位/角色/部门、基础数据设置、运维监控、
+ *   数据库维护、共享通知），不授予任何前台业务权限。
+ * - planner 生产计划员：工单创建/下达、排产、主数据查看、产量报表、报工记录。
+ * - leader 班组长：派工报工、领料发料、完工入库、追溯、SOP、现场相关报表。
+ * - inspector 质检员：检验单/模板/不良处置、工单只读、良率分析。
+ * - equipment 设备工程师：设备台账、点检报修、保养计划、OEE 报表。
+ *
+ * 除 shared.notification 等通用共享权限外，各岗位权限互不重叠。
  */
 class RoleSeeder extends Seeder
 {
@@ -24,13 +32,58 @@ class RoleSeeder extends Seeder
         'admin' => '系统管理员',
     ];
 
-    /** 角色 => 权限（admin 后面单独给全量） */
+    /** 角色 => 权限 */
     private const GRANTS = [
-        'planner' => ['master.view', 'work-order.view', 'work-order.create', 'work-order.release'],
-        'leader' => ['master.view', 'work-order.view', 'work-order.dispatch', 'report.create', 'issue.manage', 'quality.view'],
-        'inspector' => ['work-order.view', 'quality.view', 'quality.manage'],
-        'equipment' => ['equipment.view', 'equipment.manage'],
-        'admin' => [],
+        'planner' => [
+            'master.view',
+            'work-order.view',
+            'work-order.create',
+            'work-order.release',
+            'schedule.view',
+            'report.view',
+            'report.output',
+            'trace.view',
+            'sop.view',
+            'kanban.view',
+            'import.run',
+            'shared.notification',
+        ],
+        'leader' => [
+            'master.view',
+            'work-order.view',
+            'work-order.dispatch',
+            'report.create',
+            'issue.manage',
+            'receipt.view',
+            'quality.view',
+            'trace.view',
+            'sop.view',
+            'kanban.view',
+            'report.view',
+            'report.output',
+            'report.yield',
+            'report.labor',
+            'shared.notification',
+        ],
+        'inspector' => [
+            'work-order.view',
+            'quality.view',
+            'quality.manage',
+            'trace.view',
+            'sop.view',
+            'report.yield',
+            'shared.notification',
+        ],
+        'equipment' => [
+            'equipment.view',
+            'equipment.manage',
+            'report.oee',
+            'shared.notification',
+        ],
+        'admin' => [
+            'system.manage',
+            'shared.notification',
+        ],
     ];
 
     public function run(): void
@@ -42,14 +95,7 @@ class RoleSeeder extends Seeder
         }
 
         foreach (self::GRANTS as $role => $permissions) {
-            if ($permissions === []) {
-                continue;
-            }
             Role::findByName($role, 'mes')->syncPermissions($permissions);
         }
-
-        // 管理员：全权限
-        Role::findByName('admin', 'mes')
-            ->syncPermissions(array_keys(PermissionSeeder::PERMISSIONS));
     }
 }

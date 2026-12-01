@@ -22,8 +22,15 @@ use Illuminate\View\View;
  */
 class DashboardController extends Controller
 {
-    public function index(): View
+    public function index(): View|\Illuminate\Http\RedirectResponse
     {
+        $user = auth('mes')->user();
+
+        // 系统管理员只做后台管理，不进入前台车间工作台
+        if ($user?->hasRole('admin')) {
+            return redirect()->route('mes.system.users.index');
+        }
+
         $today = now()->startOfDay();
 
         $inProgress = WorkOrder::query()->whereIn('status', ['released', 'in_progress'])->count();
@@ -57,6 +64,9 @@ class DashboardController extends Controller
             'equipIssues' => $equipIssues,
             'pendingInspections' => $pendingInspections,
             'orders' => $orders,
+            'canWorkOrder' => $user?->hasPermissionTo('work-order.view', 'mes') ?? false,
+            'canQuality' => $user?->hasPermissionTo('quality.view', 'mes') ?? false,
+            'canEquipment' => $user?->hasPermissionTo('equipment.view', 'mes') ?? false,
         ]);
     }
 }

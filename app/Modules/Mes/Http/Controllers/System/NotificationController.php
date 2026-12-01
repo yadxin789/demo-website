@@ -20,11 +20,16 @@ class NotificationController extends Controller
 {
     public function index(Request $request): View
     {
-        $this->ensureAdmin();
-        $rows = DB::connection('mes')->table('notifications')
-            ->orderByDesc('created_at')
-            ->limit(50)
-            ->get()
+        $user = auth('mes')->user();
+        $isAdmin = $user?->hasRole('admin') ?? false;
+
+        $query = DB::connection('mes')->table('notifications')->orderByDesc('created_at')->limit(50);
+        // 通用共享通知：管理员看全部，其余岗位只看发给本人的通知
+        if (! $isAdmin) {
+            $query->where('notifiable_id', $user?->id);
+        }
+
+        $rows = $query->get()
             ->map(function ($row) {
                 $data = json_decode((string) $row->data, true) ?: [];
 
@@ -53,12 +58,5 @@ class NotificationController extends Controller
         }
 
         return $cache[$id];
-    }
-
-    private function ensureAdmin(): void
-    {
-        if (! auth('mes')->user()?->hasRole('admin')) {
-            abort(403, '系统页只对系统管理员开放。');
-        }
     }
 }

@@ -17,6 +17,33 @@
     <script defer src="{{ asset('assets/shared/js/responsive.js') }}"></script>
 </head>
 <body class="mes-body">
+@php
+    $me = auth('mes')->user();
+    $perm = fn (string $code) => $me && $me->hasPermissionTo($code, 'mes');
+    $isAdmin = $me?->hasRole('admin') ?? false;
+
+    $canWorkOrder = $perm('work-order.view');
+    $canSchedule = $perm('schedule.view');
+    $canReportLog = $perm('report.view');
+    $canIssue = $perm('issue.manage');
+    $canReceipt = $perm('receipt.view');
+    $canTrace = $perm('trace.view');
+    $canSop = $perm('sop.view');
+    $canKanban = $perm('kanban.view');
+    $canMaster = $perm('master.view');
+    $canQuality = $perm('quality.view');
+    $canEquip = $perm('equipment.view');
+    $canImport = $perm('import.run');
+
+    $canOutput = $perm('report.output');
+    $canYield = $perm('report.yield');
+    $canLabor = $perm('report.labor');
+    $canOee = $perm('report.oee');
+
+    $showFloor = $canWorkOrder || $canSchedule || $canReportLog || $canIssue || $canReceipt
+        || $canTrace || $canSop || $canKanban;
+    $showReport = $canOutput || $canYield || $canLabor || $canOee;
+@endphp
 <div class="mes-shell">
     <aside class="mes-side">
         <div class="mes-side-brand">
@@ -27,119 +54,186 @@
             </span>
         </div>
 
-        @php($me = auth('mes')->user())
         <nav class="mes-nav">
-            <div class="grp">现场</div>
-            <a class="{{ request()->routeIs('mes.dashboard') ? 'on' : '' }}" href="{{ route('mes.dashboard') }}">
-                <i class="fa-solid fa-gauge-high"></i> 工作台
-            </a>
-            <a class="{{ request()->routeIs('mes.my-tasks.*') ? 'on' : '' }}" href="{{ route('mes.my-tasks.index') }}">
-                <i class="fa-solid fa-person-digging"></i> 我的任务
-            </a>
-            <a class="{{ request()->routeIs('mes.work-orders.*') ? 'on' : '' }}" href="{{ route('mes.work-orders.index') }}">
-                <i class="fa-solid fa-clipboard-list"></i> 工单
-            </a>
-            <a class="{{ request()->routeIs('mes.aps.*') ? 'on' : '' }}" href="{{ route('mes.aps.index') }}">
-                <i class="fa-solid fa-calendar-days"></i> 排产计划
-            </a>
-            <a class="{{ request()->routeIs('mes.reports.index') ? 'on' : '' }}" href="{{ route('mes.reports.index') }}">
-                <i class="fa-solid fa-clock-rotate-left"></i> 报工记录
-            </a>
-            <a class="{{ request()->routeIs('mes.issues.*') ? 'on' : '' }}" href="{{ route('mes.issues.index') }}">
-                <i class="fa-solid fa-boxes-stacked"></i> 领料发料
-            </a>
-            <a class="{{ request()->routeIs('mes.receipts.*', 'mes.work-orders.receipts.*') ? 'on' : '' }}" href="{{ route('mes.receipts.index') }}">
-                <i class="fa-solid fa-warehouse"></i> 完工入库
-            </a>
-            <a class="{{ request()->routeIs('mes.trace.*') ? 'on' : '' }}" href="{{ route('mes.trace.index') }}">
-                <i class="fa-solid fa-barcode"></i> 批次追溯
-            </a>
-            <a class="{{ request()->routeIs('mes.sop.*') ? 'on' : '' }}" href="{{ route('mes.sop.index') }}">
-                <i class="fa-solid fa-book-open"></i> 工艺文件 SOP
-            </a>
-            <a class="{{ request()->routeIs('mes.kanban') ? 'on' : '' }}" href="{{ route('mes.kanban') }}">
-                <i class="fa-solid fa-tv"></i> 车间看板
-            </a>
+            @unless ($isAdmin)
+                <a class="{{ request()->routeIs('mes.dashboard') ? 'on' : '' }}" href="{{ route('mes.dashboard') }}">
+                    <i class="fa-solid fa-gauge-high"></i> 工作台
+                </a>
 
-            <div class="grp">报表</div>
-            <a class="{{ request()->routeIs('mes.reports.output') ? 'on' : '' }}" href="{{ route('mes.reports.output') }}">
-                <i class="fa-solid fa-chart-column"></i> 产量趋势
-            </a>
-            <a class="{{ request()->routeIs('mes.reports.yield') ? 'on' : '' }}" href="{{ route('mes.reports.yield') }}">
-                <i class="fa-solid fa-percent"></i> 良率分析
-            </a>
-            <a class="{{ request()->routeIs('mes.reports.labor') ? 'on' : '' }}" href="{{ route('mes.reports.labor') }}">
-                <i class="fa-solid fa-gauge-simple-high"></i> 工时效率
-            </a>
-            <a class="{{ request()->routeIs('mes.reports.oee') ? 'on' : '' }}" href="{{ route('mes.reports.oee') }}">
-                <i class="fa-solid fa-gauge"></i> OEE
-            </a>
+                @if ($showFloor)
+                    <div class="grp">现场作业</div>
+                    @if ($perm('report.create'))
+                        <a class="{{ request()->routeIs('mes.my-tasks.*') ? 'on' : '' }}" href="{{ route('mes.my-tasks.index') }}">
+                            <i class="fa-solid fa-person-digging"></i> 我的任务
+                        </a>
+                    @endif
+                    @if ($canWorkOrder)
+                        <a class="{{ request()->routeIs('mes.work-orders.*') ? 'on' : '' }}" href="{{ route('mes.work-orders.index') }}">
+                            <i class="fa-solid fa-clipboard-list"></i> 工单
+                        </a>
+                    @endif
+                    @if ($canSchedule)
+                        <a class="{{ request()->routeIs('mes.aps.*') ? 'on' : '' }}" href="{{ route('mes.aps.index') }}">
+                            <i class="fa-solid fa-calendar-days"></i> 排产计划
+                        </a>
+                    @endif
+                    @if ($canReportLog)
+                        <a class="{{ request()->routeIs('mes.reports.index') ? 'on' : '' }}" href="{{ route('mes.reports.index') }}">
+                            <i class="fa-solid fa-clock-rotate-left"></i> 报工记录
+                        </a>
+                    @endif
+                    @if ($canIssue)
+                        <a class="{{ request()->routeIs('mes.issues.*') ? 'on' : '' }}" href="{{ route('mes.issues.index') }}">
+                            <i class="fa-solid fa-boxes-stacked"></i> 领料发料
+                        </a>
+                    @endif
+                    @if ($canReceipt)
+                        <a class="{{ request()->routeIs('mes.receipts.*', 'mes.work-orders.receipts.*') ? 'on' : '' }}" href="{{ route('mes.receipts.index') }}">
+                            <i class="fa-solid fa-warehouse"></i> 完工入库
+                        </a>
+                    @endif
+                    @if ($canTrace)
+                        <a class="{{ request()->routeIs('mes.trace.*') ? 'on' : '' }}" href="{{ route('mes.trace.index') }}">
+                            <i class="fa-solid fa-barcode"></i> 批次追溯
+                        </a>
+                    @endif
+                    @if ($canSop)
+                        <a class="{{ request()->routeIs('mes.sop.*') ? 'on' : '' }}" href="{{ route('mes.sop.index') }}">
+                            <i class="fa-solid fa-book-open"></i> 工艺文件 SOP
+                        </a>
+                    @endif
+                    @if ($canKanban)
+                        <a class="{{ request()->routeIs('mes.kanban') ? 'on' : '' }}" href="{{ route('mes.kanban') }}">
+                            <i class="fa-solid fa-tv"></i> 车间看板
+                        </a>
+                    @endif
+                @endif
 
-            @if ($me?->hasAnyPermission(['master.view', 'master.manage']))
-                <div class="grp">主数据</div>
-                <a class="{{ request()->routeIs('mes.master.materials.*') ? 'on' : '' }}" href="{{ route('mes.master.materials.index') }}">
-                    <i class="fa-solid fa-boxes-stacked"></i> 物料
-                </a>
-                <a class="{{ request()->routeIs('mes.master.boms.*') ? 'on' : '' }}" href="{{ route('mes.master.boms.index') }}">
-                    <i class="fa-solid fa-sitemap"></i> BOM
-                </a>
-                <a class="{{ request()->routeIs('mes.master.routings.*') ? 'on' : '' }}" href="{{ route('mes.master.routings.index') }}">
-                    <i class="fa-solid fa-route"></i> 工艺路线
-                </a>
-                <a class="{{ request()->routeIs('mes.master.work-centers.*') ? 'on' : '' }}" href="{{ route('mes.master.work-centers.index') }}">
-                    <i class="fa-solid fa-industry"></i> 工作中心
-                </a>
-                <a class="{{ request()->routeIs('mes.master.shifts.*') ? 'on' : '' }}" href="{{ route('mes.master.shifts.index') }}">
-                    <i class="fa-solid fa-clock"></i> 班次
+                @if ($showReport)
+                    <div class="grp">岗位报表</div>
+                    @if ($canOutput)
+                        <a class="{{ request()->routeIs('mes.reports.output') ? 'on' : '' }}" href="{{ route('mes.reports.output') }}">
+                            <i class="fa-solid fa-chart-column"></i> 产量趋势
+                        </a>
+                    @endif
+                    @if ($canYield)
+                        <a class="{{ request()->routeIs('mes.reports.yield') ? 'on' : '' }}" href="{{ route('mes.reports.yield') }}">
+                            <i class="fa-solid fa-percent"></i> 良率分析
+                        </a>
+                    @endif
+                    @if ($canLabor)
+                        <a class="{{ request()->routeIs('mes.reports.labor') ? 'on' : '' }}" href="{{ route('mes.reports.labor') }}">
+                            <i class="fa-solid fa-gauge-simple-high"></i> 工时效率
+                        </a>
+                    @endif
+                    @if ($canOee)
+                        <a class="{{ request()->routeIs('mes.reports.oee') ? 'on' : '' }}" href="{{ route('mes.reports.oee') }}">
+                            <i class="fa-solid fa-gauge"></i> OEE
+                        </a>
+                    @endif
+                @endif
+
+                @if ($canMaster)
+                    <div class="grp">生产主数据</div>
+                    <a class="{{ request()->routeIs('mes.master.materials.*') ? 'on' : '' }}" href="{{ route('mes.master.materials.index') }}">
+                        <i class="fa-solid fa-boxes-stacked"></i> 物料
+                    </a>
+                    <a class="{{ request()->routeIs('mes.master.boms.*') ? 'on' : '' }}" href="{{ route('mes.master.boms.index') }}">
+                        <i class="fa-solid fa-sitemap"></i> BOM
+                    </a>
+                    <a class="{{ request()->routeIs('mes.master.routings.*') ? 'on' : '' }}" href="{{ route('mes.master.routings.index') }}">
+                        <i class="fa-solid fa-route"></i> 工艺路线
+                    </a>
+                    <a class="{{ request()->routeIs('mes.master.work-centers.*') ? 'on' : '' }}" href="{{ route('mes.master.work-centers.index') }}">
+                        <i class="fa-solid fa-industry"></i> 工作中心
+                    </a>
+                    <a class="{{ request()->routeIs('mes.master.shifts.*') ? 'on' : '' }}" href="{{ route('mes.master.shifts.index') }}">
+                        <i class="fa-solid fa-clock"></i> 班次
+                    </a>
+                @endif
+
+                @if ($canQuality || $canEquip)
+                    <div class="grp">质量与设备</div>
+                @endif
+                @if ($canQuality)
+                    <a class="{{ request()->routeIs('mes.quality.inspections.*') ? 'on' : '' }}" href="{{ route('mes.quality.inspections.index') }}">
+                        <i class="fa-solid fa-clipboard-check"></i> 检验单
+                    </a>
+                    <a class="{{ request()->routeIs('mes.quality.templates.*') ? 'on' : '' }}" href="{{ route('mes.quality.templates.index') }}">
+                        <i class="fa-solid fa-list-check"></i> 检验模板
+                    </a>
+                    <a class="{{ request()->routeIs('mes.quality.defects.*') ? 'on' : '' }}" href="{{ route('mes.quality.defects.index') }}">
+                        <i class="fa-solid fa-triangle-exclamation"></i> 不良记录
+                    </a>
+                @endif
+                @if ($canEquip)
+                    <a class="{{ request()->routeIs('mes.equipment.*') ? 'on' : '' }}" href="{{ route('mes.equipment.index') }}">
+                        <i class="fa-solid fa-screwdriver-wrench"></i> 设备
+                    </a>
+                    <a class="{{ request()->routeIs('mes.maintenance.*') ? 'on' : '' }}" href="{{ route('mes.maintenance.plans') }}">
+                        <i class="fa-solid fa-calendar-check"></i> 保养计划
+                    </a>
+                @endif
+
+                @if ($canImport)
+                    <div class="grp">数据导入</div>
+                    <a class="{{ request()->routeIs('mes.import.*') ? 'on' : '' }}" href="{{ route('mes.import.index') }}">
+                        <i class="fa-solid fa-file-import"></i> Excel 导入
+                    </a>
+                @endif
+            @endunless
+
+            <div class="grp">共享功能</div>
+            <a class="{{ request()->routeIs('mes.shared.chat') ? 'on' : '' }}" href="{{ route('mes.shared.chat') }}">
+                <i class="fa-solid fa-comments"></i> 站内聊天
+            </a>
+            @if ($perm('shared.notification'))
+                <a class="{{ request()->routeIs('mes.system.notifications.*') ? 'on' : '' }}" href="{{ route('mes.system.notifications.index') }}">
+                    <i class="fa-regular fa-bell"></i> 通知消息
                 </a>
             @endif
 
-            @if ($me?->hasAnyPermission(['quality.view', 'quality.manage', 'equipment.view', 'equipment.manage']))
-                <div class="grp">质量与设备</div>
-            @endif
-            @if ($me?->hasAnyPermission(['quality.view', 'quality.manage']))
-                <a class="{{ request()->routeIs('mes.quality.inspections.*') ? 'on' : '' }}" href="{{ route('mes.quality.inspections.index') }}">
-                    <i class="fa-solid fa-clipboard-check"></i> 检验单
-                </a>
-                <a class="{{ request()->routeIs('mes.quality.templates.*') ? 'on' : '' }}" href="{{ route('mes.quality.templates.index') }}">
-                    <i class="fa-solid fa-list-check"></i> 检验模板
-                </a>
-                <a class="{{ request()->routeIs('mes.quality.defects.*') ? 'on' : '' }}" href="{{ route('mes.quality.defects.index') }}">
-                    <i class="fa-solid fa-triangle-exclamation"></i> 不良记录
-                </a>
-            @endif
-            @if ($me?->hasAnyPermission(['equipment.view', 'equipment.manage']))
-                <a class="{{ request()->routeIs('mes.equipment.*') ? 'on' : '' }}" href="{{ route('mes.equipment.index') }}">
-                    <i class="fa-solid fa-screwdriver-wrench"></i> 设备
-                </a>
-                <a class="{{ request()->routeIs('mes.maintenance.*') ? 'on' : '' }}" href="{{ route('mes.maintenance.plans') }}">
-                    <i class="fa-solid fa-calendar-check"></i> 保养计划
-                </a>
-            @endif
-
-            @if ($me?->hasAnyPermission(['import.run']))
-                <div class="grp">导入导出</div>
-                <a class="{{ request()->routeIs('mes.import.*') ? 'on' : '' }}" href="{{ route('mes.import.index') }}">
-                    <i class="fa-solid fa-file-import"></i> Excel 导入
-                </a>
-            @endif
-
-            @if ($me?->hasRole('admin'))
-                <div class="grp">系统管理</div>
-                <a class="{{ request()->routeIs('mes.system.departments.*') ? 'on' : '' }}" href="{{ route('mes.system.departments.index') }}">
-                    <i class="fa-solid fa-sitemap"></i> 部门管理
+            @if ($isAdmin)
+                <div class="grp">后台管理 · 账号与组织</div>
+                <a class="{{ request()->routeIs('mes.system.users.*') ? 'on' : '' }}" href="{{ route('mes.system.users.index') }}">
+                    <i class="fa-solid fa-users"></i> 用户管理
                 </a>
                 <a class="{{ request()->routeIs('mes.system.positions.*') ? 'on' : '' }}" href="{{ route('mes.system.positions.index') }}">
                     <i class="fa-solid fa-id-badge"></i> 岗位管理
                 </a>
-                <a class="{{ request()->routeIs('mes.system.users.*') ? 'on' : '' }}" href="{{ route('mes.system.users.index') }}">
-                    <i class="fa-solid fa-users"></i> 账号管理
-                </a>
                 <a class="{{ request()->routeIs('mes.system.roles.*') ? 'on' : '' }}" href="{{ route('mes.system.roles.index') }}">
-                    <i class="fa-solid fa-user-shield"></i> 角色权限
+                    <i class="fa-solid fa-key"></i> 角色权限
                 </a>
-                <a class="{{ request()->routeIs('mes.system.notifications.*') ? 'on' : '' }}" href="{{ route('mes.system.notifications.index') }}">
-                    <i class="fa-solid fa-bell"></i> 站内通知
+                <a class="{{ request()->routeIs('mes.system.departments.*') ? 'on' : '' }}" href="{{ route('mes.system.departments.index') }}">
+                    <i class="fa-solid fa-sitemap"></i> 部门管理
+                </a>
+                <a class="{{ request()->routeIs('mes.admin.statuses') ? 'on' : '' }}" href="{{ route('mes.admin.statuses') }}">
+                    <i class="fa-solid fa-toggle-on"></i> 状态管理
+                </a>
+
+                <div class="grp">基础数据设置</div>
+                <a class="{{ request()->routeIs('mes.admin.ai-setup') ? 'on' : '' }}" href="{{ route('mes.admin.ai-setup') }}">
+                    <i class="fa-solid fa-robot"></i> AI 开通引导与设置
+                </a>
+                <a class="{{ request()->routeIs('mes.admin.payment-setup') ? 'on' : '' }}" href="{{ route('mes.admin.payment-setup') }}">
+                    <i class="fa-solid fa-plug-circle-check"></i> 微信/支付宝接入引导
+                </a>
+                <a class="{{ request()->routeIs('mes.admin.base-data') ? 'on' : '' }}" href="{{ route('mes.admin.base-data') }}">
+                    <i class="fa-solid fa-database"></i> 系统必备基础数据
+                </a>
+
+                <div class="grp">运维与数据库维护</div>
+                <a class="{{ request()->routeIs('mes.admin.monitor') ? 'on' : '' }}" href="{{ route('mes.admin.monitor') }}">
+                    <i class="fa-solid fa-tower-broadcast"></i> 定时任务与队列
+                </a>
+                <a class="{{ request()->routeIs('mes.admin.backup') ? 'on' : '' }}" href="{{ route('mes.admin.backup') }}">
+                    <i class="fa-solid fa-database"></i> 数据库备份与恢复
+                </a>
+                <a class="{{ request()->routeIs('mes.admin.purge') ? 'on' : '' }}" href="{{ route('mes.admin.purge') }}">
+                    <i class="fa-solid fa-broom"></i> 垃圾数据清理
+                </a>
+                <a class="{{ request()->routeIs('mes.admin.trash') ? 'on' : '' }}" href="{{ route('mes.admin.trash') }}">
+                    <i class="fa-solid fa-trash-can"></i> 回收站管理
                 </a>
             @endif
         </nav>
@@ -152,12 +246,39 @@
                 <div class="sub">@yield('sub', '演示环境')</div>
             </div>
             <div class="who">
-                <span>当前班次：<b>白班</b></span>
-                <span><b>{{ auth('mes')->user()?->name ?? '未登录' }}</b></span>
-                <form method="post" action="{{ route('mes.logout') }}" style="margin:0">
-                    @csrf
-                    <button class="btn btn-sm btn-outline-secondary" type="submit">退出</button>
-                </form>
+                <span class="d-none d-md-inline">当前班次：<b>白班</b></span>
+                <div class="dropdown user-menu">
+                    <button class="mes-user-toggle dropdown-toggle d-flex align-items-center gap-2"
+                            type="button" id="mesUserMenu" data-bs-toggle="dropdown"
+                            aria-expanded="false" aria-label="用户中心">
+                        <span class="mes-avatar">{{ $me?->initials() ?? '?' }}</span>
+                        <span class="user-meta d-none d-sm-flex flex-column text-start">
+                            <span class="user-name">{{ $me?->name ?? '未登录' }}</span>
+                            <span class="user-role">{{ $me?->roleLabel() ?? '' }}</span>
+                        </span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="mesUserMenu">
+                        <li>
+                            <a class="dropdown-item" href="{{ route('mes.profile.edit') }}">
+                                <i class="fa-solid fa-user me-2"></i>个人资料
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" href="{{ route('mes.password.show') }}">
+                                <i class="fa-solid fa-key me-2"></i>修改密码
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form method="post" action="{{ route('mes.logout') }}" onsubmit="return confirm('确定退出登录？')">
+                                @csrf
+                                <button type="submit" class="dropdown-item">
+                                    <i class="fa-solid fa-right-from-bracket me-2"></i>退出登录
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
             </div>
         </div>
 
@@ -178,4 +299,3 @@
 @stack('scripts')
 </body>
 </html>
-

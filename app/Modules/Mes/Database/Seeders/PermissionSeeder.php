@@ -9,28 +9,55 @@ use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
- * MES 权限字典（M0/M1）。
+ * MES 权限字典。
  *
  * 命名约定：{域}.{动作}，全部挂在 guard = mes，不与 ERP 的 permission 混用。
+ * 权限按岗位分工切分：除 shared.notification 等通用共享权限外，各岗位权限互不重叠。
  */
 class PermissionSeeder extends Seeder
 {
     /** 权限名 => 中文说明 */
     public const PERMISSIONS = [
-        'master.view' => '查看主数据',
-        'master.manage' => '维护主数据',
+        // 主数据（生产基础资料，计划/班组长只读）
+        'master.view' => '查看生产主数据',
+        'master.manage' => '维护生产主数据',
+
+        // 工单与排产
         'work-order.view' => '查看工单',
         'work-order.create' => '创建工单',
         'work-order.release' => '下达工单',
         'work-order.dispatch' => '派工',
+        'schedule.view' => '查看排产计划',
+
+        // 作业执行
         'report.create' => '生产报工',
-        'issue.manage' => '物料领用',
+        'report.view' => '查看报工记录',
+        'issue.manage' => '物料领用发料',
+        'receipt.view' => '查看完工入库',
+        'trace.view' => '批次追溯查看',
+        'sop.view' => '工艺文件查看',
+        'kanban.view' => '车间看板查看',
+
+        // 质量
         'quality.view' => '查看检验',
         'quality.manage' => '检验判定与不良处置',
+
+        // 设备
         'equipment.view' => '查看设备',
         'equipment.manage' => '设备点检与报修',
+
+        // 报表（按岗位相关统计拆分）
+        'report.output' => '产量趋势报表',
+        'report.yield' => '良率分析报表',
+        'report.labor' => '工时效率报表',
+        'report.oee' => 'OEE 报表',
+
+        // 数据导入
         'import.run' => '执行 Excel 导入',
+
+        // 后台与共享
         'system.manage' => '系统与账号管理',
+        'shared.notification' => '查看站内通知',
     ];
 
     public function run(): void

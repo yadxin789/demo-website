@@ -12,6 +12,8 @@ use App\Modules\Mes\Services\KanbanService;
 use App\Modules\Mes\Services\ReportService;
 use App\Modules\Mes\Services\WorkOrderService;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Route;
+use App\Modules\Mes\Http\Middleware\AuthorizeMesPermission;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -51,6 +53,8 @@ class MesServiceProvider extends ServiceProvider
         if (! config('products.products.mes.enabled', false)) {
             return;
         }
+
+        Route::aliasMiddleware('mes.permission', AuthorizeMesPermission::class);
 
         $this->loadRoutesFrom(__DIR__.'/../Routes/web.php');
         $this->loadViewsFrom(__DIR__.'/../Resources/views', 'mes');

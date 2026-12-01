@@ -4,35 +4,43 @@
 @section('sub', '一号车间 · 今日')
 
 @section('content')
-    <div class="mes-kpis">
-        <div class="mes-kpi orange">
-            <div class="lb">在制工单</div>
-            <div class="vl">{{ $inProgress }}</div>
-            <div class="ft">已下达 + 生产中</div>
+    @if ($canWorkOrder || $canQuality || $canEquipment)
+        <div class="mes-kpis">
+            @if ($canWorkOrder)
+                <div class="mes-kpi orange">
+                    <div class="lb">在制工单</div>
+                    <div class="vl">{{ $inProgress }}</div>
+                    <div class="ft">已下达 + 生产中</div>
+                </div>
+                <div class="mes-kpi ok">
+                    <div class="lb">今日良品</div>
+                    <div class="vl">{{ rtrim(rtrim(number_format($todayOk, 0, '.', ','), ','), '.') }}</div>
+                    <div class="ft">件</div>
+                </div>
+                <div class="mes-kpi">
+                    <div class="lb">今日良率</div>
+                    <div class="vl">{{ $yield }}%</div>
+                    <div class="ft">良品 /（良品 + 不良）</div>
+                </div>
+            @endif
+            @if ($canQuality)
+                <div class="mes-kpi bad">
+                    <div class="lb">待处理不良</div>
+                    <div class="vl">{{ $openDefects }}</div>
+                    <div class="ft">open 状态</div>
+                </div>
+            @endif
+            @if ($canEquipment)
+                <div class="mes-kpi">
+                    <div class="lb">设备异常</div>
+                    <div class="vl">{{ $equipIssues }}</div>
+                    <div class="ft">维修中 / 报废</div>
+                </div>
+            @endif
         </div>
-        <div class="mes-kpi ok">
-            <div class="lb">今日良品</div>
-            <div class="vl">{{ rtrim(rtrim(number_format($todayOk, 0, '.', ','), ','), '.') }}</div>
-            <div class="ft">件</div>
-        </div>
-        <div class="mes-kpi">
-            <div class="lb">今日良率</div>
-            <div class="vl">{{ $yield }}%</div>
-            <div class="ft">良品 /（良品 + 不良）</div>
-        </div>
-        <div class="mes-kpi bad">
-            <div class="lb">待处理不良</div>
-            <div class="vl">{{ $openDefects }}</div>
-            <div class="ft">open 状态</div>
-        </div>
-        <div class="mes-kpi">
-            <div class="lb">设备异常</div>
-            <div class="vl">{{ $equipIssues }}</div>
-            <div class="ft">维修中 / 报废</div>
-        </div>
-    </div>
+    @endif
 
-    @if ($pendingInspections->isNotEmpty())
+    @if ($canQuality && $pendingInspections->isNotEmpty())
         <div class="mes-card" style="margin-top:16px; border-left:4px solid #f08c00">
             <h3 style="display:flex; justify-content:space-between; align-items:center">
                 <span>质检待办 · {{ $pendingInspections->count() }} 张</span>
@@ -60,6 +68,7 @@
         </div>
     @endif
 
+    @if ($canWorkOrder)
     <div class="mes-card" style="margin-top:16px">
         <h3>工单进度</h3>
         @if ($orders->isEmpty())
@@ -115,7 +124,9 @@
             </table>
         @endif
     </div>
+    @endif
 
+    @if ($canWorkOrder)
     <div class="mes-card" style="margin-top:16px">
         <h3>演示走查建议（5 分钟）</h3>
         <ol style="margin:0; padding-left:18px; line-height:2; font-size:13.5px; color:#42526b">
@@ -126,4 +137,5 @@
             <li>需要把您现有系统里的物料搬过来？用「Excel 导入」，模板可直接下载。</li>
         </ol>
     </div>
+    @endif
 @endsection

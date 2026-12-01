@@ -50,4 +50,19 @@ class User extends Authenticatable
     {
         return $this->belongsTo(Position::class, 'position_id');
     }
+
+    /** 当前角色中文名（侧边栏 / 顶栏下拉展示） */
+    public function roleLabel(): string
+    {
+        $role = $this->roles->first()?->name;
+        return \App\Modules\Mes\Database\Seeders\RoleSeeder::ROLES[$role] ?? ($role ?? '未分配角色');
+    }
+
+    /** 头像占位首字符 */
+    public function initials(): string
+    {
+        $name = trim((string) $this->name);
+
+        return $name === '' ? '?' : mb_substr($name, 0, 1);
+    }
 }
