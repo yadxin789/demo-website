@@ -4,6 +4,12 @@
 @section('heading', '个人资料')
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('shop.profile.avatar') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回资料
+        </a>
+    </div>
+
     <div class="d-flex flex-wrap gap-3 align-items-start">
         <section class="card flex-grow-1" style="max-inline-size:34rem;" aria-label="基本资料">
             @if (session('status'))

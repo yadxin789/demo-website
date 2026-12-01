@@ -3,6 +3,12 @@
 @section('title', '基本资料')
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('pm.profile.avatar') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回资料
+        </a>
+    </div>
+
 <div class="container">
     <h1 class="mb-4">基本资料</h1>
 

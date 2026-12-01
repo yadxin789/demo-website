@@ -4,6 +4,12 @@
 @section('sub', $employee ? $employee->employee_no . ' · ' . $employee->name : '入职建档会自动生成工号与首份合同')
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('hr.employees.index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+
     <div class="hr-card" style="max-width: 960px">
         <h3>{{ $employee ? '修改档案' : '入职建档' }}</h3>
 

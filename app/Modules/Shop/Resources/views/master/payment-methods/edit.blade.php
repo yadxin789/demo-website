@@ -4,6 +4,12 @@
 @section('heading', '编辑支付方式')
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('shop.payment-methods.index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+
     <div class="card" style="max-inline-size:36rem;">
         <form method="post" action="{{ route('shop.payment-methods.update', $payment_method) }}" aria-label="编辑支付方式表单">
             @include('shop::master.payment-methods._form', ['method' => 'PATCH'])

@@ -4,6 +4,12 @@
 @section('sub', $sop ? $sop->code . ' · ' . $sop->title : '给某道工序下发作业指导书')
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('mes.sop.index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+
     @if ($sop)
         <div class="mes-card" style="margin-bottom:14px">
             <div style="display:flex; gap:18px; flex-wrap:wrap; align-items:center">

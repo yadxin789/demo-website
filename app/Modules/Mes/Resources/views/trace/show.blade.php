@@ -4,6 +4,12 @@
 @section('sub', '上游组成 → 本批 → 下游流向')
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('mes.trace.index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+
     <div class="mes-card">
         <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap">
             <div>

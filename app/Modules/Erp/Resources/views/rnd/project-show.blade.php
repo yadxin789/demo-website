@@ -3,6 +3,12 @@
 @section('title', '研发项目详情')
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('erp.rnd.projects') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+
 @include('erp::rnd.partials.project-tabs', ['project' => $project, 'activeTab' => 'overview'])
 
 <div class="card">

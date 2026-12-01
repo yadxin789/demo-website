@@ -4,6 +4,12 @@
 @section('heading', '编辑编号规则')
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('shop.sequences.index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+
     @php
         $periodLabels = ['none' => '不重置', 'day' => '按日重置', 'month' => '按月重置', 'year' => '按年重置'];
         $mode = old('period_mode', $sequence->period_mode ?? 'none');

@@ -3,6 +3,12 @@
 @section('title', '新建检验')
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('erp.quality.inspections') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+
 <div class="card" style="max-width:720px">
     <div class="card-header">新建检验记录</div>
     <div class="card-body">

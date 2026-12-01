@@ -3,6 +3,12 @@
 @section('title', '项目详情')
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('pm.project.index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+
 @include('pm::project.partials.project-tabs', ['project' => $project, 'activeTab' => 'overview'])
 <div class="row mt-1">
     <div class="col-md-12">

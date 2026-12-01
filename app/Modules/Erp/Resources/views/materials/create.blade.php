@@ -3,6 +3,12 @@
 @section('title', '新建物料')
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('erp.materials.index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+
 <div class="card" style="max-width: 760px;">
     <div class="card-header">新建物料（物料编码自动生成，保存后不可修改）</div>
     <div class="card-body">

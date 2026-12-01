@@ -3,6 +3,12 @@
 @section('title', '编辑供应商')
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('erp.suppliers.index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+
 <div class="card" style="max-width: 760px;">
     <div class="card-header">编辑供应商：{{ $supplier->supplier_code }}</div>
     <div class="card-body">

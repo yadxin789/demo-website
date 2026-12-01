@@ -4,6 +4,12 @@
 @section('heading', '编辑账号')
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('shop.admin.users.index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+
     <div class="card" style="max-inline-size:38rem;">
         <form method="post" action="{{ route('shop.admin.users.update', $user) }}" aria-label="编辑账号表单">
             @include('shop::system.users._form', ['method' => 'PATCH'])

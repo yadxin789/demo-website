@@ -4,6 +4,12 @@
 @section('sub', $employee->employee_no . ' · ' . ($employee->department?->name ?? '未分配部门'))
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('hr.employees.index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+
     <div class="hr-card mb-3">
         <div class="d-flex align-items-start gap-3 flex-wrap">
             <div class="hr-avatar">{{ mb_substr($employee->name, 0, 1) }}</div>

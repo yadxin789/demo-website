@@ -3,6 +3,12 @@
 @section('title', '新建生产工单')
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('erp.production.orders') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+
 <div class="card" style="max-width: 860px;">
     <div class="card-header">新建生产工单</div>
     <div class="card-body">

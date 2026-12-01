@@ -4,6 +4,12 @@
 @section('sub', '' . $run->period . ' 期间，' . ($statusText[$run->status] ?? $run->status))
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('hr.payroll.runs.index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+
     <div class="hr-card mb-3">
         <div class="d-flex align-items-start justify-content-between flex-wrap gap-3">
             <div>

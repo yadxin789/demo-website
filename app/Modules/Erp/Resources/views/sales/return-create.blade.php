@@ -3,6 +3,12 @@
 @section('title', '新建退货单')
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('erp.sales.returns') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+
 <div class="card" style="max-width: 980px;">
     <div class="card-header">新建客户退货单（创建后库存状态转 returned，待质检）</div>
     <div class="card-body">

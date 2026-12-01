@@ -3,6 +3,12 @@
 @section('title', '盘点明细')
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('erp.production.stocktakes') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+
 <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
         <span>盘点单 {{ $stocktake->stocktake_no }} — {{ $stocktake->warehouse->name ?? '' }}</span>

@@ -4,6 +4,12 @@
 @section('heading', '新增岗位')
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('shop.admin.posts.index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+
     <div class="card" style="max-inline-size:32rem;">
         <form method="post" action="{{ route('shop.admin.posts.store') }}" aria-label="新增岗位表单">
             @include('shop::system.posts._form')

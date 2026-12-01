@@ -3,6 +3,12 @@
 @section('title', 'BOM详情')
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('erp.bom.index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+
 <div class="card">
     <div class="card-header">BOM：<span class="font-monospace">{{ $bom->bom_code }}</span> v{{ $bom->version }}</div>
     <div class="card-body">

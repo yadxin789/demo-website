@@ -3,6 +3,12 @@
 @section('title', '新建领料申请')
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('erp.production.issue-requests') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+
 <div class="card">
     <div class="card-header">新建领料申请（按数量申请，不设金额上限）</div>
     <form method="POST" action="{{ route('erp.production.issue-requests.store') }}" class="card-body">

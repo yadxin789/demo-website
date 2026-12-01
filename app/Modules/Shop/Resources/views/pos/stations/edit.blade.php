@@ -4,6 +4,12 @@
 @section('heading', $station->exists ? '编辑收银台' : '新建收银台')
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('shop.pos.stations.index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+
     @php
         $isUpdate = $station->exists;
         $action = $isUpdate ? route('shop.pos.stations.update', $station) : route('shop.pos.stations.store');

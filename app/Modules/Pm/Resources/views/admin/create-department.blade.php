@@ -3,6 +3,12 @@
 @section('title', '添加部门')
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('pm.admin.departments') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+
 <h1 class="mb-4">添加部门</h1>
 
 <form method="POST" action="{{ route('pm.admin.departments.store') }}">

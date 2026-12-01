@@ -4,6 +4,12 @@
 @section('sub', '点检、报修、修复记录都在这一页')
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('mes.equipment.index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+
     @php
         $due = $eq->last_check_at ? $eq->last_check_at->copy()->addDays((int) $eq->check_cycle_days) : null;
         $openRepairs = $eq->repairs->whereIn('status', ['open', 'handling'])->count();

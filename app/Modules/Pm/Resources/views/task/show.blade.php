@@ -3,6 +3,12 @@
 @section('title', '任务详情')
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('pm.task.my-tasks') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回我的任务
+        </a>
+    </div>
+
 <h1 class="mb-4">{{ $task->name }}</h1>
 
 <div class="row mb-4">

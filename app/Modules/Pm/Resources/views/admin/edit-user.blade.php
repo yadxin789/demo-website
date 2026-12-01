@@ -3,6 +3,12 @@
 @section('title', '编辑用户')
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('pm.admin.users') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+
 <h1 class="mb-4">编辑用户</h1>
 
 <form method="POST" action="{{ route('pm.admin.users.update', $user) }}">

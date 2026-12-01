@@ -4,6 +4,12 @@
 @section('heading', '编辑仓库')
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('shop.warehouses.index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+
     <div class="card" style="max-inline-size:36rem;">
         <form method="post" action="{{ route('shop.warehouses.update', $warehouse) }}" aria-label="编辑仓库表单">
             @include('shop::master.warehouses._form', ['method' => 'PATCH'])

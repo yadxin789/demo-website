@@ -4,6 +4,12 @@
 @section('heading', '新建盘点单')
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('shop.counts.index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+
     <div class="card" style="max-inline-size:40rem;">
         <form method="post" action="{{ route('shop.counts.store') }}" aria-label="新建盘点单表单">
             @csrf

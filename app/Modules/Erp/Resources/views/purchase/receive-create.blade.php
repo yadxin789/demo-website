@@ -3,6 +3,12 @@
 @section('title', '采购收货登记')
 
 @section('content')
+    <div class="d-flex align-items-center mb-3">
+        <a href="{{ route('erp.purchase.orders') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-arrow-left me-1"></i>返回列表
+        </a>
+    </div>
+
 <div class="card" style="max-width: 980px;">
     <div class="card-header">收货登记 — 采购单 {{ $order->po_no }}</div>
     <div class="card-body">
