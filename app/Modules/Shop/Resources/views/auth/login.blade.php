@@ -27,13 +27,13 @@
                 @csrf
 
                 <div class="mb-3">
-                    <label for="username" class="form-label">邮箱或用户名</label>
+                    <label for="username" class="form-label">账号 / 邮箱 / 姓名</label>
                     <input type="text"
                            id="username"
                            name="username"
                            class="form-control @error('username') is-invalid @enderror"
                            value="{{ old('username') }}"
-                           placeholder="admin 或 admin@shop.demo"
+                           placeholder="auditor、杨帆 或 admin@shop.demo"
                            autocomplete="username"
                            autocapitalize="none"
                            spellcheck="false"

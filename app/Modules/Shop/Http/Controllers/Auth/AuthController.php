@@ -5,6 +5,7 @@ namespace App\Modules\Shop\Http\Controllers\Auth;
 use App\Modules\Shop\Http\Controllers\Controller;
 use App\Modules\Shop\Http\Requests\Auth\ChangePasswordRequest;
 use App\Modules\Shop\Http\Requests\Auth\LoginRequest;
+use App\Modules\Shop\Models\User;
 use App\Modules\Shop\Models\UserSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,18 +28,25 @@ class AuthController extends Controller
     public function login(LoginRequest $request): RedirectResponse
     {
         $login = trim((string) $request->input('username', ''));
+        $password = (string) $request->input('password', '');
+
         // 用户名或邮箱均可登录：形如邮箱时按 email 查，其余按 username 查
         $field = filter_var($login, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
 
-        $credentials = [
-            $field => $login,
-            'password' => (string) $request->input('password', ''),
-        ];
+        if (! Auth::attempt([$field => $login, 'password' => $password], false)) {
+            // 回退：演示账号也可用姓名登录（用户名 / 邮箱 / 姓名任一匹配）
+            $user = User::where('username', $login)
+                ->orWhere('email', $login)
+                ->orWhere('name', $login)
+                ->first();
 
-        if (! Auth::attempt($credentials, $remember = false)) {
-            return back()
-                ->withInput($request->only('username'))
-                ->withErrors(['username' => '用户名/邮箱或密码错误']);
+            if (! $user || ! Hash::check($password, $user->password)) {
+                return back()
+                    ->withInput($request->only('username'))
+                    ->withErrors(['username' => '用户名/邮箱或密码错误']);
+            }
+
+            Auth::login($user, false);
         }
 
         $user = Auth::user();

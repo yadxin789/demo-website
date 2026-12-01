@@ -17,7 +17,7 @@ class LoginRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'username.required' => '请输入用户名或邮箱',
+            'username.required' => '请输入账号、邮箱或姓名',
             'password.required' => '请输入密码',
             'password.min' => '密码至少 6 位',
         ];
