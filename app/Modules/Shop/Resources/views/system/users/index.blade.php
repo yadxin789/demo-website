@@ -24,7 +24,8 @@
                 <caption class="visually-hidden">账号列表</caption>
                 <thead>
                     <tr>
-                        <th scope="col">姓名 / 账号</th>
+                        <th scope="col">姓名</th>
+                        <th scope="col">账号</th>
                         <th scope="col">岗位</th>
                         <th scope="col">角色</th>
                         <th scope="col">状态</th>
@@ -35,10 +36,8 @@
                 <tbody>
                     @forelse ($users as $user)
                         <tr>
-                            <td>
-                                <div>{{ $user->name }}</div>
-                                <div class="small text-muted">{{ $user->username }}</div>
-                            </td>
+                            <td>{{ $user->name }}</td>
+                            <td><code>{{ $user->username }}</code></td>
                             <td>{{ $user->post?->name ?? '—' }}</td>
                             <td>
                                 @forelse ($user->roles as $role)
@@ -71,7 +70,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="text-center text-muted py-4">暂无账号</td>
+                            <td colspan="7" class="text-center text-muted py-4">暂无账号</td>
                         </tr>
                     @endforelse
                 </tbody>
