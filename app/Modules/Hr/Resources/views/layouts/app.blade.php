@@ -48,6 +48,12 @@
             <a class="{{ request()->routeIs('hr.office.chat*') ? 'on' : '' }}" href="{{ route('hr.office.chat') }}">
                 <i class="fa-solid fa-comments"></i> 聊天室
             </a>
+            <a class="{{ request()->routeIs('hr.ai.chat') || request()->routeIs('hr.ai.notice') ? 'on' : '' }}" href="{{ route('hr.ai.welcome') }}">
+                <i class="fa-solid fa-robot"></i> AI 助手
+            </a>
+            <a class="{{ request()->routeIs('hr.wecom.guide') ? 'on' : '' }}" href="{{ route('hr.wecom.guide') }}">
+                <i class="fa-brands fa-weixin"></i> 企业微信
+            </a>
 
             <div class="grp">编制</div>
             <a class="{{ request()->routeIs('hr.org.headcounts.*') ? 'on' : '' }}" href="{{ route('hr.org.headcounts.index') }}">
@@ -163,6 +169,12 @@
                 </a>
                 <a class="{{ request()->routeIs('hr.system.notifications*') ? 'on' : '' }}" href="{{ route('hr.system.notifications') }}">
                     <i class="fa-solid fa-bell"></i> 站内通知
+                </a>
+                <a class="{{ request()->routeIs('hr.ai.settings*') ? 'on' : '' }}" href="{{ route('hr.ai.settings') }}">
+                    <i class="fa-solid fa-sliders"></i> AI 开通与设置
+                </a>
+                <a class="{{ request()->routeIs('hr.wecom.settings*') ? 'on' : '' }}" href="{{ route('hr.wecom.settings') }}">
+                    <i class="fa-solid fa-qrcode"></i> 企业微信设置
                 </a>
             @endif
         </nav>

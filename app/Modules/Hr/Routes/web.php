@@ -13,6 +13,8 @@ declare(strict_types=1);
 */
 
 use App\Modules\Hr\Http\Controllers\AttendanceController;
+use App\Modules\Hr\Http\Controllers\AiController;
+use App\Modules\Hr\Http\Controllers\WecomController;
 use App\Modules\Hr\Http\Controllers\LandingController;
 use App\Modules\Hr\Http\Controllers\Auth\LoginController;
 use App\Modules\Hr\Http\Controllers\ContractController;
@@ -228,6 +230,33 @@ Route::middleware(['web', 'module:hr', 'product.only:hr'])
                 ->whereNumber('room')->name('office.chat.send');
             Route::post('chat/rooms/{room}/clear', [OfficeController::class, 'chatClear'])
                 ->whereNumber('room')->name('office.chat.clear');
+
+            // AI 助手与开通设置（2026-12-02）：HR 自有 ai_* 表，独立于其它产品
+            Route::get('ai', [AiController::class, 'welcome'])->name('ai.welcome');
+            Route::get('ai/notice', [AiController::class, 'notice'])->name('ai.notice');
+            Route::get('ai/chat', [AiController::class, 'chat'])->name('ai.chat');
+            Route::post('ai/chat', [AiController::class, 'ask'])->name('ai.ask');
+            Route::post('ai/conversations', [AiController::class, 'newConversation'])->name('ai.conversations.store');
+            Route::post('ai/conversations/{conversation}/clear', [AiController::class, 'clearConversation'])
+                ->whereNumber('conversation')->name('ai.conversations.clear');
+            Route::delete('ai/conversations/{conversation}', [AiController::class, 'destroyConversation'])
+                ->whereNumber('conversation')->name('ai.conversations.destroy');
+
+            Route::get('ai/settings', [AiController::class, 'settings'])->name('ai.settings');
+            Route::post('ai/settings', [AiController::class, 'store'])->name('ai.settings.store');
+            Route::put('ai/settings/{provider}', [AiController::class, 'update'])
+                ->whereNumber('provider')->name('ai.settings.update');
+            Route::post('ai/settings/{provider}/toggle', [AiController::class, 'toggle'])
+                ->whereNumber('provider')->name('ai.settings.toggle');
+            Route::post('ai/settings/{provider}/test', [AiController::class, 'test'])
+                ->whereNumber('provider')->name('ai.settings.test');
+
+            // 企业微信（2026-12-02）：成员绑定 + 管理员接入设置
+            Route::get('wecom', [WecomController::class, 'guide'])->name('wecom.guide');
+            Route::post('wecom/bind', [WecomController::class, 'bind'])->name('wecom.bind');
+            Route::post('wecom/unbind', [WecomController::class, 'unbind'])->name('wecom.unbind');
+            Route::get('wecom/settings', [WecomController::class, 'settings'])->name('wecom.settings');
+            Route::post('wecom/settings', [WecomController::class, 'save'])->name('wecom.settings.save');
 
             Route::get('import', [ImportController::class, 'index'])->name('import.index');
             Route::get('import/template/{type}', [ImportController::class, 'template'])->name('import.template');
