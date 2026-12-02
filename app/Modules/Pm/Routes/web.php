@@ -20,6 +20,7 @@ use App\Modules\Pm\Http\Controllers\ExtensionController;
 use App\Modules\Pm\Http\Controllers\FileController;
 use App\Modules\Pm\Http\Controllers\HistoryController;
 use App\Modules\Pm\Http\Controllers\KnowledgeController;
+use App\Modules\Pm\Http\Controllers\LobbyChatController;
 use App\Modules\Pm\Http\Controllers\MessageController;
 use App\Modules\Pm\Http\Controllers\MyTrashController;
 use App\Modules\Pm\Http\Controllers\NotificationController;
@@ -208,6 +209,14 @@ Route::middleware(['web', 'module:pm', 'product.only:pm'])
             // ---------- 项目履历 ----------
             Route::prefix('history')->name('history.')->group(function () {
                 Route::get('/project/{project}', [HistoryController::class, 'projectHistory'])->name('project.history');
+            });
+
+            // ---------- 全员聊天室（研发大厅，2026-12-02） ----------
+            Route::prefix('lobby-chat')->name('lobby-chat.')->group(function () {
+                Route::get('/', [LobbyChatController::class, 'index'])->name('index');
+                Route::get('/room', [LobbyChatController::class, 'show'])->name('show');
+                Route::post('/send', [LobbyChatController::class, 'send'])->name('send');
+                Route::post('/clear', [LobbyChatController::class, 'clear'])->name('clear');
             });
 
             // ---------- 项目聊天室 ----------

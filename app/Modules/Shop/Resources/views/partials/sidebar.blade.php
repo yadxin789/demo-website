@@ -18,11 +18,12 @@
 
     // 后台五分组的路由归属
     $gShared = Route::is('ai.chat') || Route::is('ai.docs') || Route::is('ai.notice')
-        || Route::is('chat.*') || Route::is('notification.*');
+        || Route::is('chat.*') || Route::is('notification.*') || Route::is('wecom.guide');
     $gAdmin = Route::is('admin.users.*') || Route::is('admin.roles.*')
         || Route::is('admin.posts.*') || Route::is('admin.statuses.*');
     $gMaster = $gBase || Route::is('pos.stations.*') || Route::is('pos.receipt-template.*')
-        || Route::is('ai-delegation.*') || Route::is('ai.settings') || Route::is('payment-gateways.*');
+        || Route::is('ai-delegation.*') || Route::is('ai.settings') || Route::is('payment-gateways.*')
+        || Route::is('wecom.settings');
     $gOps = Route::is('automation.*') || Route::is('backups.*')
         || Route::is('admin.purge.*') || Route::is('audit-logs.*');
 
@@ -103,6 +104,11 @@
                             </a>
                         </li>
                     @endif
+                    <li class="nav-item">
+                        <a class="nav-link @if(Route::is('wecom.guide')) active @endif" href="{{ route('shop.wecom.guide') }}">
+                            <i class="fa-brands fa-weixin sidebar-menu-icon"></i>企业微信
+                        </a>
+                    </li>
                 </ul>
             </li>
 
@@ -252,6 +258,11 @@
                             <li class="nav-item">
                                 <a class="nav-link @if(Route::is('ai-delegation.*')) active @endif" href="{{ route('shop.ai-delegation.index') }}">
                                     <i class="fa-solid fa-user-shield sidebar-menu-icon"></i>AI 授权中心
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @if(Route::is('wecom.settings')) active @endif" href="{{ route('shop.wecom.settings') }}">
+                                    <i class="fa-brands fa-weixin sidebar-menu-icon"></i>企业微信设置
                                 </a>
                             </li>
                         @endif

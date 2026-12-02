@@ -23,6 +23,7 @@ use App\Modules\Shop\Http\Controllers\Master\TaxController;
 use App\Modules\Shop\Http\Controllers\Master\UnitController;
 use App\Modules\Shop\Http\Controllers\Master\WarehouseController;
 use App\Modules\Shop\Http\Controllers\NotificationController;
+use App\Modules\Shop\Http\Controllers\WecomController;
 use App\Modules\Shop\Http\Controllers\LandingController;
 use App\Modules\Shop\Http\Controllers\Pos\PosController;
 use App\Modules\Shop\Http\Controllers\Pos\PosOrderController;
@@ -160,6 +161,15 @@ Route::middleware(['web', 'module:shop', 'product.only:shop', 'shop.audit'])
             Route::put('/ai/settings/models/{model}', [AiController::class, 'updateModel'])->name('ai.models.update')->whereNumber('model');
             Route::post('/ai/settings/models/{model}/default', [AiController::class, 'setDefaultModel'])->name('ai.models.default')->whereNumber('model');
             Route::delete('/ai/settings/models/{model}', [AiController::class, 'destroyModel'])->name('ai.models.destroy')->whereNumber('model');
+        });
+
+        // 企业微信：成员绑定（全员）+ 管理员接入设置（2026-12-02）
+        Route::get('/wecom', [WecomController::class, 'guide'])->name('wecom.guide');
+        Route::post('/wecom/bind', [WecomController::class, 'bind'])->name('wecom.bind');
+        Route::post('/wecom/unbind', [WecomController::class, 'unbind'])->name('wecom.unbind');
+        Route::middleware('shop.permission:admin.ai.setup')->group(function () {
+            Route::get('/wecom/settings', [WecomController::class, 'settings'])->name('wecom.settings');
+            Route::put('/wecom/settings', [WecomController::class, 'save'])->name('wecom.settings.save');
         });
 
         Route::get('/dashboard', [DashboardController::class, 'index'])

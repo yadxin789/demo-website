@@ -7,19 +7,23 @@
                         </li>
 
                         <!-- AI：管理员进入「AI 设置」管理，其它角色使用「AI 智能助手」 -->
-                        @if($isAdmin)
                         <li class="nav-item">
-                            <a class="nav-link {{ request()->routeIs('ai.*') ? 'active' : '' }}" href="{{ route('pm.ai.settings') }}">
-                                <i class="fa fa-robot me-2"></i> AI 设置
-                            </a>
-                        </li>
-                        @else
-                        <li class="nav-item">
-                            <a class="nav-link {{ request()->routeIs('ai.*') ? 'active' : '' }}" href="{{ route('pm.ai.chat') }}">
+                            <a class="nav-link {{ request()->routeIs('ai.chat') || request()->routeIs('ai.notice') ? 'active' : '' }}" href="{{ route('pm.ai.chat') }}">
                                 <i class="fa fa-robot me-2"></i> AI 智能助手
                             </a>
                         </li>
+                        @if($isAdmin)
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('ai.settings') ? 'active' : '' }}" href="{{ route('pm.ai.settings') }}">
+                                <i class="fa fa-sliders me-2"></i> AI 开通与设置
+                            </a>
+                        </li>
                         @endif
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('lobby-chat.*') ? 'active' : '' }}" href="{{ route('pm.lobby-chat.index') }}">
+                                <i class="fa fa-comments me-2"></i> 全员聊天室
+                            </a>
+                        </li>
 
                         <!-- AI 授权中心：所有登录用户可用（签发委托令牌 / 审批 AI 变更） -->
                         @php

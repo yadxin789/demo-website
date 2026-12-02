@@ -3,6 +3,15 @@
 @section('title', '企业微信集成')
 
 @section('content')
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h6 class="mb-0">企业微信集成</h6>
+        <div class="text-muted small">自建应用配置、消息推送日志与文件收件箱</div>
+    </div>
+    <a class="btn btn-sm btn-outline-primary" href="{{ route('erp.wecom.files') }}">
+        <i class="fa-solid fa-inbox me-1"></i> 文件收件箱
+    </a>
+</div>
 <div class="row g-3">
     <div class="col-md-6">
         <div class="card">

@@ -719,6 +719,12 @@ Route::middleware(['auth:erp', \App\Modules\Erp\Http\Middleware\SetTenantContext
     Route::middleware('permission:system.wecom')->group(function () {
         Route::get('/wecom', [WecomController::class, 'index'])->name('wecom.index');
         Route::post('/wecom/config', [WecomController::class, 'saveConfig'])->name('wecom.config');
+        // 文件收件箱（2026-12-02 补齐）
+        Route::get('/wecom/files', [WecomController::class, 'files'])->name('wecom.files');
+        Route::get('/wecom/files/{file}/download', [WecomController::class, 'downloadFile'])
+            ->whereNumber('file')->name('wecom.files.download');
+        Route::delete('/wecom/files/{file}', [WecomController::class, 'destroyFile'])
+            ->whereNumber('file')->name('wecom.files.destroy');
     });
 
     // 多租户

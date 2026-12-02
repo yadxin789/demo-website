@@ -54,11 +54,7 @@ class AiController extends Controller
      */
     public function chat(Request $request)
     {
-        if ($this->isAdmin()) {
-            return redirect()->route('pm.ai.settings')
-                ->with('warning', '管理员账号用于管理 AI（供应商、API Key、调用限流等），不提供 AI 聊天功能。请使用普通业务账号登录使用 AI。');
-        }
-
+        // 2026-12-02：管理员也可进入预览（此前直接跳设置页，导致管理员看不到助手效果）
         $setting = AiSetting::current();
         $ai = app(AiService::class);
         if (!$setting->enabled || !$ai->isAvailable()) {
@@ -112,13 +108,7 @@ class AiController extends Controller
      */
     public function ask(Request $request, AiService $ai)
     {
-        // 管理员不使用 AI，仅做管理
-        if ($this->isAdmin()) {
-            return response()->json([
-                'reply' => '🚫 管理员账号仅用于管理 AI 设置，不提供 AI 聊天功能，请使用普通业务账号使用 AI。',
-            ], 403);
-        }
-
+        // 2026-12-02：管理员可用于预览验收，不再拦截
         $setting = AiSetting::current();
         if (!$setting->enabled || !$ai->isAvailable()) {
             return response()->json(['reply' => '⚠️ AI 尚未开通，请联系系统管理员在「AI 设置」中配置至少一个供应商与模型。'], 403);

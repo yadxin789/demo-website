@@ -3,9 +3,11 @@
 namespace App\Modules\Erp\Http\Controllers;
 
 use App\Modules\Erp\Models\System\WecomConfig;
+use App\Modules\Erp\Models\System\WecomFile;
 use App\Modules\Erp\Models\System\WecomMessageLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class WecomController extends Controller
 {
@@ -15,6 +17,35 @@ class WecomController extends Controller
         $logs = WecomMessageLog::orderByDesc('id')->paginate(15);
 
         return view('erp::wecom.index', compact('config', 'logs'));
+    }
+
+    /** 企业微信文件收件箱（2026-12-02 补齐） */
+    public function files()
+    {
+        $config = WecomConfig::first();
+        $files = WecomFile::orderByDesc('id')->paginate(20);
+        $total = WecomFile::count();
+
+        return view('erp::wecom.files', compact('config', 'files', 'total'));
+    }
+
+    public function downloadFile(WecomFile $file)
+    {
+        $path = (string) $file->file_path;
+
+        if ($path === '' || ! Storage::disk('local')->exists($path)) {
+            return back()->with('error', '文件已不存在或尚未落盘：' . ($file->file_name ?: ('#' . $file->id)));
+        }
+
+        return Storage::disk('local')->download($path, $file->file_name ?: basename($path));
+    }
+
+    public function destroyFile(WecomFile $file)
+    {
+        $name = $file->file_name;
+        $file->delete();
+
+        return back()->with('success', '已从收件箱移除：' . $name);
     }
 
     public function saveConfig(Request $request)
