@@ -28,6 +28,7 @@
         </div>
 
         @php($me = auth('hr')->user())
+        @php($hrUnread = \App\Modules\Hr\Http\Controllers\OfficeController::unreadCount())
         <nav class="hr-nav">
             <div class="grp">总览</div>
             <a class="{{ request()->routeIs('hr.dashboard') ? 'on' : '' }}" href="{{ route('hr.dashboard') }}">
@@ -35,6 +36,17 @@
             </a>
             <a class="{{ request()->routeIs('hr.me') ? 'on' : '' }}" href="{{ route('hr.me') }}">
                 <i class="fa-solid fa-user-check"></i> 我的自助
+            </a>
+
+            <div class="grp">协同</div>
+            <a class="{{ request()->routeIs('hr.office.notifications*') ? 'on' : '' }}" href="{{ route('hr.office.notifications') }}">
+                <i class="fa-solid fa-bell"></i> 消息通知
+                @if ($hrUnread > 0)
+                    <span class="badge text-bg-danger">{{ $hrUnread > 99 ? '99+' : $hrUnread }}</span>
+                @endif
+            </a>
+            <a class="{{ request()->routeIs('hr.office.chat*') ? 'on' : '' }}" href="{{ route('hr.office.chat') }}">
+                <i class="fa-solid fa-comments"></i> 聊天室
             </a>
 
             <div class="grp">编制</div>

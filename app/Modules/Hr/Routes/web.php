@@ -22,6 +22,7 @@ use App\Modules\Hr\Http\Controllers\ImportController;
 use App\Modules\Hr\Http\Controllers\LeaveController;
 use App\Modules\Hr\Http\Controllers\MeController;
 use App\Modules\Hr\Http\Controllers\MovementController;
+use App\Modules\Hr\Http\Controllers\OfficeController;
 use App\Modules\Hr\Http\Controllers\Org\DepartmentController;
 use App\Modules\Hr\Http\Controllers\Org\HeadcountController;
 use App\Modules\Hr\Http\Controllers\Org\PositionController;
@@ -212,6 +213,21 @@ Route::middleware(['web', 'module:hr', 'product.only:hr'])
             Route::get('reports/headcount', [ReportController::class, 'headcount'])->name('reports.headcount');
             Route::get('reports/attendance', [ReportController::class, 'attendance'])->name('reports.attendance');
             Route::get('reports/payroll', [ReportController::class, 'payroll'])->name('reports.payroll');
+
+            // 协同（2026-12-02）：消息通知中心 + 群聊/私聊聊天室，所有登录成员可用
+            Route::get('notifications', [OfficeController::class, 'notifications'])->name('office.notifications');
+            Route::post('notifications/{id}/read', [OfficeController::class, 'notificationRead'])
+                ->where('id', '[0-9a-fA-F-]{36}')->name('office.notifications.read');
+            Route::post('notifications/read-all', [OfficeController::class, 'notificationsReadAll'])
+                ->name('office.notifications.read-all');
+
+            Route::get('chat', [OfficeController::class, 'chatRooms'])->name('office.chat');
+            Route::get('chat/rooms/{room}', [OfficeController::class, 'chatShow'])
+                ->whereNumber('room')->name('office.chat.room');
+            Route::post('chat/rooms/{room}/send', [OfficeController::class, 'chatSend'])
+                ->whereNumber('room')->name('office.chat.send');
+            Route::post('chat/rooms/{room}/clear', [OfficeController::class, 'chatClear'])
+                ->whereNumber('room')->name('office.chat.clear');
 
             Route::get('import', [ImportController::class, 'index'])->name('import.index');
             Route::get('import/template/{type}', [ImportController::class, 'template'])->name('import.template');
