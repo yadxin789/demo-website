@@ -1,55 +1,79 @@
 @extends('mes::layouts.app')
 
-@section('title', '后台 · AI 开通引导')
-@section('sub', 'AI 助手、智能排产建议与质量归因的演示配置；本批次保存参数，不发起外部调用')
+@section('title', '后台 · AI 开通引导与设置')
+@section('sub', '管理员配置 · 全员共用一套模型服务')
 
 @section('content')
-    <div class="mes-card">
-        <div style="font-weight:600; margin-bottom:12px">AI 接入配置</div>
-        <div class="alert alert-info small mb-3">
-            MES 演示环境中的 AI 质检视觉、预测性维护属于外部依赖模块；当前页面仅保存后台参数与开通说明，不代表已连接模型服务。
+    <div class="row g-3">
+        <div class="col-lg-5">
+            <div class="mes-card h-100">
+                <div class="fw-semibold mb-2">开通引导</div>
+                <ol class="small text-muted ps-3 mb-3">
+                    <li class="mb-2">选服务商：DeepSeek / 通义千问 / 豆包 / 腾讯混元，均为 OpenAI 兼容接口。</li>
+                    <li class="mb-2">在服务商控制台建 API Key，建议单独子账号便于核算。</li>
+                    <li class="mb-2">右侧填地址、模型、Key，保存后点“测试连接”。</li>
+                </ol>
+                <div class="alert {{ $configured ? 'alert-success' : 'alert-warning' }} small mb-0">
+                    当前状态：{{ $configured ? '已开通，成员可直接使用 AI 助手。' : '未开通，成员进入 AI 助手看到的是开通引导页。' }}
+                </div>
+                <div class="small text-muted mt-3">Key 以加密列存储，页面不回显明文；停用即断开调用。</div>
+            </div>
         </div>
 
-        <form method="post" action="{{ route('mes.admin.ai-setup.save') }}" class="row g-3">
-            @csrf
-            @method('PUT')
+        <div class="col-lg-7">
+            <div class="mes-card mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="fw-semibold">已接入服务商（{{ $providers->count() }}）</div>
+                    <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#addProvider">新增</button>
+                </div>
 
-            <div class="col-md-6">
-                <label class="form-label">模型服务商</label>
-                <select name="provider" class="form-select">
-                    @php($provider = data_get($settings, 'ai.provider', ''))
-                    <option value="">未选择</option>
-                    @foreach (['openai-compatible' => 'OpenAI 兼容接口', 'deepseek' => 'DeepSeek', 'qwen' => '通义千问', 'other' => '其他'] as $key => $label)
-                        <option value="{{ $key }}" @selected($provider === $key)>{{ $label }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-md-6">
-                <label class="form-label">模型名称</label>
-                <input name="model" class="form-control" value="{{ data_get($settings, 'ai.model', '') }}" placeholder="例如 gpt-4o-mini / deepseek-chat">
-            </div>
-            <div class="col-md-6">
-                <label class="form-label">接口地址</label>
-                <input name="base_url" class="form-control" value="{{ data_get($settings, 'ai.base_url', '') }}" placeholder="https://api.example.com/v1">
-            </div>
-            <div class="col-md-6">
-                <label class="form-label">API Key</label>
-                <input name="api_key" type="password" class="form-control" value="{{ data_get($settings, 'ai.api_key', '') }}" placeholder="仅演示保存，生产环境应使用密钥托管">
-            </div>
-            <div class="col-12">
-                <label class="form-label">备注 / 开通说明</label>
-                <textarea name="note" class="form-control" rows="3" placeholder="记录开通账号、配额、负责人或待对接的 AI 场景">{{ data_get($settings, 'ai.note', '') }}</textarea>
-            </div>
-            <div class="col-12">
-                <div class="form-check">
-                    <input class="form-check-input" type="checkbox" name="ai_enabled" value="1" id="ai_enabled" @checked(data_get($settings, 'ai.enabled', false))>
-                    <label class="form-check-label" for="ai_enabled">演示环境启用 AI 能力开关</label>
+                @forelse ($providers as $p)
+                    <div class="border rounded p-3 mb-3">
+                        <form method="post" action="{{ route('mes.admin.ai-setup.update', ['provider' => $p->id]) }}">
+                            @csrf @method('put')
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="fw-semibold">{{ $p->name }}</span>
+                                <span class="badge {{ $p->status ? 'text-bg-success' : 'text-bg-secondary' }}">{{ $p->status ? '启用' : '停用' }}</span>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-md-6"><label class="form-label small">显示名称</label><input class="form-control form-control-sm" name="name" value="{{ $p->name }}" required></div>
+                                <div class="col-md-6"><label class="form-label small">编码</label><input class="form-control form-control-sm" name="provider_code" value="{{ $p->provider_code }}" required></div>
+                                <div class="col-md-8"><label class="form-label small">API 地址</label><input class="form-control form-control-sm" name="api_base" value="{{ $p->api_base }}" required></div>
+                                <div class="col-md-4"><label class="form-label small">模型</label><input class="form-control form-control-sm" name="model" value="{{ $p->model }}" required></div>
+                                <div class="col-12"><label class="form-label small">API Key（留空不修改）</label><input class="form-control form-control-sm" name="api_key" placeholder="已保存的 Key 不回显"></div>
+                            </div>
+                            <button class="btn btn-sm btn-primary mt-2" type="submit">保存</button>
+                        </form>
+                        <div class="d-flex gap-2 mt-2">
+                            <form method="post" action="{{ route('mes.admin.ai-setup.toggle', ['provider' => $p->id]) }}">
+                                @csrf
+                                <button class="btn btn-sm btn-outline-secondary" type="submit">{{ $p->status ? '停用' : '启用' }}</button>
+                            </form>
+                            <form method="post" action="{{ route('mes.admin.ai-setup.test', ['provider' => $p->id]) }}">
+                                @csrf
+                                <button class="btn btn-sm btn-outline-success" type="submit">测试连接</button>
+                            </form>
+                        </div>
+                    </div>
+                @empty
+                    <div class="text-muted small mb-3">还没有服务商，点「新增」开始。</div>
+                @endforelse
+
+                <div class="collapse" id="addProvider">
+                    <form method="post" action="{{ route('mes.admin.ai-setup.save') }}" class="border rounded p-3 bg-light">
+                        @csrf @method('put')
+                        <div class="fw-semibold mb-2">新增服务商</div>
+                        <div class="row g-2">
+                            <div class="col-md-6"><label class="form-label small">显示名称</label><input class="form-control form-control-sm" name="name" placeholder="DeepSeek" required></div>
+                            <div class="col-md-6"><label class="form-label small">编码</label><input class="form-control form-control-sm" name="provider_code" placeholder="deepseek" required></div>
+                            <div class="col-md-8"><label class="form-label small">API 地址</label><input class="form-control form-control-sm" name="api_base" value="https://api.deepseek.com/v1" required></div>
+                            <div class="col-md-4"><label class="form-label small">模型</label><input class="form-control form-control-sm" name="model" value="deepseek-chat" required></div>
+                            <div class="col-12"><label class="form-label small">API Key</label><input class="form-control form-control-sm" name="api_key" required></div>
+                        </div>
+                        <button class="btn btn-sm btn-primary mt-3" type="submit">保存并启用</button>
+                    </form>
                 </div>
             </div>
-            <div class="col-12">
-                <button class="btn btn-primary">保存 AI 设置</button>
-                <a class="btn btn-outline-secondary" href="{{ route('mes.system.users.index') }}">返回后台</a>
-            </div>
-        </form>
+        </div>
     </div>
 @endsection

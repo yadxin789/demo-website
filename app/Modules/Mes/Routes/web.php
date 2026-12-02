@@ -16,6 +16,9 @@ declare(strict_types=1);
 use App\Modules\Mes\Http\Controllers\ApsController;
 use App\Modules\Mes\Http\Controllers\Auth\LoginController;
 use App\Modules\Mes\Http\Controllers\DashboardController;
+use App\Modules\Mes\Http\Controllers\AiController;
+use App\Modules\Mes\Http\Controllers\OfficeController;
+use App\Modules\Mes\Http\Controllers\WecomController;
 use App\Modules\Mes\Http\Controllers\EquipmentController;
 use App\Modules\Mes\Http\Controllers\FinishedReceiptController;
 use App\Modules\Mes\Http\Controllers\ImportController;
@@ -339,8 +342,46 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
 
             // 后台运维与基础配置（控制器内二次校验仅系统管理员）
             Route::get('admin/statuses', [AdminOpsController::class, 'statuses'])->name('admin.statuses');
-            Route::get('admin/ai-setup', [AdminOpsController::class, 'aiSetup'])->name('admin.ai-setup');
-            Route::put('admin/ai-setup', [AdminOpsController::class, 'saveAi'])->name('admin.ai-setup.save');
+
+            // AI 助手与开通设置（2026-12-02，MES 独立 ai_* 表）
+            Route::get('ai', [AiController::class, 'welcome'])->name('ai.welcome');
+            Route::get('ai/notice', [AiController::class, 'notice'])->name('ai.notice');
+            Route::get('ai/chat', [AiController::class, 'chat'])->name('ai.chat');
+            Route::post('ai/chat', [AiController::class, 'ask'])->name('ai.ask');
+            Route::post('ai/conversations', [AiController::class, 'newConversation'])->name('ai.conversations.store');
+            Route::post('ai/conversations/{conversation}/clear', [AiController::class, 'clearConversation'])
+                ->whereNumber('conversation')->name('ai.conversations.clear');
+            Route::delete('ai/conversations/{conversation}', [AiController::class, 'destroyConversation'])
+                ->whereNumber('conversation')->name('ai.conversations.destroy');
+
+            Route::get('admin/ai-setup', [AiController::class, 'settings'])->name('admin.ai-setup');
+            Route::put('admin/ai-setup', [AiController::class, 'store'])->name('admin.ai-setup.save');
+            Route::put('admin/ai-setup/{provider}', [AiController::class, 'update'])
+                ->whereNumber('provider')->name('admin.ai-setup.update');
+            Route::post('admin/ai-setup/{provider}/toggle', [AiController::class, 'toggle'])
+                ->whereNumber('provider')->name('admin.ai-setup.toggle');
+            Route::post('admin/ai-setup/{provider}/test', [AiController::class, 'test'])
+                ->whereNumber('provider')->name('admin.ai-setup.test');
+
+            // 企业微信（2026-12-02，MES 独立 wecom_* 表）
+            Route::get('wecom', [WecomController::class, 'guide'])->name('wecom.guide');
+            Route::post('wecom/bind', [WecomController::class, 'bind'])->name('wecom.bind');
+            Route::post('wecom/unbind', [WecomController::class, 'unbind'])->name('wecom.unbind');
+            Route::get('admin/wecom-setup', [WecomController::class, 'settings'])->name('wecom.settings');
+            Route::put('admin/wecom-setup', [WecomController::class, 'save'])->name('wecom.settings.save');
+
+            // 协同：消息通知收件箱 + 聊天室（2026-12-02）
+            Route::get('office/notifications', [OfficeController::class, 'notifications'])->name('office.notifications');
+            Route::post('office/notifications/read-all', [OfficeController::class, 'notificationsReadAll'])
+                ->name('office.notifications.read-all');
+            Route::post('office/notifications/send', [OfficeController::class, 'notifySend'])
+                ->name('office.notify.send');
+            Route::post('office/notifications/{id}/read', [OfficeController::class, 'notificationRead'])
+                ->name('office.notifications.read');
+            Route::get('office/chat', [OfficeController::class, 'chatShow'])->name('office.chat.show');
+            Route::post('office/chat/send', [OfficeController::class, 'chatSend'])->name('office.chat.send');
+            Route::post('office/chat/clear', [OfficeController::class, 'chatClear'])->name('office.chat.clear');
+
             Route::get('admin/payment-setup', [AdminOpsController::class, 'paymentSetup'])->name('admin.payment-setup');
             Route::put('admin/payment-setup', [AdminOpsController::class, 'savePayment'])->name('admin.payment-setup.save');
             Route::get('admin/base-data', [AdminOpsController::class, 'baseData'])->name('admin.base-data');
@@ -356,6 +397,6 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
             Route::get('admin/trash', [AdminOpsController::class, 'trash'])->name('admin.trash');
         });
 
-        // 站内聊天：本批次仍为规划占位，路由单独保持共享命名，避免侧边栏路由未定义。
-        Route::get('shared/chat', [PlaceholderController::class, 'show'])->name('shared.chat');
+        // 站内聊天：真实群聊/私聊（2026-12-02 起不再使用占位页）
+        Route::get('shared/chat', [OfficeController::class, 'chat'])->name('shared.chat');
     });

@@ -184,14 +184,22 @@
             @endunless
 
             <div class="grp">共享功能</div>
-            <a class="{{ request()->routeIs('mes.shared.chat') ? 'on' : '' }}" href="{{ route('mes.shared.chat') }}">
+            <a class="{{ request()->routeIs('mes.shared.chat') || request()->routeIs('mes.office.chat.*') ? 'on' : '' }}" href="{{ route('mes.shared.chat') }}">
                 <i class="fa-solid fa-comments"></i> 站内聊天
             </a>
-            @if ($perm('shared.notification'))
-                <a class="{{ request()->routeIs('mes.system.notifications.*') ? 'on' : '' }}" href="{{ route('mes.system.notifications.index') }}">
-                    <i class="fa-regular fa-bell"></i> 通知消息
-                </a>
-            @endif
+            @php($mesUnread = \App\Modules\Mes\Http\Controllers\OfficeController::unreadCount())
+            <a class="{{ request()->routeIs('mes.office.notifications*') ? 'on' : '' }}" href="{{ route('mes.office.notifications') }}">
+                <i class="fa-regular fa-bell"></i> 消息通知
+                @if ($mesUnread > 0)
+                    <span class="badge text-bg-danger">{{ $mesUnread > 99 ? '99+' : $mesUnread }}</span>
+                @endif
+            </a>
+            <a class="{{ request()->routeIs('mes.ai.chat') || request()->routeIs('mes.ai.notice') ? 'on' : '' }}" href="{{ route('mes.ai.welcome') }}">
+                <i class="fa-solid fa-robot"></i> AI 助手
+            </a>
+            <a class="{{ request()->routeIs('mes.wecom.guide') ? 'on' : '' }}" href="{{ route('mes.wecom.guide') }}">
+                <i class="fa-brands fa-weixin"></i> 企业微信
+            </a>
 
             @if ($isAdmin)
                 <div class="grp">后台管理 · 账号与组织</div>
@@ -214,6 +222,9 @@
                 <div class="grp">基础数据设置</div>
                 <a class="{{ request()->routeIs('mes.admin.ai-setup') ? 'on' : '' }}" href="{{ route('mes.admin.ai-setup') }}">
                     <i class="fa-solid fa-robot"></i> AI 开通引导与设置
+                </a>
+                <a class="{{ request()->routeIs('mes.wecom.settings') ? 'on' : '' }}" href="{{ route('mes.wecom.settings') }}">
+                    <i class="fa-brands fa-weixin"></i> 企业微信设置
                 </a>
                 <a class="{{ request()->routeIs('mes.admin.payment-setup') ? 'on' : '' }}" href="{{ route('mes.admin.payment-setup') }}">
                     <i class="fa-solid fa-plug-circle-check"></i> 微信/支付宝接入引导
