@@ -23,6 +23,8 @@ class RoutingOperationRequest extends FormRequest
             'work_center_id' => ['nullable', 'integer', Rule::exists('mes.work_centers', 'id')],
             'std_minutes' => ['required', 'numeric', 'min:0', 'max:10000'],
             'inspection_required' => ['nullable', 'boolean'],
+            'required_skills' => ['nullable', 'array'],
+            'required_skills.*' => ['string', 'max:32', Rule::exists('mes.skills', 'code')],
         ];
     }
 
@@ -52,6 +54,7 @@ class RoutingOperationRequest extends FormRequest
         $this->merge([
             'inspection_required' => $this->boolean('inspection_required'),
             'work_center_id' => $this->input('work_center_id') ?: null,
+            'required_skills' => array_values(array_filter((array) $this->input('required_skills', []))),
         ]);
     }
 }

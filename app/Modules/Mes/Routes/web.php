@@ -35,6 +35,7 @@ use App\Modules\Mes\Http\Controllers\MasterData\EcnController;
 use App\Modules\Mes\Http\Controllers\MasterData\MaterialController;
 use App\Modules\Mes\Http\Controllers\MasterData\RoutingController;
 use App\Modules\Mes\Http\Controllers\MasterData\ShiftController;
+use App\Modules\Mes\Http\Controllers\MasterData\SkillController;
 use App\Modules\Mes\Http\Controllers\MasterData\ToolingController;
 use App\Modules\Mes\Http\Controllers\MasterData\WorkCenterController;
 use App\Modules\Mes\Http\Controllers\MaterialIssueController;
@@ -321,6 +322,21 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                         Route::put('{tooling}', [ToolingController::class, 'update'])->whereNumber('tooling')->name('update');
                         Route::post('{tooling}/records', [ToolingController::class, 'storeRecord'])
                             ->whereNumber('tooling')->name('records.store');
+                    });
+                });
+            });
+
+            // 人员资质与技能矩阵（P1-02）
+            Route::middleware('mes.permission:skill.view')->group(function () {
+                Route::prefix('master/skills')->name('master.skills.')->group(function () {
+                    Route::get('/', [SkillController::class, 'index'])->name('index');
+
+                    Route::middleware('mes.permission:skill.manage')->group(function () {
+                        Route::post('/', [SkillController::class, 'storeSkill'])->name('store');
+                        Route::put('{skill}', [SkillController::class, 'updateSkill'])->whereNumber('skill')->name('update');
+                        Route::post('certifications', [SkillController::class, 'storeCertification'])->name('certifications.store');
+                        Route::delete('certifications/{certification}', [SkillController::class, 'destroyCertification'])
+                            ->whereNumber('certification')->name('certifications.destroy');
                     });
                 });
             });

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Mes\Services;
 
 use App\Modules\Mes\Models\ProductionReport;
+use App\Modules\Mes\Models\User;
 use App\Modules\Mes\Models\WorkOrder;
 use App\Modules\Mes\Models\WorkOrderOperation;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * 报工服务（M3）。
@@ -22,11 +24,15 @@ class ReportService
 {
     private const INT = 1.2;   // 允许 20% 超产
 
+    public function __construct(private readonly SkillService $skills) {}
+
     /**
      * @param  array{ok_qty:float, defect_qty:float, minutes:int, shift_id?:?int, remark?:?string}  $data
      */
     public function create(WorkOrderOperation $operation, array $data, ?int $userId): ProductionReport
     {
+        $this->assertQualified($operation, $userId);
+
         $ok = (float) $data['ok_qty'];
         $ng = (float) $data['defect_qty'];
 
@@ -63,6 +69,33 @@ class ReportService
 
             return $report;
         });
+    }
+
+    /**
+     * 报工即上岗：报工人必须持有该工序要求的有效证书。
+     * 这是 P1「持证上岗校验」的第二道闸，第一道在派工时。
+     */
+    private function assertQualified(WorkOrderOperation $operation, ?int $userId): void
+    {
+        $codes = (array) ($operation->required_skills ?? []);
+        if ($codes === [] || ! $userId) {
+            return;
+        }
+
+        $result = $this->skills->assess($userId, $codes);
+        if ($result['ok']) {
+            return;
+        }
+
+        $name = User::query()->find($userId)?->name ?? '当前账号';
+        $reasons = implode('、', array_map(
+            fn (array $m) => $m['name'] . '（' . $m['reason'] . '）',
+            $result['missing']
+        ));
+
+        throw ValidationException::withMessages([
+            'ok_qty' => "工序 {$operation->op_no} {$operation->op_name} 要求持证上岗：{$reasons}；{$name} 暂不能报工。",
+        ]);
     }
 
     /** 按瓶颈工序回写工单数量与状态。 */

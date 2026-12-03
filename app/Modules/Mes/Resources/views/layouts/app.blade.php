@@ -33,6 +33,7 @@
     $canAndon = $perm('andon.view');
     $canMaster = $perm('master.view');
     $canTooling = $perm('tooling.view');
+$canSkill = $perm('skill.view');
     $canQuality = $perm('quality.view');
     $canEquip = $perm('equipment.view');
     $canImport = $perm('import.run');
@@ -171,6 +172,13 @@
                     <div class="grp">工装与量具</div>
                     <a class="{{ request()->routeIs('mes.master.toolings.*') ? 'on' : '' }}" href="{{ route('mes.master.toolings.index') }}">
                         <i class="fa-solid fa-screwdriver-wrench"></i> 工装量具
+                    </a>
+                @endif
+
+                @if ($canSkill)
+                    <div class="grp">人员资质</div>
+                    <a class="{{ request()->routeIs('mes.master.skills.*') ? 'on' : '' }}" href="{{ route('mes.master.skills.index') }}">
+                        <i class="fa-solid fa-user-graduate"></i> 技能矩阵
                     </a>
                 @endif
 

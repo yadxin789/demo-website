@@ -91,6 +91,9 @@ class RoutingController extends Controller
                 ->get(),
             'ecnNos' => \App\Modules\Mes\Models\Ecn::query()->pluck('ecn_no', 'id'),
             'centers' => WorkCenter::query()->orderBy('code')->get(['id', 'code', 'name']),
+            'skills' => \App\Modules\Mes\Models\Skill::query()
+                ->where('is_active', true)->orderBy('category')->orderBy('code')
+                ->get(['id', 'code', 'name']),
         ]);
     }
 

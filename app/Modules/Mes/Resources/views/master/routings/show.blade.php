@@ -57,6 +57,7 @@
                 <th>工作中心</th>
                 <th class="num">标准工时</th>
                 <th>检验</th>
+                <th>上岗资质</th>
                 <th style="width:110px"></th>
             </tr>
             </thead>
@@ -80,6 +81,17 @@
                         @endif
                     </td>
                     <td>
+                        @php
+                            $codes = (array) ($op->required_skills ?? []);
+                            $names = $skills->whereIn('code', $codes)->pluck('name', 'code');
+                        @endphp
+                        @forelse ($codes as $code)
+                            <span class="mes-badge b-wait">{{ $names[$code] ?? $code }}</span>
+                        @empty
+                            <span style="color:#a8b3c1; font-size:12px">无要求</span>
+                        @endforelse
+                    </td>
+                    <td>
                         <button class="btn btn-sm btn-outline-secondary py-0 px-2"
                                 data-bs-toggle="modal" data-bs-target="#opModal"
                                 onclick='fillOp(@json($op))'>改</button>
@@ -91,7 +103,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="6" style="text-align:center; color:#8a97a8; padding:26px">
+                <tr><td colspan="7" style="text-align:center; color:#8a97a8; padding:26px">
                     还没有工序。用下面的表单把第一道工序加进来。
                 </td></tr>
             @endforelse
@@ -155,6 +167,17 @@
                         <label class="form-check-label" for="opInsp" style="font-size:12px">需检验</label>
                     </div>
                     <button class="btn btn-sm btn-primary w-100 mt-1">加入工序</button>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" style="font-size:12px">上岗资质要求（不选=不校验）</label>
+                    <div class="d-flex flex-wrap gap-3">
+                        @foreach ($skills as $s)
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="required_skills[]" value="{{ $s->code }}" id="newReq{{ $s->id }}" @checked(in_array($s->code, (array) old('required_skills', []), true))>
+                                <label class="form-check-label" for="newReq{{ $s->id }}" style="font-size:12px">{{ $s->name }}</label>
+                            </div>
+                        @endforeach
+                    </div>
                 </div>
             </form>
         </div>
@@ -229,6 +252,17 @@
                                 <label class="form-check-label" for="opInspEdit">这道工序需要检验</label>
                             </div>
                         </div>
+                        <div class="col-12">
+                            <label class="form-label">上岗资质要求</label>
+                            <div class="d-flex flex-wrap gap-3">
+                                @foreach ($skills as $s)
+                                    <div class="form-check">
+                                        <input class="form-check-input req-skill" type="checkbox" name="required_skills[]" value="{{ $s->code }}" id="editReq{{ $s->id }}">
+                                        <label class="form-check-label" for="editReq{{ $s->id }}" style="font-size:12px">{{ $s->name }}</label>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -285,6 +319,10 @@ function fillOp(o) {
     form.querySelector('[name=work_center_id]').value = o.work_center_id || '';
     form.querySelector('[name=std_minutes]').value = o.std_minutes;
     document.getElementById('opInspEdit').checked = !!o.inspection_required;
+    const req = o.required_skills || [];
+    form.querySelectorAll('.req-skill').forEach(function (cb) {
+        cb.checked = req.indexOf(cb.value) !== -1;
+    });
 }
 </script>
 @endpush

@@ -255,6 +255,7 @@ class EcnService
                     'work_center_id' => $op->work_center_id,
                     'std_minutes' => $op->std_minutes,
                     'inspection_required' => $op->inspection_required,
+                    'required_skills' => $op->required_skills,
                 ]);
             }
             $this->applyRoutingLines($ecn, $new, $result['messages']);

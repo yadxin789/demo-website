@@ -46,6 +46,10 @@ class PermissionSeeder extends Seeder
         'tooling.view' => '查看工装/模具/夹具/量具台账',
         'tooling.manage' => '建账/编辑/登记校准保养使用履历',
 
+        // 人员资质与技能矩阵（P1）
+        'skill.view' => '查看人员技能矩阵与资质到期预警',
+        'skill.manage' => '维护技能目录与人员持证记录',
+
         // 质量
         'quality.view' => '查看检验',
         'quality.manage' => '检验判定与不良处置',

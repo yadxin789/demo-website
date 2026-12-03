@@ -11,6 +11,7 @@ use App\Modules\Mes\Models\User;
 use App\Modules\Mes\Models\WorkOrder;
 use App\Modules\Mes\Models\WorkOrderOperation;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * 工单服务（M2）：建单 / 下达 / 派工。
@@ -21,6 +22,7 @@ use Illuminate\Support\Facades\DB;
  */
 class WorkOrderService
 {
+    public function __construct(private readonly SkillService $skills) {}
     /**
      * 建单：产品必填，BOM 与工艺路线按产品的 active 版本自动挂上。
      *
@@ -88,6 +90,7 @@ class WorkOrderService
                         'plan_qty' => $order->plan_qty,
                         'status' => 'pending',
                         'std_minutes' => $op->std_minutes,
+                        'required_skills' => $op->required_skills,
                     ]);
                     $created++;
                 }
@@ -107,6 +110,8 @@ class WorkOrderService
     /** 派工：把某道工序交给某个人 / 某个班组。 */
     public function dispatch(WorkOrderOperation $operation, ?int $assigneeId, ?string $team): void
     {
+        $this->assertQualified($operation, $assigneeId);
+
         $operation->assignee_id = $assigneeId;
         $operation->team = $team;
         if ($operation->status === 'pending') {
@@ -116,14 +121,47 @@ class WorkOrderService
     }
 
     /**
+     * 持证上岗校验：工序有资质要求、且派到具体人时，人必须持有效证。
+     * 班组派工（不指定个人）不拦，现场由班组长按资质排人。
+     */
+    public function assertQualified(WorkOrderOperation $operation, ?int $assigneeId): void
+    {
+        $codes = (array) ($operation->required_skills ?? []);
+        if ($codes === [] || ! $assigneeId) {
+            return;
+        }
+
+        $result = $this->skills->assess($assigneeId, $codes);
+        if ($result['ok']) {
+            return;
+        }
+
+        $name = User::query()->find($assigneeId)?->name ?? '该员工';
+        $reasons = implode('、', array_map(
+            fn (array $m) => $m['name'] . '（' . $m['reason'] . '）',
+            $result['missing']
+        ));
+
+        throw ValidationException::withMessages([
+            'assignee_id' => "工序 {$operation->op_no} {$operation->op_name} 需要上岗资质：{$reasons}；{$name} 不具备，不能派工。",
+        ]);
+    }
+
+    /**
      * 一键派工：把还没派的工序全部派给指定的人。
+     * 先全部校验再落库，避免派了一半才报错。
      *
      * @return int 实际派工数
      */
     public function dispatchAllPending(WorkOrder $order, ?int $assigneeId, ?string $team): int
     {
+        $pending = $order->operations()->where('status', 'pending')->get();
+        foreach ($pending as $op) {
+            $this->assertQualified($op, $assigneeId);
+        }
+
         $count = 0;
-        foreach ($order->operations()->where('status', 'pending')->get() as $op) {
+        foreach ($pending as $op) {
             $this->dispatch($op, $assigneeId, $team);
             $count++;
         }

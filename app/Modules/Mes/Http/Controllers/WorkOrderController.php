@@ -10,9 +10,11 @@ use App\Modules\Mes\Models\Shift;
 use App\Modules\Mes\Models\WorkOrder;
 use App\Modules\Mes\Models\WorkOrderOperation;
 use App\Modules\Mes\Services\ReportService;
+use App\Modules\Mes\Services\SkillService;
 use App\Modules\Mes\Services\WorkOrderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -27,6 +29,7 @@ class WorkOrderController extends Controller
     public function __construct(
         private readonly WorkOrderService $service,
         private readonly ReportService $reporter,
+        private readonly SkillService $skills,
     ) {
     }
 
@@ -125,6 +128,7 @@ class WorkOrderController extends Controller
             'leader' => $this->service->defaultLeader(),
             'assignees' => \App\Modules\Mes\Models\User::query()->where('status', 'active')->orderBy('name')->get(['id', 'name']),
             'shifts' => Shift::query()->where('is_active', true)->orderBy('code')->get(['id', 'code', 'name']),
+            'skillChecks' => $this->skills->assessOperations($workOrder->operations),
         ]);
     }
 
@@ -199,7 +203,11 @@ class WorkOrderController extends Controller
         }
 
         $leader = $this->service->defaultLeader();
-        $count = $this->service->dispatchAllPending($workOrder, $leader?->id, '一号车间');
+        try {
+            $count = $this->service->dispatchAllPending($workOrder, $leader?->id, '一号车间');
+        } catch (ValidationException $e) {
+            return back()->with('error', $e->validator->errors()->first());
+        }
 
         return redirect()
             ->route('mes.work-orders.show', $workOrder)

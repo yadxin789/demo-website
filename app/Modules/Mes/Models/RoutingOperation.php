@@ -15,9 +15,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class RoutingOperation extends BaseModel
 {
-    protected $fillable = ['routing_id', 'op_no', 'op_name', 'work_center_id', 'std_minutes', 'inspection_required'];
+    protected $fillable = ['routing_id', 'op_no', 'op_name', 'work_center_id', 'std_minutes', 'inspection_required', 'required_skills'];
 
-    protected $casts = ['std_minutes' => 'decimal:2', 'inspection_required' => 'bool'];
+    protected $casts = ['std_minutes' => 'decimal:2', 'inspection_required' => 'bool', 'required_skills' => 'array'];
 
     public function routing(): BelongsTo
     {

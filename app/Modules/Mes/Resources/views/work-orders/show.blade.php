@@ -217,6 +217,22 @@
                                     · 完工 {{ $op->finished_at->format('m-d H:i') }}
                                 @endif
                             </div>
+                            @php $check = $skillChecks[$op->id] ?? ['required' => [], 'missing' => [], 'ok' => true]; @endphp
+                            @if (! empty($check['required']))
+                                <div style="margin-top:4px; font-size:11px; display:flex; gap:6px; align-items:center; flex-wrap:wrap">
+                                    <span style="color:#7b8798">上岗资质：</span>
+                                    @foreach ($check['required'] as $req)
+                                        <span class="mes-badge b-draft">{{ $req['name'] }}</span>
+                                    @endforeach
+                                    @if (! $op->assignee_id)
+                                        <span class="mes-badge b-wait">待派持证人员</span>
+                                    @elseif ($check['ok'])
+                                        <span class="mes-badge b-done">资质 OK</span>
+                                    @else
+                                        <span class="mes-badge b-bad">缺 {{ count($check['missing']) }} 项：{{ implode('、', array_map(fn ($m) => $m['name'] . '（' . $m['reason'] . '）', $check['missing'])) }}</span>
+                                    @endif
+                                </div>
+                            @endif
                         </div>
                     @endforeach
                 </div>
