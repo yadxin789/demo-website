@@ -229,10 +229,14 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                 Route::get('equipment', [EquipmentController::class, 'index'])->name('equipment.index');
                 Route::get('equipment/reliability', [EquipmentController::class, 'reliability'])
                     ->name('equipment.reliability');
+                Route::get('equipment/predictive', [EquipmentController::class, 'predictive'])
+                    ->name('equipment.predictive');
                 Route::get('equipment/{equipment}', [EquipmentController::class, 'show'])
                     ->whereNumber('equipment')->name('equipment.show');
 
                 Route::middleware('mes.permission:equipment.manage')->group(function () {
+                    Route::post('equipment/health-profiles', [EquipmentController::class, 'storeHealthProfile'])
+                        ->name('equipment.health-profiles.store');
                     Route::put('equipment/{equipment}', [EquipmentController::class, 'update'])
                         ->whereNumber('equipment')->name('equipment.update');
                     Route::post('equipment/{equipment}/checks', [EquipmentController::class, 'check'])

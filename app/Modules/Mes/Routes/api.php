@@ -26,6 +26,8 @@ Route::middleware(['module:mes', 'throttle:120,1'])
             Route::get('work-orders', [IntegrationApiController::class, 'workOrders'])->name('work-orders.index');
             Route::get('materials', [IntegrationApiController::class, 'materials'])->name('materials.index');
             Route::get('equipment', [IntegrationApiController::class, 'equipments'])->name('equipment.index');
+            Route::get('equipment/health', [IntegrationApiController::class, 'equipmentHealth'])
+                ->name('equipment.health');
             Route::get('equipment/{equipmentCode}/telemetry', [IntegrationApiController::class, 'equipmentTelemetry'])
                 ->where('equipmentCode', '[A-Za-z0-9_-]+')
                 ->name('equipment.telemetry');

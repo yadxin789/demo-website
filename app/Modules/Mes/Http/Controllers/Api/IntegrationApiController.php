@@ -12,6 +12,7 @@ use App\Modules\Mes\Models\Material;
 use App\Modules\Mes\Models\WorkOrder;
 use App\Modules\Mes\Services\EnergyService;
 use App\Modules\Mes\Services\MesIntegrationService;
+use App\Modules\Mes\Services\PredictiveMaintenanceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -28,6 +29,7 @@ class IntegrationApiController extends Controller
     public function __construct(
         private readonly MesIntegrationService $service,
         private readonly EnergyService $energy,
+        private readonly PredictiveMaintenanceService $predictive,
     ) {
     }
 
@@ -195,6 +197,40 @@ class IntegrationApiController extends Controller
 
             return response()->json($result['body'], $result['status']);
         });
+    }
+
+    public function equipmentHealth(Request $request): JsonResponse
+    {
+        $days = max(7, min(90, (int) $request->query('days', 14)));
+        $data = $this->predictive->dashboard($days);
+
+        return response()->json([
+            'ok' => true,
+            'data' => [
+                'summary' => $data['summary'],
+                'days' => $data['days'],
+                'equipments' => $data['rows']->map(fn ($row) => [
+                    'code' => $row->equipment->code,
+                    'name' => $row->equipment->name,
+                    'work_center' => $row->equipment->workCenter?->code,
+                    'health_score' => $row->score,
+                    'risk' => $row->risk,
+                    'risk_label' => $row->risk_label,
+                    'metrics' => $row->metrics->map(fn ($metric) => [
+                        'metric' => $metric->metric,
+                        'label' => $metric->label,
+                        'unit' => $metric->unit,
+                        'latest' => $metric->latest === null ? null : round($metric->latest, 4),
+                        'state' => $metric->state,
+                        'state_label' => $metric->state_label,
+                        'trend_per_day' => $metric->slope === null ? null : round($metric->slope, 4),
+                        'days_to_warning' => $metric->days_to_warning,
+                        'score' => $metric->score,
+                    ])->values(),
+                    'suggestion' => $row->suggestion,
+                ])->values(),
+            ],
+        ]);
     }
 
     public function equipmentTelemetry(Request $request, string $equipmentCode): JsonResponse

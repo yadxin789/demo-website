@@ -7,9 +7,11 @@ namespace App\Modules\Mes\Http\Controllers;
 use App\Modules\Mes\Models\AuditLog;
 use App\Modules\Mes\Models\Equipment;
 use App\Modules\Mes\Models\EquipmentCheck;
+use App\Modules\Mes\Models\EquipmentHealthProfile;
 use App\Modules\Mes\Models\EquipmentRepair;
 use App\Modules\Mes\Models\WorkCenter;
 use App\Modules\Mes\Services\OrgScope;
+use App\Modules\Mes\Services\PredictiveMaintenanceService;
 use App\Modules\Mes\Services\ReliabilityService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,6 +28,7 @@ class EquipmentController extends Controller
 {
     public function __construct(
         private readonly ReliabilityService $reliability,
+        private readonly PredictiveMaintenanceService $predictive,
         private readonly OrgScope $scope,
     ) {
     }
@@ -86,6 +89,91 @@ class EquipmentController extends Controller
             'days' => $summary['days'],
             'from' => $summary['from'],
         ]);
+    }
+
+    /** 预测性维护：遥测趋势 / 健康评分 / 越线预测 / 保养建议（P2-02） */
+    public function predictive(Request $request): View
+    {
+        $days = max(7, min(90, (int) $request->query('days', 14)));
+        $risk = (string) $request->query('risk', '');
+        $wc = (string) $request->query('work_center', '');
+
+        $data = $this->predictive->dashboard($days);
+        $allEquipments = $data['rows']->pluck('equipment')->values();
+        $rows = $data['rows'];
+
+        if (array_key_exists($risk, PredictiveMaintenanceService::RISK_LABELS)) {
+            $rows = $rows->where('risk', $risk)->values();
+        }
+
+        if ($wc !== '') {
+            $rows = $rows->filter(fn ($row) => (int) $row->equipment->work_center_id === (int) $wc)->values();
+        }
+
+        return view('mes::equipment.predictive', [
+            'rows' => $rows,
+            'summary' => $data['summary'],
+            'days' => $data['days'],
+            'from' => $data['from'],
+            'risk' => $risk,
+            'wc' => $wc,
+            'riskLabels' => PredictiveMaintenanceService::RISK_LABELS,
+            'centers' => WorkCenter::query()->whereIn('id', $this->scope->centerIds())->orderBy('code')->get(['id', 'code', 'name']),
+            'allEquipments' => $allEquipments,
+            'canManage' => auth('mes')->user()?->hasPermissionTo('equipment.manage', 'mes') ?? false,
+            'orgLabel' => $this->scope->label(),
+            'orgScoped' => $this->scope->hasScope(),
+        ]);
+    }
+
+    /** 健康阈值维护：同设备同指标覆盖写入 */
+    public function storeHealthProfile(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'equipment_id' => ['required', 'integer', 'exists:mes.equipments,id'],
+            'metric' => ['required', 'string', 'max:32', 'regex:/^[a-z0-9_]+$/'],
+            'label' => ['required', 'string', 'max:32'],
+            'unit' => ['nullable', 'string', 'max:16'],
+            'warning_low' => ['nullable', 'numeric'],
+            'warning_high' => ['nullable', 'numeric'],
+            'alarm_low' => ['nullable', 'numeric'],
+            'alarm_high' => ['nullable', 'numeric'],
+            'weight' => ['required', 'integer', 'min:1', 'max:5'],
+        ], [], [
+            'equipment_id' => '设备',
+            'metric' => '指标编码',
+            'label' => '指标名称',
+            'weight' => '权重',
+        ]);
+
+        $allowed = $this->scope->applyEquipments(Equipment::query())->whereKey((int) $data['equipment_id'])->exists();
+        abort_unless($allowed, 403, '该设备不在当前组织视角内。');
+
+        $equipment = Equipment::query()->findOrFail((int) $data['equipment_id']);
+
+        EquipmentHealthProfile::query()->updateOrCreate(
+            ['equipment_id' => $equipment->id, 'metric' => $data['metric']],
+            [
+                'label' => $data['label'],
+                'unit' => $data['unit'] ?? null,
+                'warning_low' => $data['warning_low'] ?? null,
+                'warning_high' => $data['warning_high'] ?? null,
+                'alarm_low' => $data['alarm_low'] ?? null,
+                'alarm_high' => $data['alarm_high'] ?? null,
+                'weight' => (int) $data['weight'],
+                'is_active' => true,
+            ]
+        );
+
+        AuditLog::record(AuditLog::ACTION_EQUIPMENT_HEALTH, "健康阈值维护：{$equipment->code} / {$data['metric']}", [
+            'equipment_id' => $equipment->id,
+            'metric' => $data['metric'],
+            'warning_high' => $data['warning_high'] ?? null,
+            'alarm_high' => $data['alarm_high'] ?? null,
+        ]);
+
+        return redirect()->route('mes.equipment.predictive')
+            ->with('status', "已保存 {$equipment->code} 的「{$data['label']}」健康阈值。");
     }
 
     public function show(Equipment $equipment): View

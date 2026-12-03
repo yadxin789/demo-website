@@ -275,6 +275,9 @@
                     <a class="{{ request()->routeIs('mes.equipment.reliability') ? 'on' : '' }}" href="{{ route('mes.equipment.reliability') }}">
                         <i class="fa-solid fa-heart-pulse"></i> 设备可靠性
                     </a>
+                    <a class="{{ request()->routeIs('mes.equipment.predictive') ? 'on' : '' }}" href="{{ route('mes.equipment.predictive') }}">
+                        <i class="fa-solid fa-chart-line"></i> 预测性维护
+                    </a>
                     <a class="{{ request()->routeIs('mes.maintenance.*') ? 'on' : '' }}" href="{{ route('mes.maintenance.plans') }}">
                         <i class="fa-solid fa-calendar-check"></i> 保养计划
                     </a>
