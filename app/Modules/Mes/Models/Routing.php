@@ -15,9 +15,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Routing extends BaseModel
 {
-    protected $fillable = ['code', 'product_material_id', 'version', 'status'];
+    protected $fillable = [
+        'code', 'product_material_id', 'version', 'status',
+        'effective_from', 'effective_to', 'ecn_id',
+    ];
 
-    protected $casts = [];
+    protected $casts = [
+        'effective_from' => 'date',
+        'effective_to' => 'date',
+    ];
 
     public function product(): BelongsTo
     {

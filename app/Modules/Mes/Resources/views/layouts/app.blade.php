@@ -146,6 +146,9 @@
                     <a class="{{ request()->routeIs('mes.master.boms.*') ? 'on' : '' }}" href="{{ route('mes.master.boms.index') }}">
                         <i class="fa-solid fa-sitemap"></i> BOM
                     </a>
+                    <a class="{{ request()->routeIs('mes.master.ecns.*') ? 'on' : '' }}" href="{{ route('mes.master.ecns.index') }}">
+                        <i class="fa-solid fa-file-signature"></i> 工程变更 ECN
+                    </a>
                     <a class="{{ request()->routeIs('mes.master.routings.*') ? 'on' : '' }}" href="{{ route('mes.master.routings.index') }}">
                         <i class="fa-solid fa-route"></i> 工艺路线
                     </a>

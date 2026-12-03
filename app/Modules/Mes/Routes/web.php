@@ -30,6 +30,7 @@ use App\Modules\Mes\Http\Controllers\System\AdminOpsController;
 use App\Modules\Mes\Http\Controllers\System\AuditLogController;
 use App\Modules\Mes\Http\Controllers\TraceController;
 use App\Modules\Mes\Http\Controllers\MasterData\BomController;
+use App\Modules\Mes\Http\Controllers\MasterData\EcnController;
 use App\Modules\Mes\Http\Controllers\MasterData\MaterialController;
 use App\Modules\Mes\Http\Controllers\MasterData\RoutingController;
 use App\Modules\Mes\Http\Controllers\MasterData\ShiftController;
@@ -258,6 +259,26 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                             ->whereNumber('routing')->whereNumber('operation')->name('operations.update');
                         Route::delete('{routing}/operations/{operation}', [RoutingController::class, 'destroyOperation'])
                             ->whereNumber('routing')->whereNumber('operation')->name('operations.destroy');
+                    });
+
+                    Route::prefix('ecns')->name('ecns.')->group(function () {
+                        Route::get('/', [EcnController::class, 'index'])->name('index');
+                        Route::get('{ecn}', [EcnController::class, 'show'])->whereNumber('ecn')->name('show');
+
+                        Route::middleware('mes.permission:master.manage')->group(function () {
+                            Route::get('create', [EcnController::class, 'create'])->name('create');
+                            Route::post('/', [EcnController::class, 'store'])->name('store');
+                            Route::post('{ecn}/bom-lines', [EcnController::class, 'addBomLine'])
+                                ->whereNumber('ecn')->name('bom-lines.store');
+                            Route::post('{ecn}/routing-lines', [EcnController::class, 'addRoutingLine'])
+                                ->whereNumber('ecn')->name('routing-lines.store');
+                            Route::delete('{ecn}/lines/{line}', [EcnController::class, 'removeLine'])
+                                ->whereNumber('ecn')->whereNumber('line')->name('lines.destroy');
+                            Route::post('{ecn}/submit', [EcnController::class, 'submit'])->whereNumber('ecn')->name('submit');
+                            Route::post('{ecn}/approve', [EcnController::class, 'approve'])->whereNumber('ecn')->name('approve');
+                            Route::post('{ecn}/reject', [EcnController::class, 'reject'])->whereNumber('ecn')->name('reject');
+                            Route::post('{ecn}/apply', [EcnController::class, 'apply'])->whereNumber('ecn')->name('apply');
+                        });
                     });
 
                     Route::get('work-centers', [WorkCenterController::class, 'index'])->name('work-centers.index');

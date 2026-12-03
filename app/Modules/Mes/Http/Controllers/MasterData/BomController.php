@@ -111,6 +111,11 @@ class BomController extends Controller
             'bom' => $bom,
             'lines' => $lines,
             'cost' => $cost,
+            'versions' => Bom::query()
+                ->where('product_material_id', $bom->product_material_id)
+                ->orderByDesc('id')
+                ->get(),
+            'ecnNos' => \App\Modules\Mes\Models\Ecn::query()->pluck('ecn_no', 'id'),
             'components' => Material::query()
                 ->whereIn('category', ['raw', 'semi'])
                 ->where('is_active', true)

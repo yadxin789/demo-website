@@ -36,6 +36,7 @@ class RoleSeeder extends Seeder
     private const GRANTS = [
         'planner' => [
             'master.view',
+            'master.manage',
             'work-order.view',
             'work-order.create',
             'work-order.release',
@@ -50,6 +51,7 @@ class RoleSeeder extends Seeder
         ],
         'leader' => [
             'master.view',
+            'master.manage',
             'work-order.view',
             'work-order.dispatch',
             'report.create',

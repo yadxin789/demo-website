@@ -6,6 +6,7 @@ namespace App\Modules\Mes\Providers;
 
 use App\Modules\Mes\Services\ApsService;
 use App\Modules\Mes\Services\DispatchService;
+use App\Modules\Mes\Services\EcnService;
 use App\Modules\Mes\Services\InspectionService;
 use App\Modules\Mes\Services\IssueService;
 use App\Modules\Mes\Services\KanbanService;
@@ -41,6 +42,7 @@ class MesServiceProvider extends ServiceProvider
             QuarantineService::class,
             SpcService::class,
             ReliabilityService::class,
+            EcnService::class,
         ] as $service) {
             if (class_exists($service)) {
                 $this->app->singleton($service);

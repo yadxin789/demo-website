@@ -85,6 +85,11 @@ class RoutingController extends Controller
             'routing' => $routing,
             'total' => $total,
             'byCenter' => $byCenter,
+            'versions' => Routing::query()
+                ->where('product_material_id', $routing->product_material_id)
+                ->orderByDesc('id')
+                ->get(),
+            'ecnNos' => \App\Modules\Mes\Models\Ecn::query()->pluck('ecn_no', 'id'),
             'centers' => WorkCenter::query()->orderBy('code')->get(['id', 'code', 'name']),
         ]);
     }

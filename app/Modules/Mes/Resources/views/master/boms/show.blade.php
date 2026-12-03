@@ -44,6 +44,9 @@
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px">
             <div style="font-weight:600">组件明细</div>
             <div style="display:flex; gap:8px">
+                @if (auth('mes')->user()?->hasPermissionTo('master.manage', 'mes'))
+                    <a href="{{ route('mes.master.ecns.create', ['product' => $bom->product_material_id]) }}" class="btn btn-sm btn-outline-primary">发起 ECN</a>
+                @endif
                 <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#bomHeadModal" onclick="fillHead()">改头信息</button>
                 <form method="post" action="{{ route('mes.master.boms.destroy', $bom) }}"
                       onsubmit="return confirm('删除 BOM {{ $bom->code }} 会同时删掉全部组件行，确定吗？')">
@@ -153,6 +156,37 @@
                 需求合计 = 单件用量 ×（1 + 损耗率）。损耗率可以填 2 表示 2%，也可以填 0.02。
             </div>
         </div>
+    </div>
+
+    <div class="mes-card" style="margin-top:14px">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px">
+            <div style="font-weight:600">版本历史</div>
+            <div style="font-size:12px; color:#8a97a8">同一产品可并存多个版本，当前生效版本只有一版；历史工单仍指向旧版本。</div>
+        </div>
+        <table class="mes-table">
+            <thead>
+            <tr><th>编码</th><th>版本</th><th>生效区间</th><th>来源 ECN</th><th>状态</th><th></th></tr>
+            </thead>
+            <tbody>
+            @foreach ($versions as $v)
+                <tr>
+                    <td style="font-family:ui-monospace,Consolas,monospace">{{ $v->code }}</td>
+                    <td>{{ $v->version }}</td>
+                    <td style="font-size:12px">{{ $v->effective_from?->format('Y-m-d') ?? '—' }} ~ {{ $v->effective_to?->format('Y-m-d') ?? '—' }}</td>
+                    <td style="font-size:12px">{{ $v->ecn_id ? ($ecnNos[$v->ecn_id] ?? '#' . $v->ecn_id) : '初始版本' }}</td>
+                    <td>
+                        <span class="mes-badge {{ $v->status === 'active' ? 'b-done' : 'b-draft' }}">{{ $v->status === 'active' ? '当前生效' : '历史' }}</span>
+                        @if ($v->id === $bom->id)<span class="mes-badge b-released">本页</span>@endif
+                    </td>
+                    <td>
+                        @if ($v->id !== $bom->id)
+                            <a class="btn btn-sm btn-outline-primary py-0 px-2" href="{{ route('mes.master.boms.show', $v) }}">查看</a>
+                        @endif
+                    </td>
+                </tr>
+            @endforeach
+            </tbody>
+        </table>
     </div>
 
     <div class="modal fade" id="lineModal" tabindex="-1">
