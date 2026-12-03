@@ -7,6 +7,7 @@ namespace App\Modules\Mes\Http\Controllers\Quality;
 use App\Modules\Mes\Http\Controllers\Controller;
 use App\Modules\Mes\Models\Inspection;
 use App\Modules\Mes\Models\InspectionTemplate;
+use App\Modules\Mes\Models\SamplingPlan;
 use App\Modules\Mes\Services\InspectionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,6 +35,12 @@ class InspectionTemplateController extends Controller
         return view('mes::quality.templates.index', [
             'templates' => $templates,
             'usage' => $usage,
+            'aqlOptions' => SamplingPlan::query()
+                ->where('is_active', true)
+                ->select('aql')
+                ->distinct()
+                ->orderBy('aql')
+                ->pluck('aql'),
         ]);
     }
 
@@ -72,6 +79,7 @@ class InspectionTemplateController extends Controller
             'items.*.max' => ['nullable', 'numeric'],
             'items.*.unit' => ['nullable', 'string', 'max:12'],
             'items.*.expect' => ['nullable', 'string', 'max:48'],
+            'sampling_aql' => ['nullable', 'numeric', 'min:0.01', 'max:10'],
         ], [], [
             'code' => '模板编码',
             'name' => '模板名称',
@@ -113,6 +121,7 @@ class InspectionTemplateController extends Controller
             'type' => (string) $request->input('type'),
             'op_no' => $request->filled('op_no') ? (int) $request->input('op_no') : null,
             'items' => $items,
+            'sampling_aql' => $request->filled('sampling_aql') ? (float) $request->input('sampling_aql') : null,
         ];
     }
 }

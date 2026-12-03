@@ -46,6 +46,7 @@ use App\Modules\Mes\Http\Controllers\Quality\InspectionController;
 use App\Modules\Mes\Http\Controllers\Quality\InspectionTemplateController;
 use App\Modules\Mes\Http\Controllers\Quality\MrbController;
 use App\Modules\Mes\Http\Controllers\Quality\QuarantineController;
+use App\Modules\Mes\Http\Controllers\Quality\SamplingController;
 use App\Modules\Mes\Http\Controllers\Quality\SpcController;
 use App\Modules\Mes\Http\Controllers\PlaceholderController;
 use App\Modules\Mes\Http\Controllers\ReportController;
@@ -360,6 +361,9 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                         Route::get('/', [InspectionTemplateController::class, 'index'])->name('index');
                     });
 
+                    // AQL 抽样方案（P1-04）
+                    Route::get('sampling', [SamplingController::class, 'index'])->name('sampling.index');
+
                     // 不合格品隔离与 MRB：查看（P0-02）
                     Route::get('quarantines', [QuarantineController::class, 'index'])->name('quarantines.index');
                     Route::get('quarantines/{quarantine}', [QuarantineController::class, 'show'])
@@ -392,6 +396,12 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                             Route::put('{template}', [InspectionTemplateController::class, 'update'])
                                 ->whereNumber('template')->name('update');
                         });
+
+                        Route::post('sampling', [SamplingController::class, 'store'])->name('sampling.store');
+                        Route::put('sampling/{plan}', [SamplingController::class, 'update'])
+                            ->whereNumber('plan')->name('sampling.update');
+                        Route::post('sampling/{plan}/toggle', [SamplingController::class, 'toggle'])
+                            ->whereNumber('plan')->name('sampling.toggle');
 
                         Route::post('defects', [DefectController::class, 'store'])->name('defects.store');
                         Route::put('defects/{defect}', [DefectController::class, 'update'])

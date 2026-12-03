@@ -49,6 +49,7 @@
                 @endif
             </form>
             <div style="display:flex; gap:8px">
+                <a class="btn btn-sm btn-outline-secondary" href="{{ route('mes.quality.sampling.index') }}">AQL 抽样方案</a>
                 <a class="btn btn-sm btn-outline-secondary" href="{{ route('mes.quality.templates.index') }}">检验模板</a>
                 <a class="btn btn-sm btn-outline-secondary" href="{{ route('mes.quality.defects.index') }}">不良记录</a>
             </div>
@@ -61,6 +62,7 @@
                 <th>工单 / 产品</th>
                 <th>工序</th>
                 <th>模板</th>
+                <th>抽样</th>
                 <th>类型</th>
                 <th>判定</th>
                 <th class="num">超差项</th>
@@ -80,6 +82,17 @@
                     </td>
                     <td style="color:#6b7a90">{{ $ins->operation ? $ins->operation->op_no . ' ' . $ins->operation->op_name : '整单' }}</td>
                     <td style="font-family:ui-monospace,Consolas,monospace; font-size:12px">{{ $ins->template?->code }}</td>
+                    <td>
+                        @php $saql = $ins->sampling_aql ?? $ins->template?->sampling_aql; @endphp
+                        @if ($saql !== null)
+                            <span class="mes-badge b-progress">AQL {{ number_format((float) $saql, 2) }}</span>
+                            @if ($ins->sample_size)
+                                <div style="font-size:11px; color:#8a97a8; margin-top:2px">n {{ $ins->sample_size }} · 不良 {{ $ins->sample_defects ?? 0 }}</div>
+                            @endif
+                        @else
+                            <span style="color:#a8b3c1">—</span>
+                        @endif
+                    </td>
                     <td><span class="mes-badge {{ $ins->type === 'IQC' ? 'b-draft' : ($ins->type === 'IPQC' ? 'b-progress' : 'b-released') }}">{{ $ins->type }}</span></td>
                     <td>
                         @if ($ins->result === 'pass')
@@ -97,7 +110,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="8"><div class="mes-empty">还没有检验单。工单完工或工序检查点会生成检验单。</div></td></tr>
+                <tr><td colspan="9"><div class="mes-empty">还没有检验单。工单完工或工序检查点会生成检验单。</div></td></tr>
             @endforelse
             </tbody>
         </table>

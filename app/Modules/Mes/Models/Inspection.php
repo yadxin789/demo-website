@@ -15,9 +15,21 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Inspection extends BaseModel
 {
-    protected $fillable = ['inspection_no', 'work_order_id', 'operation_id', 'template_id', 'type', 'result', 'inspector_id', 'inspected_at', 'remark'];
+    protected $fillable = [
+        'inspection_no', 'work_order_id', 'operation_id', 'template_id', 'type', 'result',
+        'inspector_id', 'inspected_at', 'remark',
+        'sampling_aql', 'lot_qty', 'sample_size', 'accept_no', 'reject_no', 'sample_defects',
+    ];
 
-    protected $casts = ['inspected_at' => 'datetime'];
+    protected $casts = [
+        'inspected_at' => 'datetime',
+        'sampling_aql' => 'decimal:2',
+        'lot_qty' => 'integer',
+        'sample_size' => 'integer',
+        'accept_no' => 'integer',
+        'reject_no' => 'integer',
+        'sample_defects' => 'integer',
+    ];
 
     public function workOrder(): BelongsTo
     {

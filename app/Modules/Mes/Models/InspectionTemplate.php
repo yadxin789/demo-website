@@ -12,7 +12,7 @@ namespace App\Modules\Mes\Models;
  */
 class InspectionTemplate extends BaseModel
 {
-    protected $fillable = ['code', 'name', 'op_no', 'type', 'items', 'is_active'];
+    protected $fillable = ['code', 'name', 'op_no', 'type', 'items', 'sampling_aql', 'is_active'];
 
-    protected $casts = ['items' => 'array', 'is_active' => 'bool', 'op_no' => 'integer'];
+    protected $casts = ['items' => 'array', 'is_active' => 'bool', 'op_no' => 'integer', 'sampling_aql' => 'decimal:2'];
 }

@@ -7,6 +7,7 @@ namespace App\Modules\Mes\Services;
 use App\Modules\Mes\Models\Defect;
 use App\Modules\Mes\Models\Inspection;
 use App\Modules\Mes\Models\InspectionResult;
+use App\Modules\Mes\Models\SamplingPlan;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -26,6 +27,7 @@ class InspectionService
     public function __construct(
         private readonly ?QuarantineService $quarantines = null,
         private readonly ?SpcService $spc = null,
+        private readonly ?SamplingService $sampling = null,
     ) {
     }
 
@@ -110,20 +112,33 @@ class InspectionService
     /**
      * 提交检验结果：写明细 + 定整体结果；判不合格时自动登记一条不良，把"检验 → 不良 → 返工"连起来。
      *
-     * 自动不良的数量固定记 1 件，cause 里带检验单号，避免同一张单反复重检时重复登记；
+     * AQL 抽样（P1-04）：有抽样方案时，按「抽 n 件发现 d 件不良」与 Ac/Re 判定整批；
+     * 项目实测结论与抽样结论任一不合格，整单判不合格。
+     *
+     * 自动不良的数量记 max(1, 样本不良数)，cause 里带检验单号，避免同一张单反复重检时重复登记；
      * 真实数量由质检员到不良记录页按实际修正（演示主链路就是这么走的）。
      *
      * @param  array<int, string>  $actuals
-     * @return array{overall: string, ng: int, ok: int, defect_no: string|null}
+     * @return array{overall: string, ng: int, ok: int, defect_no: string|null, sampling: array<string, mixed>|null}
      */
-    public function submit(Inspection $inspection, array $actuals, ?int $inspectorId): array
+    public function submit(Inspection $inspection, array $actuals, ?int $inspectorId, ?int $sampleDefects = null): array
     {
         $items = (array) ($inspection->template?->items ?? []);
         $verdict = $this->judge($items, $actuals);
         $autoDefect = null;
         $autoQuarantine = null;
 
-        DB::connection('mes')->transaction(function () use ($inspection, $verdict, $items, $inspectorId, &$autoDefect, &$autoQuarantine) {
+        $sampler = $this->sampling ?? app(SamplingService::class);
+        $samplingContext = $sampler->context($inspection);
+        $plan = $samplingContext['plan'] ?? null;
+        $defects = $plan ? max(0, (int) ($sampleDefects ?? 0)) : null;
+        $samplingVerdict = $plan instanceof SamplingPlan
+            ? $sampler->judge((int) $defects, $plan)
+            : null;
+
+        $overall = ($verdict['overall'] === 'fail' || $samplingVerdict === 'fail') ? 'fail' : 'pass';
+
+        DB::connection('mes')->transaction(function () use ($inspection, $verdict, $items, $inspectorId, $overall, $samplingContext, $defects, $samplingVerdict, &$autoDefect, &$autoQuarantine) {
             InspectionResult::query()->where('inspection_id', $inspection->id)->delete();
 
             foreach ($verdict['rows'] as $row) {
@@ -137,15 +152,21 @@ class InspectionService
             }
 
             $inspection->update([
-                'result' => $verdict['overall'],
+                'result' => $overall,
                 'inspector_id' => $inspectorId,
                 'inspected_at' => now(),
+                'sampling_aql' => $samplingContext['aql'] ?? null,
+                'lot_qty' => $samplingContext['lot_qty'] ?? null,
+                'sample_size' => $samplingContext['sample_size'] ?? null,
+                'accept_no' => $samplingContext['accept_no'] ?? null,
+                'reject_no' => $samplingContext['reject_no'] ?? null,
+                'sample_defects' => $defects,
             ]);
 
             // SPC 超限告警（P0-03）：规格超差必报，过程失控按历史 3σ 判定
             $this->spc?->recordAlarms($inspection, $items, $verdict['rows']);
 
-            if ($verdict['overall'] !== 'fail' || ! $inspection->work_order_id) {
+            if ($overall !== 'fail' || ! $inspection->work_order_id) {
                 return;
             }
 
@@ -163,7 +184,7 @@ class InspectionService
                 'work_order_id' => $inspection->work_order_id,
                 'operation_id' => $inspection->operation_id,
                 'defect_code' => 'FUNC-FAIL',
-                'qty' => 1,
+                'qty' => $defects !== null && $defects > 0 ? $defects : 1,
                 'cause' => $cause,
                 'status' => 'open',
             ]);
@@ -176,11 +197,20 @@ class InspectionService
         });
 
         return [
-            'overall' => $verdict['overall'],
+            'overall' => $overall,
             'ng' => $verdict['ng'],
             'ok' => $verdict['ok'],
             'defect_no' => $autoDefect,
             'quarantine_no' => $autoQuarantine,
+            'sampling' => $samplingContext === null ? null : [
+                'aql' => $samplingContext['aql'],
+                'lot_qty' => $samplingContext['lot_qty'],
+                'sample_size' => $samplingContext['sample_size'],
+                'accept_no' => $samplingContext['accept_no'],
+                'reject_no' => $samplingContext['reject_no'],
+                'defects' => $defects,
+                'verdict' => $samplingVerdict,
+            ],
         ];
     }
 

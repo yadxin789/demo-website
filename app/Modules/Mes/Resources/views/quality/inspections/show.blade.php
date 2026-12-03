@@ -45,6 +45,42 @@
 
         <form method="post" action="{{ route('mes.quality.inspections.submit', $inspection) }}">
             @csrf
+
+            @if ($sampling)
+                <div style="margin-bottom:14px; padding:12px 14px; border:1px solid #dbe7f5; border-radius:10px; background:#f8fbff">
+                    <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:center">
+                        <div>
+                            <span class="mes-badge b-progress">AQL {{ number_format((float) $sampling['aql'], 2) }}</span>
+                            <span style="font-size:12px; color:#6b7a90; margin-left:6px">整批 {{ number_format((float) $sampling['lot_qty']) }} 件</span>
+                        </div>
+                        @if ($sampling['plan'])
+                            <div style="font-size:13px; color:#4a5568">
+                                样本量 <b>{{ $sampling['sample_size'] }}</b> 件 · 接收 <b>Ac {{ $sampling['accept_no'] }}</b> / 拒收 <b>Re {{ $sampling['reject_no'] }}</b>
+                                <span style="font-size:12px; color:#8a97a8">（{{ $sampling['plan']->code }}）</span>
+                            </div>
+                        @endif
+                    </div>
+
+                    @if ($sampling['plan'])
+                        <div style="display:flex; gap:16px; align-items:end; flex-wrap:wrap; margin-top:10px">
+                            <div>
+                                <label class="form-label" style="font-size:12px; margin-bottom:2px">抽检 {{ $sampling['sample_size'] }} 件中发现的不良数</label>
+                                <input name="sample_defects" type="number" min="0" max="{{ $sampling['sample_size'] }}" class="form-control form-control-sm" style="width:150px"
+                                       value="{{ old('sample_defects', $inspection->sample_defects ?? 0) }}" required>
+                            </div>
+                            <div style="font-size:12px; color:#6b7a90; padding-bottom:6px">
+                                不良数 ≤ {{ $sampling['accept_no'] }} 接收整批；≥ {{ $sampling['reject_no'] }} 拒收整批。
+                            </div>
+                        </div>
+                    @else
+                        <div style="margin-top:8px; font-size:12px; color:#c92a2a">
+                            当前批量 {{ $sampling['lot_qty'] }} 件在 AQL {{ number_format((float) $sampling['aql'], 2) }} 下没有匹配方案，请先到
+                            <a href="{{ route('mes.quality.sampling.index') }}" style="color:#16233f; font-weight:600">AQL 抽样方案</a> 补维护批量段。
+                        </div>
+                    @endif
+                </div>
+            @endif
+
             <table class="mes-table" style="font-size:13px">
                 <thead>
                 <tr>

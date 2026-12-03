@@ -21,6 +21,7 @@
                     <b style="margin-left:8px">{{ $t->name }}</b>
                 <span style="font-size:12px; color:#8a97a8; margin-left:8px">
                     {{ $t->op_no ? '绑定工序 ' . $t->op_no : '整单检验' }} · {{ count((array) $t->items) }} 项
+                    @if ($t->sampling_aql !== null) · 抽样 AQL {{ number_format((float) $t->sampling_aql, 2) }} @endif
                     · 已用于 {{ $usage[$t->id] ?? 0 }} 张检验单
                 </span>
                 </div>
@@ -31,11 +32,11 @@
                 @method('PUT')
 
                 <div class="row g-2" style="margin-bottom:10px">
-                    <div class="col-md-3">
+                    <div class="col-md-2">
                         <label class="form-label" style="font-size:12px">模板编码</label>
                         <input name="code" class="form-control form-control-sm" value="{{ $t->code }}" required>
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <label class="form-label" style="font-size:12px">模板名称</label>
                         <input name="name" class="form-control form-control-sm" value="{{ $t->name }}" required>
                     </div>
@@ -50,6 +51,17 @@
                     <div class="col-md-2">
                         <label class="form-label" style="font-size:12px">绑定工序号</label>
                         <input name="op_no" type="number" min="0" class="form-control form-control-sm" value="{{ $t->op_no }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" style="font-size:12px">抽样 AQL</label>
+                        <select name="sampling_aql" class="form-select form-select-sm">
+                            <option value="">不启用抽样</option>
+                            @foreach ($aqlOptions as $a)
+                                <option value="{{ $a }}" @selected($t->sampling_aql !== null && (float) $a === (float) $t->sampling_aql)>
+                                    AQL {{ number_format((float) $a, 2) }}
+                                </option>
+                            @endforeach
+                        </select>
                     </div>
                 </div>
 
@@ -93,11 +105,11 @@
         <form method="post" action="{{ route('mes.quality.templates.store') }}">
             @csrf
             <div class="row g-2" style="margin-bottom:10px">
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <label class="form-label" style="font-size:12px">模板编码</label>
                     <input name="code" class="form-control form-control-sm" placeholder="如 OQC-PACK" required>
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <label class="form-label" style="font-size:12px">模板名称</label>
                     <input name="name" class="form-control form-control-sm" placeholder="如 包装外观检验" required>
                 </div>
@@ -112,6 +124,15 @@
                 <div class="col-md-2">
                     <label class="form-label" style="font-size:12px">绑定工序号</label>
                     <input name="op_no" type="number" min="0" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" style="font-size:12px">抽样 AQL</label>
+                    <select name="sampling_aql" class="form-select form-select-sm">
+                        <option value="">不启用抽样</option>
+                        @foreach ($aqlOptions as $a)
+                            <option value="{{ $a }}">AQL {{ number_format((float) $a, 2) }}</option>
+                        @endforeach
+                    </select>
                 </div>
             </div>
             <table class="mes-table" style="font-size:13px">

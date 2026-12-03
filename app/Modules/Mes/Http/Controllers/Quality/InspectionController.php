@@ -8,21 +8,25 @@ use App\Modules\Mes\Http\Controllers\Controller;
 use App\Modules\Mes\Models\Defect;
 use App\Modules\Mes\Models\Inspection;
 use App\Modules\Mes\Services\InspectionService;
+use App\Modules\Mes\Services\SamplingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Illuminate\Validation\ValidationException;
 
 /**
  * 检验单（M4-03 / M4-04）。
  *
  * index  ：IQC / IPQC / OQC 分类 + 结果筛选，KPI 显示待检、今日已检、不合格。
- * show   ：按模板逐项录入实测值；已判定的单可以重检（会覆盖结果）。
- * submit ：跑 InspectionService::submit，写明细并定 overall。
+ * show   ：按模板逐项录入实测值；有抽样方案的模板同时展示 n / Ac / Re 并录入样本不良数。
+ * submit ：跑 InspectionService::submit，写明细、抽样结论并定 overall。
  */
 class InspectionController extends Controller
 {
-    public function __construct(private readonly InspectionService $service)
-    {
+    public function __construct(
+        private readonly InspectionService $service,
+        private readonly SamplingService $sampling,
+    ) {
     }
 
     public function index(Request $request): View
@@ -85,6 +89,7 @@ class InspectionController extends Controller
             'service' => $this->service,
             'previous' => $previous,
             'items' => (array) ($inspection->template?->items ?? []),
+            'sampling' => $this->sampling->context($inspection),
         ]);
     }
 
@@ -95,15 +100,38 @@ class InspectionController extends Controller
             $actuals[(int) $idx] = (string) $value;
         }
 
-        $result = $this->service->submit($inspection, $actuals, (int) auth('mes')->id());
+        $data = $request->validate([
+            'sample_defects' => ['nullable', 'integer', 'min:0', 'max:10000'],
+        ], [], ['sample_defects' => '样本不良数']);
+
+        $context = $this->sampling->context($inspection);
+        $defects = $data['sample_defects'] ?? null;
+
+        if ($context && $context['sample_size'] && $defects !== null && $defects > $context['sample_size']) {
+            throw ValidationException::withMessages([
+                'sample_defects' => "样本不良数不能超过样本量 {$context['sample_size']} 件。",
+            ]);
+        }
+
+        $result = $this->service->submit($inspection, $actuals, (int) auth('mes')->id(), $defects === null ? null : (int) $defects);
 
         $quarantineNo = $result['quarantine_no'] ?? null;
 
-        $msg = $result['overall'] === 'pass'
-            ? "检验单 {$inspection->inspection_no} 判定合格（{$result['ok']} 项全过）。"
-            : "检验单 {$inspection->inspection_no} 判定不合格：{$result['ng']} 项超差，已自动登记不良 {$result['defect_no']}"
+        if ($result['overall'] === 'pass') {
+            $msg = "检验单 {$inspection->inspection_no} 判定合格（{$result['ok']} 项全过）。";
+        } else {
+            $reason = $result['ng'] > 0 ? "{$result['ng']} 项超差" : '抽样不良数超过接收数';
+            $msg = "检验单 {$inspection->inspection_no} 判定不合格：{$reason}，已自动登记不良 {$result['defect_no']}"
                 . ($quarantineNo ? "，并开隔离单 {$quarantineNo}" : '')
-                . "（数量先记 1 件，到隔离区走 MRB 评审定处置）。";
+                . '（到隔离区走 MRB 评审定处置）。';
+        }
+
+        $sample = $result['sampling'] ?? null;
+        if ($sample && $sample['sample_size']) {
+            $msg .= " 抽样 AQL {$sample['aql']}：批量 {$sample['lot_qty']}，抽 {$sample['sample_size']} 件，发现 {$sample['defects']} 件不良"
+                . "（Ac {$sample['accept_no']} / Re {$sample['reject_no']}）"
+                . ($sample['verdict'] === 'pass' ? '，整批接收。' : '，整批拒收。');
+        }
 
         return redirect()
             ->route('mes.quality.inspections.show', $inspection)

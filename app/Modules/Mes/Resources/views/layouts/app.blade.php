@@ -201,6 +201,9 @@
                     <a class="{{ request()->routeIs('mes.quality.templates.*') ? 'on' : '' }}" href="{{ route('mes.quality.templates.index') }}">
                         <i class="fa-solid fa-list-check"></i> 检验模板
                     </a>
+                    <a class="{{ request()->routeIs('mes.quality.sampling.*') ? 'on' : '' }}" href="{{ route('mes.quality.sampling.index') }}">
+                        <i class="fa-solid fa-vial"></i> AQL 抽样方案
+                    </a>
                     <a class="{{ request()->routeIs('mes.quality.defects.*') ? 'on' : '' }}" href="{{ route('mes.quality.defects.index') }}">
                         <i class="fa-solid fa-triangle-exclamation"></i> 不良记录
                     </a>
