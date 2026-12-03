@@ -7,6 +7,7 @@ namespace App\Modules\Mes\Http\Controllers;
 use App\Modules\Mes\Models\FinishedReceipt;
 use App\Modules\Mes\Models\WorkOrder;
 use App\Modules\Mes\Services\CompletionService;
+use App\Modules\Mes\Services\MesScanService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -18,8 +19,10 @@ use Illuminate\View\View;
  */
 class FinishedReceiptController extends Controller
 {
-    public function __construct(private readonly CompletionService $service)
-    {
+    public function __construct(
+        private readonly CompletionService $service,
+        private readonly MesScanService $scan,
+    ) {
     }
 
     public function index(Request $request): View
@@ -44,13 +47,36 @@ class FinishedReceiptController extends Controller
             ->with('product:id,code,name,unit')
             ->whereIn('status', ['released', 'in_progress', 'completed'])
             ->orderByRaw("case status when 'in_progress' then 0 when 'released' then 1 else 2 end")
-            ->orderBy('plan_end')
-            ->get();
+            ->orderBy('plan_end');
+
+        // 扫码带入：扫工单号 → 只看这张工单；扫批次号 → 定位其工单并把批次号带进入库框
+        $scanCode = trim((string) $request->query('scan', ''));
+        $scanHit = null;
+        $scanLotNo = null;
+        $scanOrderId = null;
+        if ($scanCode !== '') {
+            $scanHit = $this->scan->resolveAndRecord($scanCode, 'lookup', auth('mes')->id());
+            if ($scanHit['ok'] && $scanHit['code_type'] === 'work_order') {
+                $scanOrderId = (int) $scanHit['ref_id'];
+            } elseif ($scanHit['ok'] && $scanHit['code_type'] === 'lot') {
+                $scanLotNo = $scanHit['code'];
+                $scanOrderId = $scanHit['payload']['work_order_id'] ?? null;
+            }
+            if ($scanOrderId) {
+                $openOrders->where('id', $scanOrderId);
+            }
+        }
+
+        $openOrders = $openOrders->get();
 
         return view('mes::receipts.index', [
             'receipts' => $receipts,
             'q' => $q,
             'openOrders' => $openOrders,
+            'scanCode' => $scanCode,
+            'scanHit' => $scanHit,
+            'scanLotNo' => $scanLotNo,
+            'scanOrderId' => $scanOrderId,
             'stat' => [
                 'today_qty' => (float) FinishedReceipt::query()->whereDate('received_at', now()->toDateString())->sum('qty'),
                 'month_qty' => (float) FinishedReceipt::query()->whereMonth('received_at', now()->month)->whereYear('received_at', now()->year)->sum('qty'),

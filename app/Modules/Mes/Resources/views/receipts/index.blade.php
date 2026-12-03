@@ -27,6 +27,27 @@
         </div>
     </div>
 
+    <div class="mes-card" style="margin-bottom:14px">
+        <form method="get" action="{{ route('mes.receipts.index') }}" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap">
+            <span style="font-size:13px; font-weight:600; color:#16233f"><i class="fa-solid fa-qrcode"></i> 扫码入库</span>
+            <input type="text" name="scan" value="{{ $scanCode }}" class="form-control form-control-sm"
+                   style="width:280px; font-family:ui-monospace,Consolas,monospace" placeholder="扫工单号 / 成品批次号" autocomplete="off">
+            <button class="btn btn-sm btn-primary">扫码带入</button>
+            @if (($scanCode ?? '') !== '')
+                <a class="btn btn-sm btn-light" href="{{ route('mes.receipts.index') }}">清空</a>
+            @endif
+            <span class="mini" style="margin-left:auto">扫批次号会把批次号填进对应工单的入库框，数量默认剩余待入</span>
+        </form>
+        @if (! empty($scanHit) && ! $scanHit['ok'])
+            <div class="alert alert-warning py-2 mt-2 mb-0" style="font-size:13px">{{ $scanHit['message'] }}</div>
+        @elseif (! empty($scanHit) && $scanHit['ok'])
+            <div class="alert alert-success py-2 mt-2 mb-0" style="font-size:13px">
+                已命中 {{ $scanHit['label'] }}：{{ $scanHit['sub'] }}
+                @if (! empty($scanLotNo)) · 批次号已带入下方入库框 @endif
+            </div>
+        @endif
+    </div>
+
     <div class="mes-card">
         <form method="get" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px">
             <input type="text" name="q" value="{{ $q }}" class="form-control form-control-sm" style="width:260px" placeholder="批次号 / 入库单号 / 工单号 / 物料">
@@ -90,7 +111,7 @@
             @forelse ($openOrders as $o)
                 @php($received = (float) \App\Modules\Mes\Models\FinishedReceipt::query()->where('work_order_id', $o->id)->sum('qty'))
                 @php($remain = max(0, round((float) $o->plan_qty - $received, 3)))
-                <tr>
+                <tr data-order-id="{{ $o->id }}">
                     <td><a href="{{ route('mes.work-orders.show', $o) }}">{{ $o->order_no }}</a></td>
                     <td>{{ $o->product?->code }} {{ $o->product?->name }}</td>
                     <td class="num">{{ rtrim(rtrim(number_format((float) $o->plan_qty, 3), '0'), '.') }}</td>
@@ -117,3 +138,18 @@
         </table>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+(function () {
+    const lotNo = @json($scanLotNo ?? null);
+    const orderId = @json($scanOrderId ?? null);
+    if (!lotNo || !orderId) return;
+    const row = document.querySelector('tr[data-order-id="' + orderId + '"]');
+    if (!row) return;
+    const input = row.querySelector('input[name="lot_no"]');
+    if (input) input.value = lotNo;
+    row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+})();
+</script>
+@endpush

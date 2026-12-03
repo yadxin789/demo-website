@@ -67,6 +67,11 @@
                             <i class="fa-solid fa-person-digging"></i> 我的任务
                         </a>
                     @endif
+                    @if ($perm('report.create') || $canIssue || $canReceipt)
+                        <a class="{{ request()->routeIs('mes.scan.*') ? 'on' : '' }}" href="{{ route('mes.scan.index') }}">
+                            <i class="fa-solid fa-qrcode"></i> 扫码采集
+                        </a>
+                    @endif
                     @if ($canWorkOrder)
                         <a class="{{ request()->routeIs('mes.work-orders.*') ? 'on' : '' }}" href="{{ route('mes.work-orders.index') }}">
                             <i class="fa-solid fa-clipboard-list"></i> 工单

@@ -7,6 +7,7 @@ namespace App\Modules\Mes\Http\Controllers;
 use App\Modules\Mes\Models\ProductionReport;
 use App\Modules\Mes\Models\Shift;
 use App\Modules\Mes\Models\WorkOrderOperation;
+use App\Modules\Mes\Services\MesScanService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -20,6 +21,10 @@ use Illuminate\View\View;
  */
 class MyTaskController extends Controller
 {
+    public function __construct(private readonly MesScanService $scan)
+    {
+    }
+
     public function index(Request $request): View
     {
         $user = auth('mes')->user();
@@ -29,6 +34,18 @@ class MyTaskController extends Controller
         $base = WorkOrderOperation::query()
             ->when($onlyMine, fn ($q) => $q->where('assignee_id', $user->id))
             ->whereHas('workOrder', fn ($q) => $q->whereIn('status', ['released', 'in_progress']));
+
+        // 扫码带入：扫工单号/批次号 → 只看这张工单的待做工序
+        $scanCode = trim((string) $request->query('scan', ''));
+        $scanHit = null;
+        if ($scanCode !== '') {
+            $scanHit = $this->scan->resolveAndRecord($scanCode, 'lookup', $user->id);
+            if ($scanHit['ok'] && $scanHit['code_type'] === 'work_order') {
+                $base->where('work_order_id', $scanHit['ref_id']);
+            } elseif ($scanHit['ok'] && $scanHit['code_type'] === 'lot' && ! empty($scanHit['payload']['work_order_id'])) {
+                $base->where('work_order_id', $scanHit['payload']['work_order_id']);
+            }
+        }
 
         $ops = (clone $base)
             ->with(['workOrder.product:id,code,name,unit', 'workCenter:id,code,name'])
@@ -55,6 +72,8 @@ class MyTaskController extends Controller
             'isAdmin' => $isAdmin,
             'onlyMine' => $onlyMine,
             'me' => $user,
+            'scanCode' => $scanCode,
+            'scanHit' => $scanHit,
         ]);
     }
 

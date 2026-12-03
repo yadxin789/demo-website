@@ -27,6 +27,31 @@
         </div>
     </div>
 
+    <div class="mes-card" style="margin-bottom:14px">
+        <form method="get" action="{{ route('mes.my-tasks.index') }}" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap">
+            <span style="font-size:13px; font-weight:600; color:#16233f"><i class="fa-solid fa-qrcode"></i> 扫码带出</span>
+            <input type="text" name="scan" value="{{ $scanCode }}" class="form-control form-control-sm"
+                   style="width:280px; font-family:ui-monospace,Consolas,monospace" placeholder="扫工单号 / 批次号" autocomplete="off">
+            @if ($onlyMine)
+                <input type="hidden" name="mine" value="1">
+            @endif
+            <button class="btn btn-sm btn-primary">扫码查找</button>
+            @if ($scanCode !== '')
+                <a class="btn btn-sm btn-light" href="{{ route('mes.my-tasks.index') }}">清空</a>
+            @endif
+            <span class="mini" style="margin-left:auto">
+                {{ $scanCode !== '' ? '当前只显示扫码命中的那张工单' : '扫码枪扫完自动回车即可，跳到 <a href="' . route('mes.scan.index') . '">扫码采集</a> 可用摄像头' }}
+            </span>
+        </form>
+        @if ($scanHit && ! $scanHit['ok'])
+            <div class="alert alert-warning py-2 mt-2 mb-0" style="font-size:13px">{{ $scanHit['message'] }}</div>
+        @elseif ($scanHit && $scanHit['ok'])
+            <div class="alert alert-success py-2 mt-2 mb-0" style="font-size:13px">
+                已命中 {{ $scanHit['label'] }}：{{ $scanHit['sub'] }}
+            </div>
+        @endif
+    </div>
+
     <div class="mes-card">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px">
             <div style="font-size:13px; color:#4a5568">

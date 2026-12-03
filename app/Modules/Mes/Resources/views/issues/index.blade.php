@@ -27,6 +27,32 @@
         </div>
     </div>
 
+    <div class="mes-card" style="margin-bottom:14px">
+        <form method="get" action="{{ route('mes.issues.index') }}" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap">
+            <span style="font-size:13px; font-weight:600; color:#16233f"><i class="fa-solid fa-qrcode"></i> 扫码领料</span>
+            <input type="text" name="scan" value="{{ $scanCode ?? '' }}" class="form-control form-control-sm"
+                   style="width:280px; font-family:ui-monospace,Consolas,monospace" placeholder="扫物料编码 / 批次号" autocomplete="off">
+            @if ($status !== '')
+                <input type="hidden" name="status" value="{{ $status }}">
+            @endif
+            <button class="btn btn-sm btn-primary">按物料筛选</button>
+            @if (($scanCode ?? '') !== '')
+                <a class="btn btn-sm btn-light" href="{{ route('mes.issues.index') }}">清空</a>
+            @endif
+            <span class="mini" style="margin-left:auto">扫物料能快速找出含这颗料的待发领料单</span>
+        </form>
+        @if (! empty($scanHit) && ! $scanHit['ok'])
+            <div class="alert alert-warning py-2 mt-2 mb-0" style="font-size:13px">{{ $scanHit['message'] }}</div>
+        @elseif (! empty($scanHit) && $scanHit['ok'])
+            <div class="alert alert-success py-2 mt-2 mb-0" style="font-size:13px">
+                已命中 {{ $scanHit['label'] }}：{{ $scanHit['sub'] }}
+                @if ($scanHit['code_type'] === 'material')
+                    · 下方只显示含该物料的领料单
+                @endif
+            </div>
+        @endif
+    </div>
+
     <div class="mes-card">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px">
             <form method="get" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center">

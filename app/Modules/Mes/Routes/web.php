@@ -41,6 +41,7 @@ use App\Modules\Mes\Http\Controllers\Quality\InspectionController;
 use App\Modules\Mes\Http\Controllers\Quality\InspectionTemplateController;
 use App\Modules\Mes\Http\Controllers\PlaceholderController;
 use App\Modules\Mes\Http\Controllers\ReportController;
+use App\Modules\Mes\Http\Controllers\ScanController;
 use App\Modules\Mes\Http\Controllers\LandingController;
 use App\Modules\Mes\Http\Controllers\Reports\LaborController;
 use App\Modules\Mes\Http\Controllers\Reports\OeeController;
@@ -88,6 +89,13 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                 Route::get('my-tasks', [MyTaskController::class, 'index'])->name('my-tasks.index');
                 Route::get('my-tasks/{operation}', [MyTaskController::class, 'report'])
                     ->whereNumber('operation')->name('my-tasks.report');
+            });
+
+            // 扫码采集（P0 条码/RFID）：工作台 + 即时解析 + 父子批次绑定
+            Route::prefix('scan')->name('scan.')->group(function () {
+                Route::get('/', [ScanController::class, 'index'])->name('index');
+                Route::post('resolve', [ScanController::class, 'resolve'])->name('resolve');
+                Route::post('bind', [ScanController::class, 'bind'])->name('bind');
             });
 
             // 工单（查看为工单权限；建单/下达/派工/报工/领料分别对应细分权限）

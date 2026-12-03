@@ -8,6 +8,7 @@ use App\Modules\Mes\Models\MaterialIssue;
 use App\Modules\Mes\Models\MaterialIssueLine;
 use App\Modules\Mes\Models\WorkOrder;
 use App\Modules\Mes\Services\IssueService;
+use App\Modules\Mes\Services\MesScanService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -23,8 +24,10 @@ use RuntimeException;
  */
 class MaterialIssueController extends Controller
 {
-    public function __construct(private readonly IssueService $service)
-    {
+    public function __construct(
+        private readonly IssueService $service,
+        private readonly MesScanService $scan,
+    ) {
     }
 
     public function index(Request $request): View
@@ -40,8 +43,19 @@ class MaterialIssueController extends Controller
                     $inner->where('issue_no', 'like', "%{$q}%")
                         ->orWhereHas('workOrder', fn ($w) => $w->where('order_no', 'like', "%{$q}%"));
                 });
-            })
-            ->orderByDesc('id')
+            });
+
+        // 扫码带入：扫物料编码 → 只看含该物料的领料单
+        $scanCode = trim((string) $request->query('scan', ''));
+        $scanHit = null;
+        if ($scanCode !== '') {
+            $scanHit = $this->scan->resolveAndRecord($scanCode, 'lookup', auth('mes')->id());
+            if ($scanHit['ok'] && $scanHit['code_type'] === 'material') {
+                $issues->whereHas('lines.material', fn ($m) => $m->where('id', $scanHit['ref_id']));
+            }
+        }
+
+        $issues = $issues->orderByDesc('id')
             ->paginate(15)
             ->withQueryString();
 
@@ -59,6 +73,8 @@ class MaterialIssueController extends Controller
             'issues' => $issues,
             'status' => $status,
             'q' => $q,
+            'scanCode' => $scanCode,
+            'scanHit' => $scanHit,
             'stat' => $stat,
         ]);
     }
