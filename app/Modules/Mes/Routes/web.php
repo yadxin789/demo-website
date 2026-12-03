@@ -169,6 +169,8 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
             // 设备与保养
             Route::middleware('mes.permission:equipment.view')->group(function () {
                 Route::get('equipment', [EquipmentController::class, 'index'])->name('equipment.index');
+                Route::get('equipment/reliability', [EquipmentController::class, 'reliability'])
+                    ->name('equipment.reliability');
                 Route::get('equipment/{equipment}', [EquipmentController::class, 'show'])
                     ->whereNumber('equipment')->name('equipment.show');
 

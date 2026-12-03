@@ -98,9 +98,17 @@
             <form method="post" action="{{ route('mes.equipment.repairs.store', $eq) }}" style="margin-bottom:14px">
                 @csrf
                 <div class="row g-2">
-                    <div class="col-md-8">
+                    <div class="col-md-5">
                         <label class="form-label" style="font-size:12px">故障描述</label>
                         <input name="fault_desc" class="form-control form-control-sm" placeholder="如：主轴异响、贴片偏位" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" style="font-size:12px">停机原因</label>
+                        <select name="downtime_reason" class="form-select form-select-sm" required>
+                            @foreach (\App\Modules\Mes\Models\EquipmentRepair::REASONS as $code => $label)
+                                <option value="{{ $code }}">{{ $label }}</option>
+                            @endforeach
+                        </select>
                     </div>
                     <div class="col-md-4">
                         <label class="form-label" style="font-size:12px">指派维修</label>
@@ -119,7 +127,7 @@
             </form>
 
             <table class="mes-table" style="font-size:13px">
-                <thead><tr><th>故障</th><th>状态</th><th class="num">停机</th><th>处理</th></tr></thead>
+                <thead><tr><th>故障</th><th>原因</th><th>状态</th><th class="num">停机</th><th>处理</th></tr></thead>
                 <tbody>
                 @forelse ($eq->repairs as $rp)
                     <tr>
@@ -127,6 +135,7 @@
                             {{ $rp->fault_desc }}
                             <div style="font-size:11px; color:#8a97a8">{{ $rp->reporter?->name }} 报 · {{ $rp->created_at?->format('m-d H:i') }}</div>
                         </td>
+                        <td style="font-size:12px; color:#6b7a90">{{ $rp->reasonLabel() }}</td>
                         <td>
                             <span class="mes-badge {{ $rp->status === 'open' ? 'b-draft' : ($rp->status === 'handling' ? 'b-progress' : 'b-done') }}">
                                 {{ ['open' => '未受理', 'handling' => '处理中', 'fixed' => '已修复', 'closed' => '已关单'][$rp->status] ?? $rp->status }}
@@ -144,6 +153,11 @@
                                         <option value="fixed">已修复</option>
                                         <option value="closed">关单</option>
                                     </select>
+                                    <select name="downtime_reason" class="form-select form-select-sm" style="width:105px">
+                                        @foreach (\App\Modules\Mes\Models\EquipmentRepair::REASONS as $code => $label)
+                                            <option value="{{ $code }}" @selected($rp->downtime_reason === $code)>{{ $label }}</option>
+                                        @endforeach
+                                    </select>
                                     <input name="down_minutes" type="number" min="0" class="form-control form-control-sm" style="width:76px" placeholder="停机分" value="{{ $rp->down_minutes ?: '' }}">
                                     <button class="btn btn-sm btn-outline-primary">更新</button>
                                 </form>
@@ -153,7 +167,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="4"><div class="mes-empty">没有报修记录，设备状态良好。</div></td></tr>
+                    <tr><td colspan="5"><div class="mes-empty">没有报修记录，设备状态良好。</div></td></tr>
                 @endforelse
                 </tbody>
             </table>

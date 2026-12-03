@@ -8,6 +8,7 @@ use App\Modules\Mes\Models\Equipment;
 use App\Modules\Mes\Models\EquipmentCheck;
 use App\Modules\Mes\Models\EquipmentRepair;
 use App\Modules\Mes\Models\WorkCenter;
+use App\Modules\Mes\Services\ReliabilityService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -21,6 +22,10 @@ use Illuminate\View\View;
  */
 class EquipmentController extends Controller
 {
+    public function __construct(private readonly ReliabilityService $reliability)
+    {
+    }
+
     public function index(Request $request): View
     {
         $status = (string) $request->query('status', '');
@@ -57,6 +62,22 @@ class EquipmentController extends Controller
                 'scrapped' => (clone $base)->where('status', 'scrapped')->count(),
                 'checked_today' => EquipmentCheck::query()->whereDate('checked_at', now()->toDateString())->distinct('equipment_id')->count('equipment_id'),
             ],
+        ]);
+    }
+
+    /** 设备可靠性：MTBF / MTTR / 可用率 / 停机原因（P0-04） */
+    public function reliability(Request $request): View
+    {
+        $days = max(1, min(365, (int) $request->query('days', 30)));
+        $summary = $this->reliability->summary($days);
+
+        return view('mes::equipment.reliability', [
+            'rows' => $summary['rows'],
+            'totals' => $summary['totals'],
+            'reasons' => $summary['reasons'],
+            'recent' => $summary['recent'],
+            'days' => $summary['days'],
+            'from' => $summary['from'],
         ]);
     }
 
@@ -131,15 +152,22 @@ class EquipmentController extends Controller
     {
         $data = $request->validate([
             'fault_desc' => ['required', 'string', 'max:200'],
+            'downtime_reason' => ['required', 'in:' . implode(',', array_keys(EquipmentRepair::REASONS))],
             'handler_id' => ['nullable', 'integer', 'exists:mes.users,id'],
-        ], [], ['fault_desc' => '故障描述']);
+        ], [], [
+            'fault_desc' => '故障描述',
+            'downtime_reason' => '停机原因',
+        ]);
 
         $repair = EquipmentRepair::query()->create([
             'equipment_id' => $equipment->id,
             'fault_desc' => $data['fault_desc'],
+            'downtime_reason' => $data['downtime_reason'],
             'reported_by' => (int) auth('mes')->id(),
             'handler_id' => $data['handler_id'] ?? null,
             'down_minutes' => 0,
+            'downtime_start' => now(),
+            'source' => 'manual',
             'status' => 'open',
         ]);
 
@@ -156,13 +184,26 @@ class EquipmentController extends Controller
             'status' => ['required', 'in:open,handling,fixed,closed'],
             'handler_id' => ['nullable', 'integer', 'exists:mes.users,id'],
             'down_minutes' => ['nullable', 'integer', 'min:0', 'max:100000'],
+            'downtime_reason' => ['nullable', 'in:' . implode(',', array_keys(EquipmentRepair::REASONS))],
         ], [], ['status' => '报修状态']);
+
+        $closing = in_array($data['status'], ['fixed', 'closed'], true);
+        $end = $closing ? now() : null;
+        $downMinutes = $data['down_minutes'] ?? $repair->down_minutes;
+
+        // 修复/关单时若没填停机时长，按「报修时刻 → 现在」自动算
+        if ($closing && ($data['down_minutes'] ?? null) === null) {
+            $downMinutes = max(0, (int) $repair->created_at?->diffInMinutes($end));
+        }
 
         $repair->update([
             'status' => $data['status'],
             'handler_id' => $data['handler_id'] ?? $repair->handler_id,
-            'down_minutes' => $data['down_minutes'] ?? $repair->down_minutes,
-            'fixed_at' => in_array($data['status'], ['fixed', 'closed'], true) ? now() : null,
+            'downtime_reason' => $data['downtime_reason'] ?? $repair->downtime_reason,
+            'down_minutes' => $downMinutes,
+            'downtime_start' => $repair->downtime_start ?? $repair->created_at,
+            'downtime_end' => $end,
+            'fixed_at' => $end,
         ]);
 
         // 修复/关单后设备回到运行；仍有别的未闭环报修则保持维修中
