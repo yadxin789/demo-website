@@ -62,6 +62,9 @@
             .en-forms { grid-template-columns: 1fr; }
         }
         @media (max-width: 640px) {
+            .mes-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+            .mes-kpi { padding: 10px 12px; }
+            .mes-kpi .num { font-size: 21px; }
             .env-metrics { grid-template-columns: 1fr; }
             .en-hero { padding: 14px; }
         }
