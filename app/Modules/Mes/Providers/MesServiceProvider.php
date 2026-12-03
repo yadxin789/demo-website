@@ -19,10 +19,13 @@ use App\Modules\Mes\Services\SamplingService;
 use App\Modules\Mes\Services\ShiftService;
 use App\Modules\Mes\Services\SpcService;
 use App\Modules\Mes\Services\ToolingService;
+use App\Modules\Mes\Services\WebhookService;
+use App\Modules\Mes\Services\MesIntegrationService;
 use App\Modules\Mes\Services\WorkOrderService;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Route;
 use App\Modules\Mes\Http\Middleware\AuthorizeMesPermission;
+use App\Modules\Mes\Http\Middleware\AuthenticateIntegration;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -53,6 +56,8 @@ class MesServiceProvider extends ServiceProvider
             SamplingService::class,
             ShiftService::class,
             OrgScope::class,
+            MesIntegrationService::class,
+            WebhookService::class,
         ] as $service) {
             if (class_exists($service)) {
                 $this->app->singleton($service);
@@ -73,8 +78,10 @@ class MesServiceProvider extends ServiceProvider
         }
 
         Route::aliasMiddleware('mes.permission', AuthorizeMesPermission::class);
+        Route::aliasMiddleware('integration.auth', AuthenticateIntegration::class);
 
         $this->loadRoutesFrom(__DIR__.'/../Routes/web.php');
+        $this->loadRoutesFrom(__DIR__.'/../Routes/api.php');
         $this->loadViewsFrom(__DIR__.'/../Resources/views', 'mes');
 
         Paginator::useBootstrapFive();

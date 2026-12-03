@@ -29,6 +29,13 @@ class AuditLog extends Model
     public const ACTION_EQUIPMENT_REPAIR = 'equipment_repair';
     public const ACTION_SHIFT_HANDOVER = 'shift_handover';
     public const ACTION_SHIFT_CONFIRM = 'shift_confirm';
+    public const ACTION_INTEGRATION_TOKEN_CREATE = 'integration_token_create';
+    public const ACTION_INTEGRATION_TOKEN_REVOKE = 'integration_token_revoke';
+    public const ACTION_INTEGRATION_WEBHOOK_CREATE = 'integration_webhook_create';
+    public const ACTION_INTEGRATION_WEBHOOK_UPDATE = 'integration_webhook_update';
+    public const ACTION_INTEGRATION_WEBHOOK_TOGGLE = 'integration_webhook_toggle';
+    public const ACTION_INTEGRATION_WEBHOOK_TEST = 'integration_webhook_test';
+    public const ACTION_INTEGRATION_WEBHOOK_DELETE = 'integration_webhook_delete';
 
     public $timestamps = false;
 
@@ -58,5 +65,12 @@ class AuditLog extends Model
             'context' => $context,
             'created_at' => now(),
         ]);
+
+        // 业务审计顺带触发 Webhook；没有订阅时服务内部直接返回。
+        try {
+            app(\App\Modules\Mes\Services\WebhookService::class)->dispatchForAudit($action, $summary, $context);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 }

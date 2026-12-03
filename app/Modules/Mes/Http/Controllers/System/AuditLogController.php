@@ -32,6 +32,13 @@ class AuditLogController extends Controller
         AuditLog::ACTION_EQUIPMENT_REPAIR => '设备报修',
         AuditLog::ACTION_SHIFT_HANDOVER => '交接建单',
         AuditLog::ACTION_SHIFT_CONFIRM => '接班确认',
+        AuditLog::ACTION_INTEGRATION_TOKEN_CREATE => '集成 Token 创建',
+        AuditLog::ACTION_INTEGRATION_TOKEN_REVOKE => '集成 Token 撤销',
+        AuditLog::ACTION_INTEGRATION_WEBHOOK_CREATE => 'Webhook 创建',
+        AuditLog::ACTION_INTEGRATION_WEBHOOK_UPDATE => 'Webhook 更新',
+        AuditLog::ACTION_INTEGRATION_WEBHOOK_TOGGLE => 'Webhook 启停',
+        AuditLog::ACTION_INTEGRATION_WEBHOOK_TEST => 'Webhook 测试',
+        AuditLog::ACTION_INTEGRATION_WEBHOOK_DELETE => 'Webhook 删除',
     ];
 
     public function index(Request $request): View

@@ -29,6 +29,7 @@ use App\Modules\Mes\Http\Controllers\ProfileController;
 use App\Modules\Mes\Http\Controllers\SopController;
 use App\Modules\Mes\Http\Controllers\System\AdminOpsController;
 use App\Modules\Mes\Http\Controllers\System\AuditLogController;
+use App\Modules\Mes\Http\Controllers\System\IntegrationController;
 use App\Modules\Mes\Http\Controllers\System\RecycleBinController;
 use App\Modules\Mes\Http\Controllers\TraceController;
 use App\Modules\Mes\Http\Controllers\ShiftHandoverController;
@@ -580,6 +581,21 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
             Route::delete('admin/trash/{type}/{id}', [RecycleBinController::class, 'forceDelete'])
                 ->whereIn('type', ['bom', 'routing', 'sop', 'certification'])
                 ->whereNumber('id')->name('admin.trash.force-delete');
+
+            // 系统集成接口（2026-12-03，P1-08）
+            Route::get('admin/integrations', [IntegrationController::class, 'index'])->name('admin.integrations');
+            Route::post('admin/integrations/tokens', [IntegrationController::class, 'storeToken'])->name('admin.integrations.tokens.store');
+            Route::post('admin/integrations/tokens/{token}/revoke', [IntegrationController::class, 'revokeToken'])
+                ->whereNumber('token')->name('admin.integrations.tokens.revoke');
+            Route::post('admin/integrations/webhooks', [IntegrationController::class, 'storeWebhook'])->name('admin.integrations.webhooks.store');
+            Route::put('admin/integrations/webhooks/{webhook}', [IntegrationController::class, 'updateWebhook'])
+                ->whereNumber('webhook')->name('admin.integrations.webhooks.update');
+            Route::post('admin/integrations/webhooks/{webhook}/toggle', [IntegrationController::class, 'toggleWebhook'])
+                ->whereNumber('webhook')->name('admin.integrations.webhooks.toggle');
+            Route::post('admin/integrations/webhooks/{webhook}/test', [IntegrationController::class, 'testWebhook'])
+                ->whereNumber('webhook')->name('admin.integrations.webhooks.test');
+            Route::delete('admin/integrations/webhooks/{webhook}', [IntegrationController::class, 'deleteWebhook'])
+                ->whereNumber('webhook')->name('admin.integrations.webhooks.delete');
         });
 
         // 站内聊天：真实群聊/私聊（2026-12-02 起不再使用占位页）

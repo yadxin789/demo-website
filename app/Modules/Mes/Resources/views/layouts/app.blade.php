@@ -353,6 +353,9 @@
                 <a class="{{ request()->routeIs('mes.admin.trash') ? 'on' : '' }}" href="{{ route('mes.admin.trash') }}">
                     <i class="fa-solid fa-trash-can"></i> 回收站管理
                 </a>
+                <a class="{{ request()->routeIs('mes.admin.integrations') ? 'on' : '' }}" href="{{ route('mes.admin.integrations') }}">
+                    <i class="fa-solid fa-plug-circle-bolt"></i> 系统集成接口
+                </a>
             @endif
         </nav>
     </aside>

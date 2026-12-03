@@ -36,4 +36,9 @@ class Equipment extends BaseModel
     {
         return $this->hasMany(EquipmentRepair::class);
     }
+
+    public function telemetry(): HasMany
+    {
+        return $this->hasMany(EquipmentTelemetry::class);
+    }
 }
