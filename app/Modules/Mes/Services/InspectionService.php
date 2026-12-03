@@ -23,8 +23,10 @@ use Illuminate\Support\Facades\DB;
  */
 class InspectionService
 {
-    public function __construct(private readonly ?QuarantineService $quarantines = null)
-    {
+    public function __construct(
+        private readonly ?QuarantineService $quarantines = null,
+        private readonly ?SpcService $spc = null,
+    ) {
     }
 
     /**
@@ -121,7 +123,7 @@ class InspectionService
         $autoDefect = null;
         $autoQuarantine = null;
 
-        DB::connection('mes')->transaction(function () use ($inspection, $verdict, $inspectorId, &$autoDefect, &$autoQuarantine) {
+        DB::connection('mes')->transaction(function () use ($inspection, $verdict, $items, $inspectorId, &$autoDefect, &$autoQuarantine) {
             InspectionResult::query()->where('inspection_id', $inspection->id)->delete();
 
             foreach ($verdict['rows'] as $row) {
@@ -139,6 +141,9 @@ class InspectionService
                 'inspector_id' => $inspectorId,
                 'inspected_at' => now(),
             ]);
+
+            // SPC 超限告警（P0-03）：规格超差必报，过程失控按历史 3σ 判定
+            $this->spc?->recordAlarms($inspection, $items, $verdict['rows']);
 
             if ($verdict['overall'] !== 'fail' || ! $inspection->work_order_id) {
                 return;

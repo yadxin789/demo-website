@@ -41,6 +41,7 @@ use App\Modules\Mes\Http\Controllers\Quality\InspectionController;
 use App\Modules\Mes\Http\Controllers\Quality\InspectionTemplateController;
 use App\Modules\Mes\Http\Controllers\Quality\MrbController;
 use App\Modules\Mes\Http\Controllers\Quality\QuarantineController;
+use App\Modules\Mes\Http\Controllers\Quality\SpcController;
 use App\Modules\Mes\Http\Controllers\PlaceholderController;
 use App\Modules\Mes\Http\Controllers\ReportController;
 use App\Modules\Mes\Http\Controllers\ScanController;
@@ -287,6 +288,9 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                     Route::get('mrb', [MrbController::class, 'index'])->name('mrb.index');
                     Route::get('defects', [DefectController::class, 'index'])->name('defects.index');
 
+                    // SPC 统计过程控制：查看（P0-03）
+                    Route::get('spc', [SpcController::class, 'index'])->name('spc.index');
+
                     Route::middleware('mes.permission:quality.manage')->group(function () {
                         Route::post('inspections/{inspection}', [InspectionController::class, 'submit'])
                             ->whereNumber('inspection')->name('inspections.submit');
@@ -299,6 +303,10 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                         Route::post('mrb', [MrbController::class, 'store'])->name('mrb.store');
                         Route::post('mrb/{review}/conclude', [MrbController::class, 'conclude'])
                             ->whereNumber('review')->name('mrb.conclude');
+
+                        // SPC 告警确认（P0-03）
+                        Route::post('spc/alarms/{alarm}/ack', [SpcController::class, 'ack'])
+                            ->whereNumber('alarm')->name('spc.alarms.ack');
 
                         Route::prefix('templates')->name('templates.')->group(function () {
                             Route::post('/', [InspectionTemplateController::class, 'store'])->name('store');

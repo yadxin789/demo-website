@@ -164,6 +164,9 @@
                     <a class="{{ request()->routeIs('mes.quality.inspections.*') ? 'on' : '' }}" href="{{ route('mes.quality.inspections.index') }}">
                         <i class="fa-solid fa-clipboard-check"></i> 检验单
                     </a>
+                    <a class="{{ request()->routeIs('mes.quality.spc.*') ? 'on' : '' }}" href="{{ route('mes.quality.spc.index') }}">
+                        <i class="fa-solid fa-chart-line"></i> SPC 统计过程控制
+                    </a>
                     <a class="{{ request()->routeIs('mes.quality.templates.*') ? 'on' : '' }}" href="{{ route('mes.quality.templates.index') }}">
                         <i class="fa-solid fa-list-check"></i> 检验模板
                     </a>
