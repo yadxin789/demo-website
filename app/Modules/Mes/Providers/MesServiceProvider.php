@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Mes\Providers;
 
 use App\Modules\Mes\Services\ApsService;
+use App\Modules\Mes\Services\AndonService;
 use App\Modules\Mes\Services\DispatchService;
 use App\Modules\Mes\Services\EcnService;
 use App\Modules\Mes\Services\InspectionService;
@@ -43,6 +44,7 @@ class MesServiceProvider extends ServiceProvider
             SpcService::class,
             ReliabilityService::class,
             EcnService::class,
+            AndonService::class,
         ] as $service) {
             if (class_exists($service)) {
                 $this->app->singleton($service);

@@ -35,6 +35,11 @@
                 {{ ['running' => '运行中', 'idle' => '空闲', 'repairing' => '维修中', 'scrapped' => '已报废'][$eq->status] ?? $eq->status }}
             </span>
             <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editModal">改资料</button>
+            @if (auth('mes')->user()?->hasPermissionTo('andon.view', 'mes'))
+                <a class="btn btn-sm btn-outline-danger" href="{{ route('mes.andon.index', ['equipment' => $eq->id]) }}">
+                    <i class="fa-solid fa-tower-broadcast me-1"></i>异常呼叫
+                </a>
+            @endif
             <a class="btn btn-sm btn-outline-secondary" href="{{ route('mes.equipment.index') }}">返回台账</a>
         </div>
     </div>

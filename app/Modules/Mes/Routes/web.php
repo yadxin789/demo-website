@@ -23,6 +23,7 @@ use App\Modules\Mes\Http\Controllers\EquipmentController;
 use App\Modules\Mes\Http\Controllers\FinishedReceiptController;
 use App\Modules\Mes\Http\Controllers\ImportController;
 use App\Modules\Mes\Http\Controllers\KanbanController;
+use App\Modules\Mes\Http\Controllers\AndonController;
 use App\Modules\Mes\Http\Controllers\MaintenanceController;
 use App\Modules\Mes\Http\Controllers\ProfileController;
 use App\Modules\Mes\Http\Controllers\SopController;
@@ -86,6 +87,21 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
             // 车间看板
             Route::middleware('mes.permission:kanban.view')->group(function () {
                 Route::get('kanban', [KanbanController::class, 'index'])->name('kanban');
+            });
+
+            // 安灯看板（P0-06）
+            Route::middleware('mes.permission:andon.view')->group(function () {
+                Route::get('andon', [AndonController::class, 'index'])->name('andon.index');
+                Route::post('andon', [AndonController::class, 'store'])->name('andon.store');
+
+                Route::middleware('mes.permission:andon.manage')->group(function () {
+                    Route::post('andon/{call}/acknowledge', [AndonController::class, 'acknowledge'])
+                        ->whereNumber('call')->name('andon.acknowledge');
+                    Route::post('andon/{call}/resolve', [AndonController::class, 'resolve'])
+                        ->whereNumber('call')->name('andon.resolve');
+                    Route::post('andon/{call}/escalate', [AndonController::class, 'escalate'])
+                        ->whereNumber('call')->name('andon.escalate');
+                });
             });
 
             // 我的任务（操作工/班组长视角，报工页移动优先）

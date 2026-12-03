@@ -80,6 +80,11 @@
             @if (! in_array($order->status, ['completed', 'closed'], true))
                 <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editModal">修改数量 / 日期</button>
             @endif
+            @if (auth('mes')->user()?->hasPermissionTo('andon.view', 'mes'))
+                <a class="btn btn-sm btn-outline-danger" href="{{ route('mes.andon.index', ['work_order' => $order->id]) }}">
+                    <i class="fa-solid fa-tower-broadcast me-1"></i>异常呼叫
+                </a>
+            @endif
             @php
                 $receivedQty = (float) \App\Modules\Mes\Models\FinishedReceipt::query()->where('work_order_id', $order->id)->sum('qty');
                 $remainQty = max(0, round((float) $order->plan_qty - $receivedQty, 3));

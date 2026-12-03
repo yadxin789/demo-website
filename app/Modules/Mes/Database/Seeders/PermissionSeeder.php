@@ -38,6 +38,10 @@ class PermissionSeeder extends Seeder
         'sop.view' => '工艺文件查看',
         'kanban.view' => '车间看板查看',
 
+        // 安灯（现场异常呼叫与响应）
+        'andon.view' => '查看安灯看板与发起呼叫',
+        'andon.manage' => '响应/解决/升级安灯呼叫',
+
         // 质量
         'quality.view' => '查看检验',
         'quality.manage' => '检验判定与不良处置',

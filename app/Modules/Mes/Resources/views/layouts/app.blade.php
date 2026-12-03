@@ -30,6 +30,7 @@
     $canTrace = $perm('trace.view');
     $canSop = $perm('sop.view');
     $canKanban = $perm('kanban.view');
+    $canAndon = $perm('andon.view');
     $canMaster = $perm('master.view');
     $canQuality = $perm('quality.view');
     $canEquip = $perm('equipment.view');
@@ -41,7 +42,7 @@
     $canOee = $perm('report.oee');
 
     $showFloor = $canWorkOrder || $canSchedule || $canReportLog || $canIssue || $canReceipt
-        || $canTrace || $canSop || $canKanban;
+        || $canTrace || $canSop || $canKanban || $canAndon;
     $showReport = $canOutput || $canYield || $canLabor || $canOee;
 @endphp
 <div class="mes-shell">
@@ -70,6 +71,11 @@
                     @if ($perm('report.create') || $canIssue || $canReceipt)
                         <a class="{{ request()->routeIs('mes.scan.*') ? 'on' : '' }}" href="{{ route('mes.scan.index') }}">
                             <i class="fa-solid fa-qrcode"></i> 扫码采集
+                        </a>
+                    @endif
+                    @if ($canAndon)
+                        <a class="{{ request()->routeIs('mes.andon.*') ? 'on' : '' }}" href="{{ route('mes.andon.index') }}">
+                            <i class="fa-solid fa-tower-broadcast"></i> 安灯看板
                         </a>
                     @endif
                     @if ($canWorkOrder)
