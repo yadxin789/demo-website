@@ -50,6 +50,10 @@ class PermissionSeeder extends Seeder
         'skill.view' => '查看人员技能矩阵与资质到期预警',
         'skill.manage' => '维护技能目录与人员持证记录',
 
+        // 在制品台账（P1）
+        'wip.view' => '查看工单/工序在制品台账与滞留预警',
+        'wip.manage' => '记录 WIP 每日快照',
+
         // 质量
         'quality.view' => '查看检验',
         'quality.manage' => '检验判定与不良处置',

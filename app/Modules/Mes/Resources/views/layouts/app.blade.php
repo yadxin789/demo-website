@@ -33,7 +33,8 @@
     $canAndon = $perm('andon.view');
     $canMaster = $perm('master.view');
     $canTooling = $perm('tooling.view');
-$canSkill = $perm('skill.view');
+    $canSkill = $perm('skill.view');
+    $canWip = $perm('wip.view');
     $canQuality = $perm('quality.view');
     $canEquip = $perm('equipment.view');
     $canImport = $perm('import.run');
@@ -44,7 +45,7 @@ $canSkill = $perm('skill.view');
     $canOee = $perm('report.oee');
 
     $showFloor = $canWorkOrder || $canSchedule || $canReportLog || $canIssue || $canReceipt
-        || $canTrace || $canSop || $canKanban || $canAndon;
+        || $canTrace || $canSop || $canKanban || $canAndon || $canWip;
     $showReport = $canOutput || $canYield || $canLabor || $canOee;
 @endphp
 <div class="mes-shell">
@@ -83,6 +84,11 @@ $canSkill = $perm('skill.view');
                     @if ($canWorkOrder)
                         <a class="{{ request()->routeIs('mes.work-orders.*') ? 'on' : '' }}" href="{{ route('mes.work-orders.index') }}">
                             <i class="fa-solid fa-clipboard-list"></i> 工单
+                        </a>
+                    @endif
+                    @if ($canWip)
+                        <a class="{{ request()->routeIs('mes.wip.*') ? 'on' : '' }}" href="{{ route('mes.wip.index') }}">
+                            <i class="fa-solid fa-layer-group"></i> 在制品 WIP
                         </a>
                     @endif
                     @if ($canSchedule)

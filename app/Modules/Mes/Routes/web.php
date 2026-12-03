@@ -30,6 +30,7 @@ use App\Modules\Mes\Http\Controllers\SopController;
 use App\Modules\Mes\Http\Controllers\System\AdminOpsController;
 use App\Modules\Mes\Http\Controllers\System\AuditLogController;
 use App\Modules\Mes\Http\Controllers\TraceController;
+use App\Modules\Mes\Http\Controllers\WipController;
 use App\Modules\Mes\Http\Controllers\MasterData\BomController;
 use App\Modules\Mes\Http\Controllers\MasterData\EcnController;
 use App\Modules\Mes\Http\Controllers\MasterData\MaterialController;
@@ -147,6 +148,13 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                 Route::post('work-orders/{workOrder}/issues', [MaterialIssueController::class, 'store'])
                     ->whereNumber('workOrder')->middleware('mes.permission:issue.manage')
                     ->name('work-orders.issues.store');
+            });
+
+            // 在制品台账（P1-03）
+            Route::middleware('mes.permission:wip.view')->group(function () {
+                Route::get('wip', [WipController::class, 'index'])->name('wip.index');
+                Route::post('wip/snapshot', [WipController::class, 'snapshot'])
+                    ->middleware('mes.permission:wip.manage')->name('wip.snapshot');
             });
 
             // 领料发料
