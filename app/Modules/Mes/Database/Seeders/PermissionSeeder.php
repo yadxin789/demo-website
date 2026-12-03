@@ -42,6 +42,10 @@ class PermissionSeeder extends Seeder
         'andon.view' => '查看安灯看板与发起呼叫',
         'andon.manage' => '响应/解决/升级安灯呼叫',
 
+        // 工装量具（P1）
+        'tooling.view' => '查看工装/模具/夹具/量具台账',
+        'tooling.manage' => '建账/编辑/登记校准保养使用履历',
+
         // 质量
         'quality.view' => '查看检验',
         'quality.manage' => '检验判定与不良处置',

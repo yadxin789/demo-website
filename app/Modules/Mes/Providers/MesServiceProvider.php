@@ -15,6 +15,7 @@ use App\Modules\Mes\Services\QuarantineService;
 use App\Modules\Mes\Services\ReliabilityService;
 use App\Modules\Mes\Services\ReportService;
 use App\Modules\Mes\Services\SpcService;
+use App\Modules\Mes\Services\ToolingService;
 use App\Modules\Mes\Services\WorkOrderService;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Route;
@@ -45,6 +46,7 @@ class MesServiceProvider extends ServiceProvider
             ReliabilityService::class,
             EcnService::class,
             AndonService::class,
+            ToolingService::class,
         ] as $service) {
             if (class_exists($service)) {
                 $this->app->singleton($service);

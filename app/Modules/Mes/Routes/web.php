@@ -35,6 +35,7 @@ use App\Modules\Mes\Http\Controllers\MasterData\EcnController;
 use App\Modules\Mes\Http\Controllers\MasterData\MaterialController;
 use App\Modules\Mes\Http\Controllers\MasterData\RoutingController;
 use App\Modules\Mes\Http\Controllers\MasterData\ShiftController;
+use App\Modules\Mes\Http\Controllers\MasterData\ToolingController;
 use App\Modules\Mes\Http\Controllers\MasterData\WorkCenterController;
 use App\Modules\Mes\Http\Controllers\MaterialIssueController;
 use App\Modules\Mes\Http\Controllers\MyTaskController;
@@ -306,6 +307,21 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                     Route::post('shifts', [ShiftController::class, 'store'])->name('shifts.store');
                     Route::put('shifts/{shift}', [ShiftController::class, 'update'])
                         ->whereNumber('shift')->name('shifts.update');
+                });
+            });
+
+            // 工装 / 模具 / 夹具 / 量具（P1-01）
+            Route::middleware('mes.permission:tooling.view')->group(function () {
+                Route::prefix('master/toolings')->name('master.toolings.')->group(function () {
+                    Route::get('/', [ToolingController::class, 'index'])->name('index');
+                    Route::get('{tooling}', [ToolingController::class, 'show'])->whereNumber('tooling')->name('show');
+
+                    Route::middleware('mes.permission:tooling.manage')->group(function () {
+                        Route::post('/', [ToolingController::class, 'store'])->name('store');
+                        Route::put('{tooling}', [ToolingController::class, 'update'])->whereNumber('tooling')->name('update');
+                        Route::post('{tooling}/records', [ToolingController::class, 'storeRecord'])
+                            ->whereNumber('tooling')->name('records.store');
+                    });
                 });
             });
 

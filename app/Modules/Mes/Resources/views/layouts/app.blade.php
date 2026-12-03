@@ -32,6 +32,7 @@
     $canKanban = $perm('kanban.view');
     $canAndon = $perm('andon.view');
     $canMaster = $perm('master.view');
+    $canTooling = $perm('tooling.view');
     $canQuality = $perm('quality.view');
     $canEquip = $perm('equipment.view');
     $canImport = $perm('import.run');
@@ -163,6 +164,13 @@
                     </a>
                     <a class="{{ request()->routeIs('mes.master.shifts.*') ? 'on' : '' }}" href="{{ route('mes.master.shifts.index') }}">
                         <i class="fa-solid fa-clock"></i> 班次
+                    </a>
+                @endif
+
+                @if ($canTooling)
+                    <div class="grp">工装与量具</div>
+                    <a class="{{ request()->routeIs('mes.master.toolings.*') ? 'on' : '' }}" href="{{ route('mes.master.toolings.index') }}">
+                        <i class="fa-solid fa-screwdriver-wrench"></i> 工装量具
                     </a>
                 @endif
 
