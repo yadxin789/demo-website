@@ -25,6 +25,7 @@
 @endpush
 
 @section('content')
+    @include('mes::partials.org-scope-banner')
     <div class="mes-kpis">
         <div class="mes-kpi">
             <div class="lbl">当前在制</div>
@@ -67,7 +68,10 @@
                 </div>
             @endforeach
         </div>
-        <div style="font-size:12px; color:#8593a8; margin-top:6px">快照每天手动记录一次；没有记录的日期显示为空。趋势用于看 WIP 是否越积越多。</div>
+        <div style="font-size:12px; color:#8593a8; margin-top:6px">
+            快照每天手动记录一次；没有记录的日期显示为空。趋势用于看 WIP 是否越积越多。
+            @if (!empty($orgScoped)) 7 日快照为全厂口径，不受当前组织视角影响。 @endif
+        </div>
     </div>
 
     <div class="mes-card">

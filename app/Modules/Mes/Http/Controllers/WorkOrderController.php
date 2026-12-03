@@ -9,6 +9,7 @@ use App\Modules\Mes\Http\Requests\WorkOrderRequest;
 use App\Modules\Mes\Models\Shift;
 use App\Modules\Mes\Models\WorkOrder;
 use App\Modules\Mes\Models\WorkOrderOperation;
+use App\Modules\Mes\Services\OrgScope;
 use App\Modules\Mes\Services\ReportService;
 use App\Modules\Mes\Services\SkillService;
 use App\Modules\Mes\Services\WorkOrderService;
@@ -30,6 +31,7 @@ class WorkOrderController extends Controller
         private readonly WorkOrderService $service,
         private readonly ReportService $reporter,
         private readonly SkillService $skills,
+        private readonly OrgScope $scope,
     ) {
     }
 
@@ -38,7 +40,9 @@ class WorkOrderController extends Controller
         $q = trim((string) $request->query('q', ''));
         $status = (string) $request->query('status', '');
 
-        $orders = WorkOrder::query()
+        $base = $this->scope->applyWorkOrders(WorkOrder::query());
+
+        $orders = (clone $base)
             ->with('product:id,code,name,unit')
             ->withCount([
                 'operations as ops_total',
@@ -59,7 +63,7 @@ class WorkOrderController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $overdue = WorkOrder::query()
+        $overdue = (clone $base)
             ->whereNotIn('status', ['completed', 'closed'])
             ->whereNotNull('plan_end')
             ->whereDate('plan_end', '<', now()->toDateString())
@@ -71,12 +75,14 @@ class WorkOrderController extends Controller
             'status' => $status,
             'products' => $this->service->products(),
             'stat' => [
-                'open' => WorkOrder::query()->whereIn('status', self::OPEN)->count(),
-                'draft' => WorkOrder::query()->where('status', 'draft')->count(),
-                'completed' => WorkOrder::query()->where('status', 'completed')->count(),
+                'open' => (clone $base)->whereIn('status', self::OPEN)->count(),
+                'draft' => (clone $base)->where('status', 'draft')->count(),
+                'completed' => (clone $base)->where('status', 'completed')->count(),
                 'overdue' => $overdue,
-                'planned' => (float) WorkOrder::query()->whereIn('status', self::OPEN)->sum('plan_qty'),
+                'planned' => (float) (clone $base)->whereIn('status', self::OPEN)->sum('plan_qty'),
             ],
+            'orgLabel' => $this->scope->label(),
+            'orgScoped' => $this->scope->hasScope(),
         ]);
     }
 
@@ -134,7 +140,10 @@ class WorkOrderController extends Controller
 
     public function store(WorkOrderRequest $request): RedirectResponse
     {
-        $order = $this->service->create($request->validated());
+        $data = $request->validated();
+        $data['factory_id'] = $this->scope->factoryId()
+            ?? \App\Modules\Mes\Models\Factory::query()->orderBy('sort')->value('id');
+        $order = $this->service->create($data);
 
         $hint = $order->routing
             ? '已按产品自动挂上 BOM 与工艺路线，下达后即可派工。'

@@ -15,9 +15,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class WorkOrder extends BaseModel
 {
-    protected $fillable = ['order_no', 'product_material_id', 'bom_id', 'routing_id', 'plan_qty', 'done_qty', 'defect_qty', 'status', 'plan_start', 'plan_end', 'priority', 'customer', 'remark'];
+    protected $fillable = ['order_no', 'product_material_id', 'bom_id', 'routing_id', 'factory_id', 'plan_qty', 'done_qty', 'defect_qty', 'status', 'plan_start', 'plan_end', 'priority', 'customer', 'remark'];
 
-    protected $casts = ['plan_qty' => 'decimal:3', 'done_qty' => 'decimal:3', 'defect_qty' => 'decimal:3', 'plan_start' => 'date', 'plan_end' => 'date', 'priority' => 'integer'];
+    protected $casts = ['plan_qty' => 'decimal:3', 'done_qty' => 'decimal:3', 'defect_qty' => 'decimal:3', 'plan_start' => 'date', 'plan_end' => 'date', 'priority' => 'integer', 'factory_id' => 'integer'];
+
+    public function factory(): BelongsTo
+    {
+        return $this->belongsTo(Factory::class);
+    }
 
     public function product(): BelongsTo
     {

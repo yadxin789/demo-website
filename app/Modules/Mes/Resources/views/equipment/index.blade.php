@@ -4,6 +4,7 @@
 @section('sub', '运行状态、点检周期、故障报修一张表看清')
 
 @section('content')
+    @include('mes::partials.org-scope-banner')
     <div class="mes-kpis">
         <div class="mes-kpi">
             <div class="lbl">设备总数</div>

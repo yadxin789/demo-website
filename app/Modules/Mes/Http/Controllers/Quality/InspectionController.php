@@ -8,6 +8,7 @@ use App\Modules\Mes\Http\Controllers\Controller;
 use App\Modules\Mes\Models\Defect;
 use App\Modules\Mes\Models\Inspection;
 use App\Modules\Mes\Services\InspectionService;
+use App\Modules\Mes\Services\OrgScope;
 use App\Modules\Mes\Services\SamplingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,6 +27,7 @@ class InspectionController extends Controller
     public function __construct(
         private readonly InspectionService $service,
         private readonly SamplingService $sampling,
+        private readonly OrgScope $scope,
     ) {
     }
 
@@ -35,7 +37,9 @@ class InspectionController extends Controller
         $result = (string) $request->query('result', '');
         $q = trim((string) $request->query('q', ''));
 
-        $inspections = Inspection::query()
+        $base = $this->scope->applyInspections(Inspection::query());
+
+        $inspections = (clone $base)
             ->with(['workOrder.product:id,code,name', 'template:id,code,name,type', 'inspector:id,name', 'results'])
             ->when($type !== '', fn ($b) => $b->where('type', $type))
             ->when($result === 'pending', fn ($b) => $b->whereNull('result'))
@@ -51,8 +55,6 @@ class InspectionController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        $base = Inspection::query();
-
         return view('mes::quality.inspections.index', [
             'inspections' => $inspections,
             'type' => $type,
@@ -65,6 +67,8 @@ class InspectionController extends Controller
                 'pass' => (clone $base)->where('result', 'pass')->count(),
                 'defects' => Defect::query()->where('status', 'open')->count(),
             ],
+            'orgLabel' => $this->scope->label(),
+            'orgScoped' => $this->scope->hasScope(),
         ]);
     }
 

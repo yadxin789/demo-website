@@ -18,7 +18,7 @@ class WorkCenterController extends Controller
 {
     public function index(): View
     {
-        $centers = WorkCenter::query()->orderBy('code')->get();
+        $centers = WorkCenter::query()->with(['factory:id,name', 'line:id,name,workshop_id', 'line.workshop:id,name'])->orderBy('code')->get();
 
         // 每个工作中心挂了多少工序，用来说明产能压力
         $loads = $centers->mapWithKeys(fn ($c) => [$c->id => $c->operations()->whereIn('status', ['pending', 'dispatched', 'in_progress'])->count()]);

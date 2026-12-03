@@ -4,6 +4,7 @@
 @section('sub', 'IQC 来料 / IPQC 过程 / OQC 出货，逐项录入实测值')
 
 @section('content')
+    @include('mes::partials.org-scope-banner')
     <div class="mes-kpis">
         <div class="mes-kpi orange">
             <div class="lbl">待检</div>

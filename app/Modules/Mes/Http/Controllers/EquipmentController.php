@@ -8,6 +8,7 @@ use App\Modules\Mes\Models\Equipment;
 use App\Modules\Mes\Models\EquipmentCheck;
 use App\Modules\Mes\Models\EquipmentRepair;
 use App\Modules\Mes\Models\WorkCenter;
+use App\Modules\Mes\Services\OrgScope;
 use App\Modules\Mes\Services\ReliabilityService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,8 +23,10 @@ use Illuminate\View\View;
  */
 class EquipmentController extends Controller
 {
-    public function __construct(private readonly ReliabilityService $reliability)
-    {
+    public function __construct(
+        private readonly ReliabilityService $reliability,
+        private readonly OrgScope $scope,
+    ) {
     }
 
     public function index(Request $request): View
@@ -32,7 +35,9 @@ class EquipmentController extends Controller
         $wc = (string) $request->query('work_center', '');
         $q = trim((string) $request->query('q', ''));
 
-        $equipments = Equipment::query()
+        $base = $this->scope->applyEquipments(Equipment::query());
+
+        $equipments = (clone $base)
             ->with(['workCenter:id,code,name'])
             ->withCount(['repairs as open_repairs' => fn ($b) => $b->whereIn('status', ['open', 'handling'])])
             ->when($status !== '', fn ($b) => $b->where('status', $status))
@@ -46,22 +51,23 @@ class EquipmentController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        $base = Equipment::query();
-
         return view('mes::equipment.index', [
             'equipments' => $equipments,
             'status' => $status,
             'wc' => $wc,
             'q' => $q,
-            'centers' => WorkCenter::query()->orderBy('code')->get(['id', 'code', 'name']),
+            'centers' => WorkCenter::query()->whereIn('id', $this->scope->centerIds())->orderBy('code')->get(['id', 'code', 'name']),
             'stat' => [
                 'total' => (clone $base)->count(),
                 'running' => (clone $base)->where('status', 'running')->count(),
                 'idle' => (clone $base)->where('status', 'idle')->count(),
                 'repairing' => (clone $base)->where('status', 'repairing')->count(),
                 'scrapped' => (clone $base)->where('status', 'scrapped')->count(),
-                'checked_today' => EquipmentCheck::query()->whereDate('checked_at', now()->toDateString())->distinct('equipment_id')->count('equipment_id'),
+                'checked_today' => EquipmentCheck::query()->whereIn('equipment_id', (clone $base)->pluck('id'))
+                    ->whereDate('checked_at', now()->toDateString())->distinct('equipment_id')->count('equipment_id'),
             ],
+            'orgLabel' => $this->scope->label(),
+            'orgScoped' => $this->scope->hasScope(),
         ]);
     }
 

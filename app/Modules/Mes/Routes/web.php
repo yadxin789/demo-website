@@ -31,6 +31,7 @@ use App\Modules\Mes\Http\Controllers\System\AdminOpsController;
 use App\Modules\Mes\Http\Controllers\System\AuditLogController;
 use App\Modules\Mes\Http\Controllers\TraceController;
 use App\Modules\Mes\Http\Controllers\WipController;
+use App\Modules\Mes\Http\Controllers\OrganizationController;
 use App\Modules\Mes\Http\Controllers\MasterData\BomController;
 use App\Modules\Mes\Http\Controllers\MasterData\EcnController;
 use App\Modules\Mes\Http\Controllers\MasterData\MaterialController;
@@ -156,6 +157,28 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                 Route::get('wip', [WipController::class, 'index'])->name('wip.index');
                 Route::post('wip/snapshot', [WipController::class, 'snapshot'])
                     ->middleware('mes.permission:wip.manage')->name('wip.snapshot');
+            });
+
+            // 多工厂/多车间/多产线（P1-05）
+            Route::middleware('mes.permission:org.view')->group(function () {
+                Route::get('organization', [OrganizationController::class, 'index'])->name('organization.index');
+                Route::post('organization/switch', [OrganizationController::class, 'switch'])->name('organization.switch');
+
+                Route::middleware('mes.permission:org.manage')->group(function () {
+                    Route::post('organization/factories', [OrganizationController::class, 'storeFactory'])->name('organization.factories.store');
+                    Route::put('organization/factories/{factory}', [OrganizationController::class, 'updateFactory'])
+                        ->whereNumber('factory')->name('organization.factories.update');
+                    Route::post('organization/workshops', [OrganizationController::class, 'storeWorkshop'])->name('organization.workshops.store');
+                    Route::put('organization/workshops/{workshop}', [OrganizationController::class, 'updateWorkshop'])
+                        ->whereNumber('workshop')->name('organization.workshops.update');
+                    Route::post('organization/lines', [OrganizationController::class, 'storeLine'])->name('organization.lines.store');
+                    Route::put('organization/lines/{line}', [OrganizationController::class, 'updateLine'])
+                        ->whereNumber('line')->name('organization.lines.update');
+                    Route::post('organization/centers/{center}/assign', [OrganizationController::class, 'assignCenter'])
+                        ->whereNumber('center')->name('organization.centers.assign');
+                    Route::post('organization/{type}/{id}/toggle', [OrganizationController::class, 'toggle'])
+                        ->where('type', 'factory|workshop|line')->whereNumber('id')->name('organization.toggle');
+                });
             });
 
             // 领料发料

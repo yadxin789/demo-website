@@ -11,6 +11,7 @@ use App\Modules\Mes\Services\EcnService;
 use App\Modules\Mes\Services\InspectionService;
 use App\Modules\Mes\Services\IssueService;
 use App\Modules\Mes\Services\KanbanService;
+use App\Modules\Mes\Services\OrgScope;
 use App\Modules\Mes\Services\QuarantineService;
 use App\Modules\Mes\Services\ReliabilityService;
 use App\Modules\Mes\Services\ReportService;
@@ -49,6 +50,7 @@ class MesServiceProvider extends ServiceProvider
             AndonService::class,
             ToolingService::class,
             SamplingService::class,
+            OrgScope::class,
         ] as $service) {
             if (class_exists($service)) {
                 $this->app->singleton($service);

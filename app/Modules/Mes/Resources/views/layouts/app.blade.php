@@ -12,6 +12,15 @@
     {{-- 五产品统一外框皮肤（S10）：放在最后加载，覆盖本产品自带样式 --}}
     <style>:root { --brand: {{ config('products.products.mes.theme.primary') }}; --brand-dark: {{ config('products.products.mes.theme.accent') }}; }</style>
     <link rel="stylesheet" href="{{ asset('assets/shared/css/shell.css') }}">
+    <style>
+        .mes-org-switch { padding: 0 18px 12px; }
+        .mes-org-switch label { display:block; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#7f8ea6; margin-bottom:5px; }
+        .mes-org-switch select { width:100%; font-size:12px; padding:6px 8px; border-radius:7px; border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.08); color:#e8f2ff; }
+        .mes-org-switch option, .mes-org-switch optgroup { color:#16233f; background:#fff; }
+        .org-tree-line { border-left:2px solid #dbe6f2; margin-left:10px; padding-left:12px; }
+        .org-node { display:flex; align-items:center; gap:8px; padding:7px 0; }
+        .org-node .code { font-family:ui-monospace,Consolas,monospace; font-size:11px; color:#8593a8; }
+    </style>
     {{-- 移动端适配（S19）：抽屉式侧栏 + 表格横向滚动 --}}
     <link rel="stylesheet" href="{{ asset('assets/shared/css/responsive.css') }}">
     <script defer src="{{ asset('assets/shared/js/responsive.js') }}"></script>
@@ -38,6 +47,8 @@
     $canQuality = $perm('quality.view');
     $canEquip = $perm('equipment.view');
     $canImport = $perm('import.run');
+    $canOrg = $perm('org.view');
+    $orgScope = app(\App\Modules\Mes\Services\OrgScope::class);
 
     $canOutput = $perm('report.output');
     $canYield = $perm('report.yield');
@@ -53,10 +64,37 @@
         <div class="mes-side-brand">
             <span class="mark">MES</span>
             <span class="txt">
-                <b>演示车间</b>
-                <span>苏州 · 一号车间</span>
+                <b>{{ $orgScope->shortLabel() }}</b>
+                <span>{{ $orgScope->hasScope() ? $orgScope->label() : '深圳 / 惠州 · 多车间' }}</span>
             </span>
         </div>
+
+        @if ($canOrg)
+            <form method="post" action="{{ route('mes.organization.switch') }}" class="mes-org-switch">
+                @csrf
+                <label><i class="fa-solid fa-sitemap"></i> 组织视角</label>
+                <select name="scope" onchange="this.form.submit()">
+                    <option value="all" @selected(! $orgScope->hasScope())>全部工厂 · 全车间</option>
+                    @foreach ($orgScope->factories() as $fac)
+                        <optgroup label="{{ $fac->name }}">
+                            <option value="factory:{{ $fac->id }}" @selected($orgScope->optionValue() === 'factory:'.$fac->id)>
+                                厂 · {{ $fac->name }}
+                            </option>
+                            @foreach ($fac->workshops as $ws)
+                                <option value="workshop:{{ $ws->id }}" @selected($orgScope->optionValue() === 'workshop:'.$ws->id)>
+                                    　车间 · {{ $ws->name }}
+                                </option>
+                                @foreach ($ws->lines as $ln)
+                                    <option value="line:{{ $ln->id }}" @selected($orgScope->optionValue() === 'line:'.$ln->id)>
+                                        　　{{ $ln->name }}
+                                    </option>
+                                @endforeach
+                            @endforeach
+                        </optgroup>
+                    @endforeach
+                </select>
+            </form>
+        @endif
 
         <nav class="mes-nav">
             @unless ($isAdmin)
@@ -89,6 +127,11 @@
                     @if ($canWip)
                         <a class="{{ request()->routeIs('mes.wip.*') ? 'on' : '' }}" href="{{ route('mes.wip.index') }}">
                             <i class="fa-solid fa-layer-group"></i> 在制品 WIP
+                        </a>
+                    @endif
+                    @if ($canOrg)
+                        <a class="{{ request()->routeIs('mes.organization.*') ? 'on' : '' }}" href="{{ route('mes.organization.index') }}">
+                            <i class="fa-solid fa-sitemap"></i> 多工厂组织
                         </a>
                     @endif
                     @if ($canSchedule)
@@ -311,6 +354,11 @@
                 <div class="sub">@yield('sub', '演示环境')</div>
             </div>
             <div class="who">
+                @if ($canOrg)
+                    <a class="d-none d-md-inline text-decoration-none" href="{{ route('mes.organization.index') }}" title="多工厂组织">
+                        <i class="fa-solid fa-sitemap me-1"></i>{{ $orgScope->label() }}
+                    </a>
+                @endif
                 <span class="d-none d-md-inline">当前班次：<b>白班</b></span>
                 <div class="dropdown user-menu">
                     <button class="mes-user-toggle dropdown-toggle d-flex align-items-center gap-2"

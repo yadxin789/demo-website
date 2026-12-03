@@ -17,7 +17,7 @@
             <tr>
                 <th>编码</th>
                 <th>名称</th>
-                <th>车间</th>
+                <th>工厂 / 车间 / 产线</th>
                 <th class="num">日产能（分钟）</th>
                 <th class="num">折合工时</th>
                 <th class="num">在制工序</th>
@@ -30,7 +30,9 @@
                 <tr>
                     <td style="font-family:ui-monospace,Consolas,monospace">{{ $c->code }}</td>
                     <td>{{ $c->name }}</td>
-                    <td style="color:#6b7a90">{{ $c->workshop ?: '—' }}</td>
+                    <td style="color:#6b7a90; font-size:12px">
+                        {{ $c->factory?->name ?? '未分配' }} / {{ $c->line?->workshop?->name ?? '未分配' }} / {{ $c->line?->name ?? '未分配' }}
+                    </td>
                     <td class="num">{{ $c->daily_capacity }}</td>
                     <td class="num">{{ round($c->daily_capacity / 60, 1) }} h</td>
                     <td class="num">{{ $loads[$c->id] ?? 0 }}</td>

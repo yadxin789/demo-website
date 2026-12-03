@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Mes\Http\Controllers;
 
+use App\Modules\Mes\Models\WorkCenter;
+use App\Modules\Mes\Services\OrgScope;
 use App\Modules\Mes\Services\WipService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,11 +18,21 @@ use Illuminate\View\View;
  */
 class WipController extends Controller
 {
-    public function __construct(private readonly WipService $wip) {}
+    public function __construct(
+        private readonly WipService $wip,
+        private readonly OrgScope $scope,
+    ) {}
 
     public function index(Request $request): View
     {
         $all = $this->wip->rows();
+
+        // 组织视角：WIP 是工序级数据，统一按工序工作中心所属组织过滤。
+        if ($this->scope->hasScope()) {
+            $centerIds = $this->scope->centerIds();
+            $all = $all->whereIn('work_center_id', $centerIds)->values();
+        }
+
         $stat = $this->wip->stats($all);
 
         $center = trim((string) $request->query('center', ''));
@@ -39,14 +51,23 @@ class WipController extends Controller
             })
             ->values();
 
-        $centers = $all->pluck('work_center_code')
-            ->filter()
-            ->unique()
-            ->map(fn (string $code) => [
-                'code' => $code,
-                'name' => $all->firstWhere('work_center_code', $code)['work_center'] ?? $code,
-            ])
-            ->values();
+        if ($this->scope->hasScope()) {
+            // 有组织视角时，筛选器列出该组织全部工作中心，即使当前没有 WIP。
+            $centers = WorkCenter::query()
+                ->whereIn('id', $this->scope->centerIds())
+                ->orderBy('code')
+                ->get(['code', 'name'])
+                ->map(fn ($wc) => ['code' => $wc->code, 'name' => $wc->name]);
+        } else {
+            $centers = $all->pluck('work_center_code')
+                ->filter()
+                ->unique()
+                ->map(fn (string $code) => [
+                    'code' => $code,
+                    'name' => $all->firstWhere('work_center_code', $code)['work_center'] ?? $code,
+                ]);
+        }
+        $centers = $centers->values();
 
         $snapshots = $this->wip->trend(7)->keyBy(fn ($s) => $s->snapshot_date->toDateString());
         $trend = collect(range(6, 0))->map(function (int $back) use ($snapshots) {
@@ -73,6 +94,8 @@ class WipController extends Controller
             'trend' => $trend,
             'overdueHours' => WipService::OVERDUE_HOURS,
             'warnHours' => WipService::WARN_HOURS,
+            'orgLabel' => $this->scope->label(),
+            'orgScoped' => $this->scope->hasScope(),
             'canManage' => auth('mes')->user()?->hasPermissionTo('wip.manage', 'mes') ?? false,
         ]);
     }

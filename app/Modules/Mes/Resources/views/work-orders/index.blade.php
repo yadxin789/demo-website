@@ -4,6 +4,7 @@
 @section('sub', '从下达、派工到报工的全过程')
 
 @section('content')
+    @include('mes::partials.org-scope-banner')
     <div class="mes-kpis">
         <div class="mes-kpi orange">
             <div class="lbl">在制工单</div>

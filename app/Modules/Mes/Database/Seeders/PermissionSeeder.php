@@ -54,6 +54,10 @@ class PermissionSeeder extends Seeder
         'wip.view' => '查看工单/工序在制品台账与滞留预警',
         'wip.manage' => '记录 WIP 每日快照',
 
+        // 多工厂 / 多车间 / 多产线（P1）
+        'org.view' => '查看工厂/车间/产线组织与组织视角',
+        'org.manage' => '维护工厂/车间/产线及工作中心归属',
+
         // 质量
         'quality.view' => '查看检验',
         'quality.manage' => '检验判定与不良处置',

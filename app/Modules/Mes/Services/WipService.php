@@ -70,6 +70,7 @@ class WipService
                 $rows->push([
                     'order_id' => $order->id,
                     'order_no' => $order->order_no,
+                    'order_factory_id' => $order->factory_id,
                     'priority' => (int) $order->priority,
                     'order_status' => $order->status,
                     'product_code' => $order->product?->code,
@@ -78,6 +79,7 @@ class WipService
                     'op_id' => $op->id,
                     'op_no' => $op->op_no,
                     'op_name' => $op->op_name,
+                    'work_center_id' => $op->work_center_id,
                     'work_center' => $op->workCenter?->name,
                     'work_center_code' => $op->workCenter?->code,
                     'upstream_qty' => $upstream,

@@ -15,9 +15,24 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class WorkCenter extends BaseModel
 {
-    protected $fillable = ['code', 'name', 'workshop', 'daily_capacity', 'status'];
+    protected $fillable = ['code', 'name', 'workshop', 'factory_id', 'workshop_id', 'line_id', 'daily_capacity', 'status'];
 
-    protected $casts = ['daily_capacity' => 'integer'];
+    protected $casts = ['daily_capacity' => 'integer', 'factory_id' => 'integer', 'workshop_id' => 'integer', 'line_id' => 'integer'];
+
+    public function factory(): BelongsTo
+    {
+        return $this->belongsTo(Factory::class);
+    }
+
+    public function workshopUnit(): BelongsTo
+    {
+        return $this->belongsTo(Workshop::class, 'workshop_id');
+    }
+
+    public function line(): BelongsTo
+    {
+        return $this->belongsTo(ProductionLine::class, 'line_id');
+    }
 
     public function operations(): HasMany
     {
