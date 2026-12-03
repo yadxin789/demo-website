@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="{{ asset('assets/shared/css/responsive.css') }}">
     <script defer src="{{ asset('assets/shared/js/responsive.js') }}"></script>
 </head>
-<body class="mes-body">
+<body class="mes-body @yield('body_class')">
 @php
     $me = auth('mes')->user();
     $perm = fn (string $code) => $me && $me->hasPermissionTo($code, 'mes');
@@ -108,7 +108,7 @@
                     <div class="grp">现场作业</div>
                     @if ($perm('report.create'))
                         <a class="{{ request()->routeIs('mes.my-tasks.*') ? 'on' : '' }}" href="{{ route('mes.my-tasks.index') }}">
-                            <i class="fa-solid fa-person-digging"></i> 我的任务
+                            <i class="fa-solid fa-person-digging"></i> 移动报工
                         </a>
                     @endif
                     @if ($perm('report.create') || $canIssue || $canReceipt)

@@ -1,0 +1,341 @@
+/* MES 移动报工（P1-09）：手机/平板专用卡片、状态条、离线队列抽屉 */
+
+/* 报工页专注录入：隐藏全局右下角浮动菜单按钮，避免压住底部提交条 */
+.mes-mobile-report-page .mobile-nav-toggle { display: none !important; }
+.mes-mobile-hub-page .mes-content { padding-bottom: calc(30px + env(safe-area-inset-bottom)); }
+
+.mes-mobile-hero {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+    border: 1px solid #dfe8f4;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #f7fbff 0%, #ffffff 54%, #fff9ed 100%);
+    box-shadow: 0 8px 24px rgba(22, 35, 63, .06);
+}
+.mes-mobile-hero .hero-icon {
+    width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: #0b5cad;
+    color: #fff;
+    font-size: 21px;
+    box-shadow: 0 6px 14px rgba(11, 92, 173, .24);
+}
+.mes-mobile-hero .hero-main { min-width: 0; flex: 1; }
+.mes-mobile-hero .hero-main b { display: block; font-size: 16px; color: #16233f; letter-spacing: .01em; }
+.mes-mobile-hero .hero-main span { display: block; margin-top: 3px; font-size: 12px; color: #6b7a90; line-height: 1.5; }
+.mes-mobile-hero .hero-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.mes-connectivity {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: #e8f7ee;
+    color: #227a39;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.mes-connectivity::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #2f9e44;
+    box-shadow: 0 0 0 3px rgba(47, 158, 68, .15);
+}
+.mes-connectivity.is-offline { background: #fff0f0; color: #c92a2a; }
+.mes-connectivity.is-offline::before { background: #e03131; box-shadow: 0 0 0 3px rgba(224, 49, 49, .14); }
+.mes-queue-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 0 13px;
+    border: 1px solid #d5e3f3;
+    border-radius: 9px;
+    background: #fff;
+    color: #23425f;
+    font-size: 13px;
+    font-weight: 600;
+}
+.mes-queue-button:hover { border-color: #0b5cad; color: #0b5cad; }
+.mes-queue-button b {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 999px;
+    background: #edf5ff;
+    color: #0b5cad;
+    font-size: 12px;
+}
+.mes-queue-button b.is-zero { background: #f1f4f8; color: #7d8a9e; }
+
+.mes-mobile-banner {
+    margin-bottom: 14px;
+    padding: 10px 13px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.6;
+    border: 1px solid #ffe0b2;
+    background: #fff8e6;
+    color: #8a5a00;
+}
+.mes-mobile-banner.is-offline { border-color: #ffd2d2; background: #fff2f2; color: #a61e1e; }
+.mes-mobile-banner.is-pending { border-color: #d6e6ff; background: #f3f8ff; color: #0b4e93; }
+
+/* 任务卡片在手机上单列、按钮整行；平板保持卡片密度 */
+.mes-task-list { display: grid; gap: 12px; }
+@media (min-width: 900px) {
+    .mes-task-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.mes-task-card {
+    border: 1px solid #e3e9f2;
+    border-radius: 13px;
+    padding: 15px;
+    background: #fff;
+    box-shadow: 0 4px 14px rgba(22, 35, 63, .04);
+}
+.mes-task-card .task-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.mes-task-card .task-order { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: #6b7a90; }
+.mes-task-card .task-name { margin-top: 3px; font-size: 17px; font-weight: 700; color: #16233f; line-height: 1.3; }
+.mes-task-card .task-meta { margin-top: 4px; font-size: 12px; color: #6b7a90; line-height: 1.5; }
+.mes-task-card .task-progress { margin-top: 11px; }
+.mes-task-card .task-bar { height: 9px; background: #e9eef4; border-radius: 5px; overflow: hidden; }
+.mes-task-card .task-bar i { display: block; height: 100%; background: #f08c00; }
+.task-bar { height: 9px; background: #e9eef4; border-radius: 5px; overflow: hidden; }
+.task-bar i { display: block; height: 100%; background: #f08c00; }
+.mes-task-card .task-qty { margin-top: 5px; font-size: 12px; color: #6b7a90; }
+.mes-task-card .task-qty b { color: #a25c00; }
+.mes-task-card .task-actions { display: flex; gap: 9px; margin-top: 13px; }
+.mes-task-card .task-actions .btn { min-height: 46px; flex: 1; font-size: 16px; font-weight: 600; }
+
+/* 报工页 */
+.mr-wrap { max-width: 680px; }
+.mr-statusline { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin-bottom: 10px; }
+.mr-statusline .mini { color: #7d8a9e; font-size: 12px; }
+.mr-input { font-size: 22px; height: 60px; text-align: center; font-weight: 700; }
+.mr-label { font-size: 13px; font-weight: 600; color: #16233f; margin-bottom: 6px; }
+.mr-submit { height: 58px; font-size: 18px; width: 100%; font-weight: 700; }
+.mr-qty-tools { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 7px; }
+.mr-qty-tools button {
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid #d9e3ef;
+    border-radius: 8px;
+    background: #f8fafd;
+    color: #34506b;
+    font-size: 13px;
+    font-weight: 600;
+}
+.mr-qty-tools button:active { background: #e9f2ff; border-color: #0b5cad; }
+.mr-form-actions { display: flex; gap: 10px; margin-top: 16px; }
+.mr-form-actions .btn-back { min-width: 96px; height: 58px; line-height: 44px; }
+.mr-form-error {
+    margin-top: 13px;
+    padding: 10px 12px;
+    border: 1px solid #ffd2d2;
+    border-radius: 9px;
+    background: #fff3f3;
+    color: #a61e1e;
+    font-size: 13px;
+    line-height: 1.55;
+}
+.mr-form-success {
+    margin-top: 13px;
+    padding: 11px 12px;
+    border: 1px solid #c9efd6;
+    border-radius: 9px;
+    background: #effbf3;
+    color: #1c6b33;
+    font-size: 13px;
+    line-height: 1.55;
+}
+.mr-metrics { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.mr-metric {
+    flex: 1;
+    min-width: 92px;
+    padding: 9px 10px;
+    border-radius: 9px;
+    background: #f7fafd;
+    border: 1px solid #e7edf5;
+    text-align: center;
+}
+.mr-metric span { display: block; font-size: 11px; color: #7d8a9e; }
+.mr-metric b { display: block; margin-top: 2px; font-size: 18px; color: #16233f; }
+
+/* 离线队列抽屉 */
+.mes-queue-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1080;
+    background: rgba(12, 24, 43, .42);
+    backdrop-filter: blur(2px);
+}
+.mes-queue-panel {
+    position: fixed;
+    z-index: 1090;
+    top: 0;
+    right: 0;
+    width: min(430px, 94vw);
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    box-shadow: -18px 0 44px rgba(9, 24, 45, .2);
+    transform: translateX(105%);
+    transition: transform .22s ease;
+}
+.mes-queue-panel.is-open { transform: translateX(0); }
+.mes-queue-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 18px 17px 13px;
+    border-bottom: 1px solid #e7edf5;
+}
+.mes-queue-head b { display: block; font-size: 17px; color: #16233f; }
+.mes-queue-head span { display: block; margin-top: 3px; font-size: 12px; color: #7d8a9e; }
+.mes-queue-close {
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 9px;
+    background: #f2f5f9;
+    color: #4a5568;
+    font-size: 23px;
+    line-height: 1;
+}
+.mes-queue-summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 17px;
+    border-bottom: 1px solid #eff3f8;
+    flex-wrap: wrap;
+}
+.mes-queue-pill {
+    padding: 6px 9px;
+    border-radius: 999px;
+    background: #edf5ff;
+    color: #0b4e93;
+    font-size: 12px;
+}
+.mes-queue-pill.is-failed { background: #fff0f0; color: #a61e1e; }
+.mes-queue-summary .btn { margin-left: auto; }
+.mes-queue-section { padding: 13px 17px 0; }
+.mes-queue-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #4a5568;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    margin-bottom: 7px;
+}
+.mes-queue-clear { border: 0; background: transparent; color: #7d8a9e; font-size: 12px; }
+.mes-queue-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.mes-queue-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 10px;
+    border: 1px solid #e5ecf5;
+    border-radius: 9px;
+    background: #fbfdff;
+}
+.mes-queue-item.is-failed { border-color: #ffdcdc; background: #fff8f8; }
+.mes-queue-main { min-width: 0; flex: 1; }
+.mes-queue-main b { display: block; font-size: 13px; color: #16233f; }
+.mes-queue-main span { display: block; margin-top: 2px; font-size: 12px; color: #6b7a90; }
+.mes-queue-main time { display: block; margin-top: 3px; font-size: 11px; color: #98a5b8; }
+.mes-queue-del {
+    flex: 0 0 auto;
+    border: 1px solid #e2e9f2;
+    border-radius: 7px;
+    background: #fff;
+    color: #6b7a90;
+    font-size: 12px;
+    padding: 5px 8px;
+}
+.mes-queue-empty {
+    margin: 18px 17px;
+    padding: 24px 10px;
+    text-align: center;
+    border: 1px dashed #dce6f2;
+    border-radius: 10px;
+    color: #8a97a8;
+    font-size: 13px;
+}
+.mes-queue-foot {
+    margin-top: auto;
+    padding: 12px 17px calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid #eff3f8;
+    color: #8a97a8;
+    font-size: 11px;
+    line-height: 1.6;
+}
+.mes-mobile-toast {
+    position: fixed;
+    z-index: 1100;
+    left: 50%;
+    bottom: calc(22px + env(safe-area-inset-bottom));
+    max-width: min(520px, calc(100vw - 28px));
+    padding: 11px 16px;
+    border-radius: 10px;
+    background: #16233f;
+    color: #fff;
+    font-size: 13px;
+    line-height: 1.5;
+    box-shadow: 0 10px 30px rgba(9, 24, 45, .26);
+    transform: translate(-50%, 18px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease;
+}
+.mes-mobile-toast.is-show { opacity: 1; transform: translate(-50%, 0); }
+.mes-mobile-toast.is-error { background: #a61e1e; }
+
+@media (max-width: 640px) {
+    .mes-mobile-hero { align-items: flex-start; padding: 14px; gap: 11px; }
+    .mes-mobile-hero .hero-icon { width: 42px; height: 42px; flex-basis: 42px; font-size: 18px; }
+    .mes-mobile-hero .hero-actions { width: 100%; justify-content: flex-start; padding-left: 53px; }
+    .mes-queue-button { min-height: 40px; }
+    .mes-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .mes-kpi { padding: 10px 12px; }
+    .mes-kpi .num { font-size: 20px; line-height: 1.35; }
+    .mes-kpi .hint { font-size: 11px; }
+    .mr-wrap { max-width: none; }
+    .mr-form-actions {
+        position: sticky;
+        z-index: 20;
+        bottom: 0;
+        margin: 16px -14px -14px;
+        padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+        background: rgba(255, 255, 255, .96);
+        border-top: 1px solid #e7edf5;
+        backdrop-filter: blur(7px);
+    }
+    .mr-form-actions .btn { min-height: 56px; }
+    .mr-form-actions .btn-back { min-width: 82px; }
+}
+
+@media (max-width: 390px) {
+    .mes-mobile-hero .hero-main b { font-size: 15px; }
+    .mes-mobile-hero .hero-main span { font-size: 11.5px; }
+    .mes-connectivity, .mes-queue-button { font-size: 12px; }
+    .mr-input { height: 58px; }
+}

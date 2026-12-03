@@ -25,6 +25,8 @@ class ProductionReportRequest extends FormRequest
             'minutes' => ['nullable', 'integer', 'min:0', 'max:1440'],
             'shift_id' => ['required', 'integer', Rule::exists('mes.shifts', 'id')],
             'remark' => ['nullable', 'string', 'max:200'],
+            // 移动端离线队列的客户端幂等键；普通页面报工不传
+            'client_ref' => ['nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9._-]{8,64}$/'],
         ];
     }
 
@@ -47,6 +49,7 @@ class ProductionReportRequest extends FormRequest
             'minutes' => '工时',
             'shift_id' => '班次',
             'remark' => '备注',
+            'client_ref' => '离线报工标识',
         ];
     }
 

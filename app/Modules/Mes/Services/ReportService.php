@@ -27,7 +27,7 @@ class ReportService
     public function __construct(private readonly SkillService $skills) {}
 
     /**
-     * @param  array{ok_qty:float, defect_qty:float, minutes:int, shift_id?:?int, remark?:?string}  $data
+     * @param  array{ok_qty:float, defect_qty:float, minutes:int, shift_id?:?int, remark?:?string, client_ref?:?string}  $data
      */
     public function create(WorkOrderOperation $operation, array $data, ?int $userId): ProductionReport
     {
@@ -47,6 +47,7 @@ class ReportService
                 'minutes' => (int) ($data['minutes'] ?? 0),
                 'reported_at' => now(),
                 'remark' => $data['remark'] ?? null,
+                'client_ref' => $data['client_ref'] ?? null,
             ]);
 
             $operation->done_qty = (float) $operation->done_qty + $ok;

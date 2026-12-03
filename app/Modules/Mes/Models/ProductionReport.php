@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class ProductionReport extends BaseModel
 {
-    protected $fillable = ['work_order_id', 'operation_id', 'user_id', 'shift_id', 'ok_qty', 'defect_qty', 'minutes', 'reported_at', 'remark'];
+    protected $fillable = ['work_order_id', 'operation_id', 'user_id', 'shift_id', 'ok_qty', 'defect_qty', 'minutes', 'reported_at', 'remark', 'client_ref'];
 
     protected $casts = ['ok_qty' => 'decimal:3', 'defect_qty' => 'decimal:3', 'minutes' => 'integer', 'reported_at' => 'datetime'];
 

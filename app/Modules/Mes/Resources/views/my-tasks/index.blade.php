@@ -1,9 +1,30 @@
 @extends('mes::layouts.app')
 
-@section('title', '我的任务')
-@section('sub', $isAdmin ? '管理员视角：全车间在制工序' : '派给我的工序，报工后自动推进')
+@section('title', '移动报工台')
+@section('sub', $isAdmin ? '管理员视角：全车间在制工序 · 手机/平板可直接报工' : '派给我的工序 · 断网自动暂存，联网自动补传')
+@section('body_class', 'mes-mobile-hub-page')
+
+@push('styles')
+<link rel="stylesheet" href="{{ asset('assets/mes/mobile-report.css') }}">
+@endpush
 
 @section('content')
+    <div class="mes-mobile-hero">
+        <div class="hero-icon"><i class="fa-solid fa-tablet-screen-button"></i></div>
+        <div class="hero-main">
+            <b>移动报工台</b>
+            <span>车间手机 / 平板浏览器直接报工；断网先存本机，恢复网络后按顺序补传，不重复入账。</span>
+        </div>
+        <div class="hero-actions">
+            <span class="mes-connectivity" data-mes-connectivity>在线</span>
+            <button type="button" class="mes-queue-button" data-mes-queue-button>
+                <i class="fa-solid fa-cloud-arrow-up"></i> 离线队列 <b data-mes-queue-count>0</b>
+            </button>
+        </div>
+    </div>
+    <div class="mes-mobile-banner" data-mes-offline-banner hidden></div>
+    <div class="mes-card" data-mes-sync-note hidden style="margin-bottom:14px; padding:10px 13px; color:#1c6b33; background:#effbf3; border:1px solid #c9efd6"></div>
+
     <div class="mes-kpis">
         <div class="mes-kpi">
             <div class="lbl">待开工</div>
@@ -40,7 +61,11 @@
                 <a class="btn btn-sm btn-light" href="{{ route('mes.my-tasks.index') }}">清空</a>
             @endif
             <span class="mini" style="margin-left:auto">
-                {{ $scanCode !== '' ? '当前只显示扫码命中的那张工单' : '扫码枪扫完自动回车即可，跳到 <a href="' . route('mes.scan.index') . '">扫码采集</a> 可用摄像头' }}
+                @if ($scanCode !== '')
+                    当前只显示扫码命中的那张工单
+                @else
+                    扫码枪扫完自动回车即可，跳到 <a href="{{ route('mes.scan.index') }}">扫码采集</a> 可用摄像头
+                @endif
             </span>
         </form>
         @if ($scanHit && ! $scanHit['ok'])
@@ -70,6 +95,7 @@
             @endif
         </div>
 
+        <div class="mes-task-list">
         @forelse ($ops as $op)
             @php
                 $done = (float) $op->done_qty;
@@ -77,16 +103,16 @@
                 $rate = $plan > 0 ? min(100, (int) round($done / $plan * 100)) : 0;
                 $remain = max(0, $plan - $done);
             @endphp
-            <div style="border:1px solid #e3e9f2; border-radius:10px; padding:14px; margin-bottom:12px; background:#fff">
-                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap">
+            <div class="mes-task-card">
+                <div class="task-top">
                     <div>
-                        <div style="font-family:ui-monospace,Consolas,monospace; font-size:13px; color:#6b7a90">
+                        <div class="task-order">
                             {{ $op->workOrder?->order_no }} · 优先级 P{{ $op->workOrder?->priority }}
                         </div>
-                        <div style="font-size:16px; font-weight:600; color:#16233f; margin-top:2px">
+                        <div class="task-name">
                            {{ $op->op_no }} {{ $op->op_name }}
                         </div>
-                        <div style="font-size:13px; color:#6b7a90; margin-top:2px">
+                        <div class="task-meta">
                             {{ $op->workOrder?->product?->name }} · {{ $op->workCenter?->name ?? '未指定工作中心' }}
                         </div>
                     </div>
@@ -97,17 +123,18 @@
                     </div>
                 </div>
 
-                <div style="display:flex; align-items:center; gap:12px; margin-top:10px; flex-wrap:wrap">
-                    <div style="flex:1; min-width:180px">
-                        <div style="height:8px; background:#e9eef4; border-radius:4px; overflow:hidden">
-                            <div style="height:100%; width:{{ $rate }}%; background:{{ $rate >= 100 ? '#2f9e44' : '#f08c00' }}"></div>
-                        </div>
-                        <div style="font-size:12px; color:#6b7a90; margin-top:4px">
-                            已做 {{ rtrim(rtrim(number_format($done, 3), '0'), '.') }} / {{ rtrim(rtrim(number_format($plan, 3), '0'), '.') }}
-                            · 还剩 <b style="color:#a25c00">{{ rtrim(rtrim(number_format($remain, 3), '0'), '.') }}</b>
-                        </div>
+                <div class="task-progress">
+                    <div class="task-bar"><i style="width:{{ $rate }}%; background:{{ $rate >= 100 ? '#2f9e44' : '#f08c00' }}"></i></div>
+                    <div class="task-qty">
+                        已做 {{ rtrim(rtrim(number_format($done, 3), '0'), '.') }} / {{ rtrim(rtrim(number_format($plan, 3), '0'), '.') }}
+                        · 还剩 <b>{{ rtrim(rtrim(number_format($remain, 3), '0'), '.') }}</b>
                     </div>
-                    <a class="btn btn-primary btn-lg" style="min-width:150px" href="{{ route('mes.my-tasks.report', $op) }}">去报工</a>
+                </div>
+
+                <div class="task-actions">
+                    <a class="btn btn-primary" href="{{ route('mes.my-tasks.report', $op) }}">
+                        <i class="fa-solid fa-pen-to-square"></i> 去报工
+                    </a>
                 </div>
             </div>
         @empty
@@ -119,7 +146,19 @@
                 @endif
             </div>
         @endforelse
+        </div>
 
         <div style="margin-top:6px">{{ $ops->links() }}</div>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+window.MES_MOBILE_REPORT = {
+    page: 'index',
+    csrf: @json(csrf_token()),
+    redirectUrl: @json(route('mes.my-tasks.index'))
+};
+</script>
+<script src="{{ asset('assets/mes/mobile-report.js') }}"></script>
+@endpush

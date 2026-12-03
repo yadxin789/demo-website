@@ -118,6 +118,8 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                 Route::get('my-tasks', [MyTaskController::class, 'index'])->name('my-tasks.index');
                 Route::get('my-tasks/{operation}', [MyTaskController::class, 'report'])
                     ->whereNumber('operation')->name('my-tasks.report');
+                Route::post('my-tasks/{operation}/report-json', [MyTaskController::class, 'submitReport'])
+                    ->whereNumber('operation')->name('my-tasks.report-json');
             });
 
             // 扫码采集（P0 条码/RFID）：工作台 + 即时解析 + 父子批次绑定
