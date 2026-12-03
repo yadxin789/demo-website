@@ -71,6 +71,10 @@ class PermissionSeeder extends Seeder
         'equipment.view' => '查看设备',
         'equipment.manage' => '设备点检与报修',
 
+        // 能源与环境监控（P2）
+        'energy.view' => '查看水电汽能耗与环境温湿度/洁净度',
+        'energy.manage' => '手工补录能耗与环境读数',
+
         // 报表（按岗位相关统计拆分）
         'report.output' => '产量趋势报表',
         'report.yield' => '良率分析报表',

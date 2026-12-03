@@ -56,6 +56,7 @@ class RoleSeeder extends Seeder
             'shift.view',
             'shift.manage',
             'import.run',
+            'energy.view',
             'shared.notification',
         ],
         'leader' => [
@@ -86,6 +87,7 @@ class RoleSeeder extends Seeder
             'shift.view',
             'shift.manage',
             'shift.confirm',
+            'energy.view',
             'shared.notification',
         ],
         'inspector' => [
@@ -116,6 +118,8 @@ class RoleSeeder extends Seeder
             'report.oee',
             'org.view',
             'shift.view',
+            'energy.view',
+            'energy.manage',
             'shared.notification',
         ],
         'admin' => [
@@ -133,6 +137,8 @@ class RoleSeeder extends Seeder
             'shift.view',
             'shift.manage',
             'shift.confirm',
+            'energy.view',
+            'energy.manage',
             'shared.notification',
         ],
     ];

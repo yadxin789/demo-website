@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Mes\Http\Controllers\Api;
 
 use App\Modules\Mes\Http\Controllers\Controller;
+use App\Modules\Mes\Models\EnergyMeter;
+use App\Modules\Mes\Models\EnvironmentSensor;
 use App\Modules\Mes\Models\EquipmentTelemetry;
 use App\Modules\Mes\Models\Material;
 use App\Modules\Mes\Models\WorkOrder;
+use App\Modules\Mes\Services\EnergyService;
 use App\Modules\Mes\Services\MesIntegrationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,8 +25,10 @@ use Illuminate\Validation\Rule;
  */
 class IntegrationApiController extends Controller
 {
-    public function __construct(private readonly MesIntegrationService $service)
-    {
+    public function __construct(
+        private readonly MesIntegrationService $service,
+        private readonly EnergyService $energy,
+    ) {
     }
 
     public function health(): JsonResponse
@@ -37,6 +42,8 @@ class IntegrationApiController extends Controller
                 'materials' => Material::query()->count(),
                 'work_orders' => WorkOrder::query()->count(),
                 'telemetry' => EquipmentTelemetry::query()->count(),
+                'energy_meters' => EnergyMeter::query()->count(),
+                'environment_sensors' => EnvironmentSensor::query()->count(),
             ],
         ]);
     }
@@ -201,6 +208,94 @@ class IntegrationApiController extends Controller
         ]);
     }
 
+    public function energy(): JsonResponse
+    {
+        $rows = $this->energy->apiMeters();
+
+        return response()->json([
+            'ok' => true,
+            'data' => $rows,
+            'meta' => ['count' => count($rows), 'unit' => '按表计单位返回'],
+        ]);
+    }
+
+    public function energyReadings(Request $request): JsonResponse
+    {
+        $payload = $request->has('items')
+            ? ['items' => $request->input('items')]
+            : ['items' => [$request->all()]];
+
+        $validator = Validator::make($payload, [
+            'items' => ['required', 'array', 'min:1', 'max:100'],
+            'items.*.meter_code' => ['required', 'string', 'max:32', 'exists:mes.energy_meters,code'],
+            'items.*.reading_value' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            'items.*.reading_at' => ['nullable', 'date', 'before_or_equal:now'],
+            'items.*.source' => ['nullable', 'string', 'max:16'],
+            'items.*.note' => ['nullable', 'string', 'max:200'],
+            'items.*.external_ref' => ['nullable', 'string', 'max:64'],
+        ]);
+
+        if ($validator->fails()) {
+            return $this->invalid($validator->errors()->toArray());
+        }
+
+        $result = $this->energy->ingestEnergy($validator->validated()['items'], 'iot');
+
+        if ($result['errors'] !== []) {
+            return $this->invalidArray($result['errors']);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'data' => ['accepted' => $result['accepted'], 'duplicated' => $result['duplicated']],
+        ], $result['accepted'] > 0 ? 201 : 200);
+    }
+
+    public function environment(): JsonResponse
+    {
+        $rows = $this->energy->apiSensors();
+
+        return response()->json([
+            'ok' => true,
+            'data' => $rows,
+            'meta' => ['count' => count($rows)],
+        ]);
+    }
+
+    public function environmentReadings(Request $request): JsonResponse
+    {
+        $payload = $request->has('items')
+            ? ['items' => $request->input('items')]
+            : ['items' => [$request->all()]];
+
+        $validator = Validator::make($payload, [
+            'items' => ['required', 'array', 'min:1', 'max:100'],
+            'items.*.sensor_code' => ['required', 'string', 'max:32', 'exists:mes.environment_sensors,code'],
+            'items.*.temperature' => ['required', 'numeric', 'between:-40,80'],
+            'items.*.humidity' => ['required', 'numeric', 'between:0,100'],
+            'items.*.particle_count' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
+            'items.*.reading_at' => ['nullable', 'date', 'before_or_equal:now'],
+            'items.*.source' => ['nullable', 'string', 'max:16'],
+            'items.*.note' => ['nullable', 'string', 'max:200'],
+            'items.*.external_ref' => ['nullable', 'string', 'max:64'],
+        ]);
+
+        if ($validator->fails()) {
+            return $this->invalid($validator->errors()->toArray());
+        }
+
+        $result = $this->energy->ingestEnvironment($validator->validated()['items'], 'iot');
+
+        if ($result['errors'] !== []) {
+            return $this->invalidArray($result['errors']);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'data' => ['accepted' => $result['accepted'], 'duplicated' => $result['duplicated']],
+        ], $result['accepted'] > 0 ? 201 : 200);
+    }
+
     /** 演示用 Webhook 接收端：只回显事件与签名头，不落业务数据。 */
     public function webhookSink(Request $request): JsonResponse
     {
@@ -216,7 +311,7 @@ class IntegrationApiController extends Controller
         ]);
     }
 
-    /** @param array<string, array<int, string>> $errors */
+    /** @param array<int, array<int, string>> $errors */
     private function invalid(array $errors): JsonResponse
     {
         return response()->json([
@@ -224,6 +319,19 @@ class IntegrationApiController extends Controller
             'error' => [
                 'code' => 'validation_failed',
                 'message' => '请求参数校验失败。',
+                'details' => $errors,
+            ],
+        ], 422);
+    }
+
+    /** @param array<int, string> $errors */
+    private function invalidArray(array $errors): JsonResponse
+    {
+        return response()->json([
+            'ok' => false,
+            'error' => [
+                'code' => 'validation_failed',
+                'message' => $errors[0] ?? '请求参数校验失败。',
                 'details' => $errors,
             ],
         ], 422);

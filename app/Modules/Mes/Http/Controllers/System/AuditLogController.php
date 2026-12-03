@@ -39,6 +39,8 @@ class AuditLogController extends Controller
         AuditLog::ACTION_INTEGRATION_WEBHOOK_TOGGLE => 'Webhook 启停',
         AuditLog::ACTION_INTEGRATION_WEBHOOK_TEST => 'Webhook 测试',
         AuditLog::ACTION_INTEGRATION_WEBHOOK_DELETE => 'Webhook 删除',
+        AuditLog::ACTION_ENERGY_READING => '手工能耗读数',
+        AuditLog::ACTION_ENVIRONMENT_READING => '手工环境读数',
     ];
 
     public function index(Request $request): View

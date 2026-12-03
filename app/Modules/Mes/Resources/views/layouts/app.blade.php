@@ -46,6 +46,7 @@
     $canWip = $perm('wip.view');
     $canQuality = $perm('quality.view');
     $canEquip = $perm('equipment.view');
+    $canEnergy = $perm('energy.view');
     $canImport = $perm('import.run');
     $canOrg = $perm('org.view');
     $canShift = $perm('shift.view');
@@ -241,7 +242,7 @@
                     </a>
                 @endif
 
-                @if ($canQuality || $canEquip)
+                @if ($canQuality || $canEquip || $canEnergy)
                     <div class="grp">质量与设备</div>
                 @endif
                 @if ($canQuality)
@@ -276,6 +277,11 @@
                     </a>
                     <a class="{{ request()->routeIs('mes.maintenance.*') ? 'on' : '' }}" href="{{ route('mes.maintenance.plans') }}">
                         <i class="fa-solid fa-calendar-check"></i> 保养计划
+                    </a>
+                @endif
+                @if ($canEnergy)
+                    <a class="{{ request()->routeIs('mes.energy.*') ? 'on' : '' }}" href="{{ route('mes.energy.index') }}">
+                        <i class="fa-solid fa-bolt"></i> 能源与环境
                     </a>
                 @endif
 

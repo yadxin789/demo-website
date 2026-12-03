@@ -36,6 +36,8 @@ class AuditLog extends Model
     public const ACTION_INTEGRATION_WEBHOOK_TOGGLE = 'integration_webhook_toggle';
     public const ACTION_INTEGRATION_WEBHOOK_TEST = 'integration_webhook_test';
     public const ACTION_INTEGRATION_WEBHOOK_DELETE = 'integration_webhook_delete';
+    public const ACTION_ENERGY_READING = 'energy_reading';
+    public const ACTION_ENVIRONMENT_READING = 'environment_reading';
 
     public $timestamps = false;
 

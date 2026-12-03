@@ -29,6 +29,8 @@ Route::middleware(['module:mes', 'throttle:120,1'])
             Route::get('equipment/{equipmentCode}/telemetry', [IntegrationApiController::class, 'equipmentTelemetry'])
                 ->where('equipmentCode', '[A-Za-z0-9_-]+')
                 ->name('equipment.telemetry');
+            Route::get('energy', [IntegrationApiController::class, 'energy'])->name('energy.index');
+            Route::get('environment', [IntegrationApiController::class, 'environment'])->name('environment.index');
         });
 
         Route::middleware('integration.auth:write')->group(function () {
@@ -39,5 +41,7 @@ Route::middleware(['module:mes', 'throttle:120,1'])
 
         Route::middleware('integration.auth:iot')->group(function () {
             Route::post('iot/telemetry', [IntegrationApiController::class, 'telemetry'])->name('iot.telemetry');
+            Route::post('energy/readings', [IntegrationApiController::class, 'energyReadings'])->name('energy.readings');
+            Route::post('environment/readings', [IntegrationApiController::class, 'environmentReadings'])->name('environment.readings');
         });
     });

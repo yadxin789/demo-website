@@ -16,6 +16,7 @@ declare(strict_types=1);
 use App\Modules\Mes\Http\Controllers\ApsController;
 use App\Modules\Mes\Http\Controllers\Auth\LoginController;
 use App\Modules\Mes\Http\Controllers\DashboardController;
+use App\Modules\Mes\Http\Controllers\EnergyController;
 use App\Modules\Mes\Http\Controllers\AiController;
 use App\Modules\Mes\Http\Controllers\OfficeController;
 use App\Modules\Mes\Http\Controllers\WecomController;
@@ -254,6 +255,17 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                 Route::prefix('maintenance')->name('maintenance.')->group(function () {
                     Route::get('plans', [MaintenanceController::class, 'plans'])->name('plans');
                     Route::get('orders', [MaintenanceController::class, 'orders'])->name('orders');
+                });
+            });
+
+            // 能源与环境监控（P2-01）
+            Route::middleware('mes.permission:energy.view')->group(function () {
+                Route::get('energy', [EnergyController::class, 'index'])->name('energy.index');
+
+                Route::middleware('mes.permission:energy.manage')->group(function () {
+                    Route::post('energy/readings', [EnergyController::class, 'storeReading'])->name('energy.readings.store');
+                    Route::post('energy/environment-readings', [EnergyController::class, 'storeEnvironment'])
+                        ->name('energy.environment.store');
                 });
             });
 
