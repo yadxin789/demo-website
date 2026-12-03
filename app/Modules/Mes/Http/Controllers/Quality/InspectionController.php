@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Mes\Http\Controllers\Quality;
 
 use App\Modules\Mes\Http\Controllers\Controller;
+use App\Modules\Mes\Models\AuditLog;
 use App\Modules\Mes\Models\Defect;
 use App\Modules\Mes\Models\Inspection;
 use App\Modules\Mes\Services\InspectionService;
@@ -136,6 +137,15 @@ class InspectionController extends Controller
                 . "（Ac {$sample['accept_no']} / Re {$sample['reject_no']}）"
                 . ($sample['verdict'] === 'pass' ? '，整批接收。' : '，整批拒收。');
         }
+
+        AuditLog::record(AuditLog::ACTION_INSPECTION_SUBMIT, "检验提交：{$inspection->inspection_no} / {$result['overall']}", [
+            'inspection_id' => $inspection->id,
+            'overall' => $result['overall'],
+            'ok' => $result['ok'],
+            'ng' => $result['ng'],
+            'defect_no' => $result['defect_no'] ?? null,
+            'quarantine_no' => $result['quarantine_no'] ?? null,
+        ]);
 
         return redirect()
             ->route('mes.quality.inspections.show', $inspection)

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Mes\Http\Controllers;
 
+use App\Modules\Mes\Models\AuditLog;
 use App\Modules\Mes\Models\MaterialIssue;
 use App\Modules\Mes\Models\MaterialIssueLine;
 use App\Modules\Mes\Models\WorkOrder;
@@ -132,6 +133,13 @@ class MaterialIssueController extends Controller
             $msg .= ' 有 ' . count($result['shortage']) . ' 行库存不足未发：'
                 . implode('、', array_map(fn ($s) => "{$s['code']}（要 {$s['want']}，库存 {$s['stock']}）", $result['shortage']));
         }
+
+        AuditLog::record(AuditLog::ACTION_MATERIAL_ISSUE, "发料：{$issue->issue_no}", [
+            'material_issue_id' => $issue->id,
+            'issued' => $result['issued'],
+            'partial' => $result['partial'],
+            'shortage' => count($result['shortage']),
+        ]);
 
         return redirect()
             ->route('mes.issues.show', $issue)

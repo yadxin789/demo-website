@@ -16,7 +16,19 @@ class AuditLog extends Model
     public const ACTION_PAYMENT_SETTINGS = 'payment_settings';
     public const ACTION_BACKUP_CREATE = 'backup_create';
     public const ACTION_BACKUP_DOWNLOAD = 'backup_download';
+    public const ACTION_BACKUP_RESTORE = 'backup_restore';
     public const ACTION_CACHE_CLEAR = 'cache_clear';
+    public const ACTION_HISTORY_PURGE = 'history_purge';
+    public const ACTION_TRASH_RESTORE = 'trash_restore';
+    public const ACTION_TRASH_FORCE_DELETE = 'trash_force_delete';
+    public const ACTION_MASTER_DELETE = 'master_delete';
+    public const ACTION_WORK_ORDER_RELEASE = 'work_order_release';
+    public const ACTION_PRODUCTION_REPORT = 'production_report';
+    public const ACTION_MATERIAL_ISSUE = 'material_issue';
+    public const ACTION_INSPECTION_SUBMIT = 'inspection_submit';
+    public const ACTION_EQUIPMENT_REPAIR = 'equipment_repair';
+    public const ACTION_SHIFT_HANDOVER = 'shift_handover';
+    public const ACTION_SHIFT_CONFIRM = 'shift_confirm';
 
     public $timestamps = false;
 

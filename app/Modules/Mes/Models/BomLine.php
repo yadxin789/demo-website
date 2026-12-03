@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Mes\Models;
 
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -15,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class BomLine extends BaseModel
 {
+    use SoftDeletes;
+
     protected $fillable = ['bom_id', 'component_material_id', 'qty_per', 'loss_rate', 'seq'];
 
     protected $casts = ['qty_per' => 'decimal:4', 'loss_rate' => 'decimal:4'];

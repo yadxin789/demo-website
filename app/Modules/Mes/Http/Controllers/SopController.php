@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Mes\Http\Controllers;
 
+use App\Modules\Mes\Models\AuditLog;
 use App\Modules\Mes\Models\Routing;
 use App\Modules\Mes\Models\SopDocument;
 use Illuminate\Http\RedirectResponse;
@@ -145,14 +146,17 @@ class SopController extends Controller
     public function destroy(SopDocument $sop): RedirectResponse
     {
         $routingId = $sop->operation?->routing_id;
+        $code = $sop->code;
 
-        if ($sop->hasFile()) {
-            Storage::disk('local')->delete($sop->file_path);
-        }
+        // 软删除保留附件，回收站恢复后仍可下载；彻底删除时才移除文件。
         $sop->delete();
 
+        AuditLog::record(AuditLog::ACTION_MASTER_DELETE, "删除 SOP：{$code}", [
+            'type' => 'sop', 'id' => $sop->id,
+        ]);
+
         return redirect()->route('mes.sop.index', ['routing' => $routingId])
-            ->with('status', "已删除 SOP：{$sop->code}");
+            ->with('status', "已将 SOP {$code} 移入回收站。");
     }
 
     /** 下载附件；没有附件时把正文导出成 txt，现场也能拿 */

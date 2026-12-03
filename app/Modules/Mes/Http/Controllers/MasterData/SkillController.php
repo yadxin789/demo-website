@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Mes\Http\Controllers\MasterData;
 
 use App\Modules\Mes\Http\Controllers\Controller;
+use App\Modules\Mes\Models\AuditLog;
 use App\Modules\Mes\Models\Skill;
 use App\Modules\Mes\Models\User;
 use App\Modules\Mes\Models\UserSkill;
@@ -98,7 +99,11 @@ class SkillController extends Controller
         $name = $certification->skill?->name ?? '技能';
         $certification->delete();
 
-        return back()->with('status', "已撤销「{$name}」持证记录。");
+        AuditLog::record(AuditLog::ACTION_MASTER_DELETE, "撤销持证：{$name}", [
+            'type' => 'certification', 'id' => $certification->id,
+        ]);
+
+        return back()->with('status', "已将「{$name}」持证记录移入回收站，可在后台恢复。");
     }
 
     /** @return array<string, mixed> */

@@ -7,6 +7,7 @@ namespace App\Modules\Mes\Http\Controllers\MasterData;
 use App\Modules\Mes\Http\Controllers\Controller;
 use App\Modules\Mes\Http\Requests\Master\BomLineRequest;
 use App\Modules\Mes\Http\Requests\Master\BomRequest;
+use App\Modules\Mes\Models\AuditLog;
 use App\Modules\Mes\Models\Bom;
 use App\Modules\Mes\Models\BomLine;
 use App\Modules\Mes\Models\Material;
@@ -137,7 +138,11 @@ class BomController extends Controller
         $bom->lines()->delete();
         $bom->delete();
 
-        return redirect()->route('mes.master.boms.index')->with('status', "BOM {$code} 已删除（含全部组件行）。");
+        AuditLog::record(AuditLog::ACTION_MASTER_DELETE, "删除 BOM：{$code}", [
+            'type' => 'bom', 'id' => $bom->id,
+        ]);
+
+        return redirect()->route('mes.master.boms.index')->with('status', "BOM {$code} 已移入回收站（含组件行），可在后台回收站恢复。");
     }
 
     public function addLine(BomLineRequest $request, Bom $bom): RedirectResponse

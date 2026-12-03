@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Mes\Models;
 
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -15,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class RoutingOperation extends BaseModel
 {
+    use SoftDeletes;
+
     protected $fillable = ['routing_id', 'op_no', 'op_name', 'work_center_id', 'std_minutes', 'inspection_required', 'required_skills'];
 
     protected $casts = ['std_minutes' => 'decimal:2', 'inspection_required' => 'bool', 'required_skills' => 'array'];

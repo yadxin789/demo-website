@@ -6,6 +6,7 @@ namespace App\Modules\Mes\Http\Controllers;
 
 use App\Modules\Mes\Http\Requests\ProductionReportRequest;
 use App\Modules\Mes\Http\Requests\WorkOrderRequest;
+use App\Modules\Mes\Models\AuditLog;
 use App\Modules\Mes\Models\Shift;
 use App\Modules\Mes\Models\WorkOrder;
 use App\Modules\Mes\Models\WorkOrderOperation;
@@ -180,6 +181,13 @@ class WorkOrderController extends Controller
     {
         $result = $this->service->release($workOrder);
 
+        if ($result['ok']) {
+            AuditLog::record(AuditLog::ACTION_WORK_ORDER_RELEASE, "工单下达：{$workOrder->order_no}", [
+                'work_order_id' => $workOrder->id,
+                'plan_qty' => (float) $workOrder->plan_qty,
+            ]);
+        }
+
         return redirect()
             ->route('mes.work-orders.show', $workOrder)
             ->with($result['ok'] ? 'status' : 'error', $result['message']);
@@ -235,6 +243,14 @@ class WorkOrderController extends Controller
         $report = $this->reporter->create($operation, $data, auth('mes')->id());
 
         $workOrder->refresh();
+
+        AuditLog::record(AuditLog::ACTION_PRODUCTION_REPORT, "工序报工：{$workOrder->order_no} / {$operation->op_no}", [
+            'work_order_id' => $workOrder->id,
+            'operation_id' => $operation->id,
+            'ok_qty' => (float) $report->ok_qty,
+            'defect_qty' => (float) $report->defect_qty,
+            'minutes' => (int) $report->minutes,
+        ]);
 
         $fmt = fn ($v) => rtrim(rtrim(number_format((float) $v, 3), '0'), '.');
 

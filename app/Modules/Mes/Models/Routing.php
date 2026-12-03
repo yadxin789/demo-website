@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Mes\Models;
 
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -15,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Routing extends BaseModel
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'code', 'product_material_id', 'version', 'status',
         'effective_from', 'effective_to', 'ecn_id',

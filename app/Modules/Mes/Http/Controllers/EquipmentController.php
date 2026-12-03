@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Mes\Http\Controllers;
 
+use App\Modules\Mes\Models\AuditLog;
 use App\Modules\Mes\Models\Equipment;
 use App\Modules\Mes\Models\EquipmentCheck;
 use App\Modules\Mes\Models\EquipmentRepair;
@@ -178,6 +179,12 @@ class EquipmentController extends Controller
         ]);
 
         $equipment->update(['status' => 'repairing']);
+
+        AuditLog::record(AuditLog::ACTION_EQUIPMENT_REPAIR, "设备报修：{$equipment->code}", [
+            'equipment_id' => $equipment->id,
+            'repair_id' => $repair->id,
+            'downtime_reason' => $repair->downtime_reason,
+        ]);
 
         return redirect()->route('mes.equipment.show', $equipment)
             ->with('status', "已报修：{$repair->fault_desc}。设备已置为维修中，修好后在报修记录里点「修复」。");

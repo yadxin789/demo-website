@@ -7,6 +7,7 @@ namespace App\Modules\Mes\Http\Controllers\MasterData;
 use App\Modules\Mes\Http\Controllers\Controller;
 use App\Modules\Mes\Http\Requests\Master\RoutingOperationRequest;
 use App\Modules\Mes\Http\Requests\Master\RoutingRequest;
+use App\Modules\Mes\Models\AuditLog;
 use App\Modules\Mes\Models\Material;
 use App\Modules\Mes\Models\Routing;
 use App\Modules\Mes\Models\RoutingOperation;
@@ -110,7 +111,11 @@ class RoutingController extends Controller
         $routing->operations()->delete();
         $routing->delete();
 
-        return redirect()->route('mes.master.routings.index')->with('status', "工艺路线 {$code} 已删除（含全部工序）。");
+        AuditLog::record(AuditLog::ACTION_MASTER_DELETE, "删除工艺路线：{$code}", [
+            'type' => 'routing', 'id' => $routing->id,
+        ]);
+
+        return redirect()->route('mes.master.routings.index')->with('status', "工艺路线 {$code} 已移入回收站（含工序），可在后台回收站恢复。");
     }
 
     public function addOperation(RoutingOperationRequest $request, Routing $routing): RedirectResponse

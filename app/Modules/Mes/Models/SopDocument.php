@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Mes\Models;
 
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -13,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class SopDocument extends BaseModel
 {
+    use SoftDeletes;
+
     public const STATUS = ['active' => '生效', 'draft' => '草稿', 'obsolete' => '作废'];
 
     protected $fillable = [

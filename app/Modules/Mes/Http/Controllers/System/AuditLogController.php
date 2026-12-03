@@ -19,7 +19,19 @@ class AuditLogController extends Controller
         AuditLog::ACTION_PAYMENT_SETTINGS => '支付配置保存',
         AuditLog::ACTION_BACKUP_CREATE => '备份创建',
         AuditLog::ACTION_BACKUP_DOWNLOAD => '备份下载',
+        AuditLog::ACTION_BACKUP_RESTORE => '备份还原',
         AuditLog::ACTION_CACHE_CLEAR => '缓存清理',
+        AuditLog::ACTION_HISTORY_PURGE => '历史清理',
+        AuditLog::ACTION_TRASH_RESTORE => '回收站恢复',
+        AuditLog::ACTION_TRASH_FORCE_DELETE => '回收站彻底删除',
+        AuditLog::ACTION_MASTER_DELETE => '主数据删除',
+        AuditLog::ACTION_WORK_ORDER_RELEASE => '工单下达',
+        AuditLog::ACTION_PRODUCTION_REPORT => '工序报工',
+        AuditLog::ACTION_MATERIAL_ISSUE => '物料发料',
+        AuditLog::ACTION_INSPECTION_SUBMIT => '检验提交',
+        AuditLog::ACTION_EQUIPMENT_REPAIR => '设备报修',
+        AuditLog::ACTION_SHIFT_HANDOVER => '交接建单',
+        AuditLog::ACTION_SHIFT_CONFIRM => '接班确认',
     ];
 
     public function index(Request $request): View

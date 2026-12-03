@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Mes\Services;
 
+use App\Modules\Mes\Models\AuditLog;
 use App\Modules\Mes\Models\Equipment;
 use App\Modules\Mes\Models\Inspection;
 use App\Modules\Mes\Models\ProductionLine;
@@ -228,6 +229,12 @@ class ShiftService
             ]);
         }
 
+        AuditLog::record(AuditLog::ACTION_SHIFT_HANDOVER, "创建交接单：{$schedule->label}", [
+            'handover_id' => $handover->id,
+            'schedule_id' => $schedule->id,
+            'items' => $sort,
+        ]);
+
         return $handover;
     }
 
@@ -242,6 +249,11 @@ class ShiftService
             'confirmed_at' => $this->localNow()->format('Y-m-d H:i:s'),
             'confirmed_by' => $userId,
         ])->save();
+
+        AuditLog::record(AuditLog::ACTION_SHIFT_CONFIRM, "接班确认：交接单 #{$handover->id}", [
+            'handover_id' => $handover->id,
+            'schedule_id' => $handover->schedule_id,
+        ]);
     }
 
     public function itemStats(?int $handoverId = null): array

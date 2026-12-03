@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Mes\Models;
 
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class UserSkill extends BaseModel
 {
+    use SoftDeletes;
+
     public const WARN_DAYS = 30;
 
     protected $fillable = ['user_id', 'skill_id', 'level', 'certified_at', 'expires_at', 'certificate_no', 'source'];

@@ -29,6 +29,7 @@ use App\Modules\Mes\Http\Controllers\ProfileController;
 use App\Modules\Mes\Http\Controllers\SopController;
 use App\Modules\Mes\Http\Controllers\System\AdminOpsController;
 use App\Modules\Mes\Http\Controllers\System\AuditLogController;
+use App\Modules\Mes\Http\Controllers\System\RecycleBinController;
 use App\Modules\Mes\Http\Controllers\TraceController;
 use App\Modules\Mes\Http\Controllers\ShiftHandoverController;
 use App\Modules\Mes\Http\Controllers\ShiftScheduleController;
@@ -563,12 +564,22 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
             Route::get('admin/audit-logs', [AuditLogController::class, 'index'])->name('admin.audit-logs');
             Route::get('admin/backup', [AdminOpsController::class, 'backups'])->name('admin.backup');
             Route::post('admin/backup', [AdminOpsController::class, 'backupStore'])->name('admin.backup.store');
+            Route::post('admin/backup/{backup}/restore', [AdminOpsController::class, 'restoreBackup'])
+                ->where('backup', 'mes-backup-[0-9]{8}-[0-9]{6}\.sqlite')
+                ->name('admin.backup.restore');
             Route::get('admin/backup/{backup}/download', [AdminOpsController::class, 'backupDownload'])
                 ->where('backup', 'mes-backup-[0-9]{8}-[0-9]{6}\.sqlite')
                 ->name('admin.backup.download');
             Route::get('admin/purge', [AdminOpsController::class, 'purge'])->name('admin.purge');
             Route::post('admin/purge/clear-cache', [AdminOpsController::class, 'clearCache'])->name('admin.purge.clear-cache');
-            Route::get('admin/trash', [AdminOpsController::class, 'trash'])->name('admin.trash');
+            Route::post('admin/purge/history', [AdminOpsController::class, 'purgeHistory'])->name('admin.purge.history');
+            Route::get('admin/trash', [RecycleBinController::class, 'index'])->name('admin.trash');
+            Route::post('admin/trash/{type}/{id}/restore', [RecycleBinController::class, 'restore'])
+                ->whereIn('type', ['bom', 'routing', 'sop', 'certification'])
+                ->whereNumber('id')->name('admin.trash.restore');
+            Route::delete('admin/trash/{type}/{id}', [RecycleBinController::class, 'forceDelete'])
+                ->whereIn('type', ['bom', 'routing', 'sop', 'certification'])
+                ->whereNumber('id')->name('admin.trash.force-delete');
         });
 
         // 站内聊天：真实群聊/私聊（2026-12-02 起不再使用占位页）
