@@ -9,6 +9,7 @@ use App\Modules\Mes\Services\DispatchService;
 use App\Modules\Mes\Services\InspectionService;
 use App\Modules\Mes\Services\IssueService;
 use App\Modules\Mes\Services\KanbanService;
+use App\Modules\Mes\Services\QuarantineService;
 use App\Modules\Mes\Services\ReportService;
 use App\Modules\Mes\Services\WorkOrderService;
 use Illuminate\Pagination\Paginator;
@@ -35,6 +36,7 @@ class MesServiceProvider extends ServiceProvider
             InspectionService::class,
             ApsService::class,
             KanbanService::class,
+            QuarantineService::class,
         ] as $service) {
             if (class_exists($service)) {
                 $this->app->singleton($service);

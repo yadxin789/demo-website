@@ -4,6 +4,7 @@
 @section('sub', '不合格品的数量、原因与处置：返工还是报废')
 
 @section('content')
+    @php($canManage = auth('mes')->user()?->can('quality.manage'))
     <div class="mes-kpis">
         <div class="mes-kpi {{ $stat['open'] > 0 ? 'bad' : '' }}">
             <div class="lbl">未结案</div>
@@ -44,7 +45,9 @@
                 </select>
                 <button class="btn btn-sm btn-outline-secondary">查询</button>
             </form>
-            <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#defectModal">+ 登记不良</button>
+            @if ($canManage)
+                <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#defectModal">+ 登记不良</button>
+            @endif
         </div>
 
         <table class="mes-table" style="font-size:13px">
@@ -71,8 +74,8 @@
                     <td style="color:#6b7a90">{{ $d->operation ? $d->operation->op_no . ' ' . $d->operation->op_name : '—' }}</td>
                     <td class="num" style="color:#c92a2a">{{ rtrim(rtrim(number_format((float) $d->qty, 3), '0'), '.') }}</td>
                     <td>
-                        <span class="mes-badge {{ $d->disposal === 'rework' ? 'b-progress' : 'b-bad' }}">
-                            {{ $d->disposal === 'rework' ? '返工' : '报废' }}
+                        <span class="mes-badge {{ $d->disposal === 'rework' ? 'b-progress' : ($d->disposal === 'scrap' ? 'b-bad' : ($d->disposal === 'concession' ? 'b-released' : 'b-done')) }}">
+                            {{ ['rework' => '返工', 'scrap' => '报废', 'concession' => '让步接收', 'release' => '合格放行'][$d->disposal] ?? '待评审' }}
                         </span>
                     </td>
                     <td style="color:#6b7a90; font-size:12px">{{ $d->cause ?: '—' }}</td>
@@ -83,17 +86,21 @@
                     </td>
                     <td>
                         @if ($d->status !== 'closed')
-                            <form method="post" action="{{ route('mes.quality.defects.rework', $d) }}" style="display:inline">
-                                @csrf
-                                <button class="btn btn-sm btn-outline-primary" onclick="return confirm('按这张工单的产品与不良数量建一张返工工单？')">转返工</button>
-                            </form>
-                            <form method="post" action="{{ route('mes.quality.defects.update', $d) }}" style="display:inline">
-                                @csrf
-                                @method('PUT')
-                                <input type="hidden" name="disposal" value="{{ $d->disposal }}">
-                                <input type="hidden" name="status" value="closed">
-                                <button class="btn btn-sm btn-link">结案</button>
-                            </form>
+                            @if ($canManage)
+                                <form method="post" action="{{ route('mes.quality.defects.rework', $d) }}" style="display:inline">
+                                    @csrf
+                                    <button class="btn btn-sm btn-outline-primary" onclick="return confirm('按这张工单的产品与不良数量建一张返工工单？')">转返工</button>
+                                </form>
+                                <form method="post" action="{{ route('mes.quality.defects.update', $d) }}" style="display:inline">
+                                    @csrf
+                                    @method('PUT')
+                                    <input type="hidden" name="disposal" value="{{ $d->disposal }}">
+                                    <input type="hidden" name="status" value="closed">
+                                    <button class="btn btn-sm btn-link">结案</button>
+                                </form>
+                            @else
+                                <span style="color:#a8b3c1; font-size:12px">待质检处置</span>
+                            @endif
                         @else
                             <span style="color:#a8b3c1; font-size:12px">已处理</span>
                         @endif
@@ -163,3 +170,4 @@
         </div>
     </div>
 @endsection
+

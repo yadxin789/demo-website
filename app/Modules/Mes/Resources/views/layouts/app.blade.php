@@ -170,6 +170,12 @@
                     <a class="{{ request()->routeIs('mes.quality.defects.*') ? 'on' : '' }}" href="{{ route('mes.quality.defects.index') }}">
                         <i class="fa-solid fa-triangle-exclamation"></i> 不良记录
                     </a>
+                    <a class="{{ request()->routeIs('mes.quality.quarantines.*') ? 'on' : '' }}" href="{{ route('mes.quality.quarantines.index') }}">
+                        <i class="fa-solid fa-box-archive"></i> 不合格品隔离
+                    </a>
+                    <a class="{{ request()->routeIs('mes.quality.mrb.*') ? 'on' : '' }}" href="{{ route('mes.quality.mrb.index') }}">
+                        <i class="fa-solid fa-users-rectangle"></i> MRB 评审
+                    </a>
                 @endif
                 @if ($canEquip)
                     <a class="{{ request()->routeIs('mes.equipment.*') ? 'on' : '' }}" href="{{ route('mes.equipment.index') }}">

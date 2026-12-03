@@ -8,6 +8,7 @@ use App\Modules\Mes\Http\Controllers\Controller;
 use App\Modules\Mes\Models\Defect;
 use App\Modules\Mes\Models\WorkOrder;
 use App\Modules\Mes\Models\WorkOrderOperation;
+use App\Modules\Mes\Services\QuarantineService;
 use App\Modules\Mes\Services\WorkOrderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,8 +32,10 @@ class DefectController extends Controller
         'FUNC-FAIL' => '功能不通',
     ];
 
-    public function __construct(private readonly WorkOrderService $orders)
-    {
+    public function __construct(
+        private readonly WorkOrderService $orders,
+        private readonly QuarantineService $quarantines,
+    ) {
     }
 
     public function index(Request $request): View
@@ -95,7 +98,12 @@ class DefectController extends Controller
 
         $defect = Defect::query()->create($data);
 
-        return back()->with('status', "不良已登记：{$defect->defect_code} × " . rtrim(rtrim(number_format((float) $defect->qty, 3), '0'), '.') . ' 件。');
+        // 登记即隔离（P0-02）：不良品进隔离区，等 MRB 评审再定最终处置
+        $quarantine = $this->quarantines->openForDefect($defect, 'defect', null, auth('mes')->id());
+
+        return back()->with('status', "不良已登记并进入隔离区：{$defect->defect_code} × "
+            . rtrim(rtrim(number_format((float) $defect->qty, 3), '0'), '.')
+            . " 件（隔离单 {$quarantine->quarantine_no}）。");
     }
 
     public function update(Request $request, Defect $defect): RedirectResponse
@@ -107,6 +115,15 @@ class DefectController extends Controller
         ]);
 
         $defect->update($data);
+
+        // 手工结案/处置不良时，对应隔离单一并收口，避免隔离区一直挂着
+        if (($data['status'] ?? '') === 'closed') {
+            $this->quarantines->closeForDefect(
+                $defect,
+                (string) ($data['disposal'] ?? 'scrap'),
+                '不良记录手工' . (($data['disposal'] ?? '') === 'rework' ? '转返工' : '处置') . '结案',
+            );
+        }
 
         return back()->with('status', "不良 {$defect->defect_code} 已更新。");
     }
@@ -139,6 +156,9 @@ class DefectController extends Controller
         ]);
 
         $defect->update(['disposal' => 'rework', 'status' => 'closed']);
+
+        // 隔离单同步收口为「转返工」
+        $this->quarantines->closeForDefect($defect, 'rework', "手工转返工，返工工单 {$rework->order_no}");
 
         return redirect()->route('mes.work-orders.show', $rework)
             ->with('status', "已生成返工工单 {$rework->order_no}（{$qty} 件），下达后即可派工。原不良记录已结案。");

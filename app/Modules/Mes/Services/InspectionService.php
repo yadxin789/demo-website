@@ -23,6 +23,10 @@ use Illuminate\Support\Facades\DB;
  */
 class InspectionService
 {
+    public function __construct(private readonly ?QuarantineService $quarantines = null)
+    {
+    }
+
     /**
      * 逐项判定。
      *
@@ -115,8 +119,9 @@ class InspectionService
         $items = (array) ($inspection->template?->items ?? []);
         $verdict = $this->judge($items, $actuals);
         $autoDefect = null;
+        $autoQuarantine = null;
 
-        DB::connection('mes')->transaction(function () use ($inspection, $verdict, $inspectorId, &$autoDefect) {
+        DB::connection('mes')->transaction(function () use ($inspection, $verdict, $inspectorId, &$autoDefect, &$autoQuarantine) {
             InspectionResult::query()->where('inspection_id', $inspection->id)->delete();
 
             foreach ($verdict['rows'] as $row) {
@@ -158,6 +163,10 @@ class InspectionService
                 'status' => 'open',
             ]);
 
+            // 判定不合格 → 自动进隔离区（P0-02），等 MRB 评审后再处置
+            $quarantine = $this->quarantines?->openForDefect($defect, 'inspection', (int) $inspection->id, $inspectorId);
+            $autoQuarantine = $quarantine?->quarantine_no;
+
             $autoDefect = '#'.$defect->id;
         });
 
@@ -166,6 +175,7 @@ class InspectionService
             'ng' => $verdict['ng'],
             'ok' => $verdict['ok'],
             'defect_no' => $autoDefect,
+            'quarantine_no' => $autoQuarantine,
         ];
     }
 

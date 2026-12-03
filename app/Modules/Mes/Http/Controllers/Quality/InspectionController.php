@@ -97,9 +97,13 @@ class InspectionController extends Controller
 
         $result = $this->service->submit($inspection, $actuals, (int) auth('mes')->id());
 
+        $quarantineNo = $result['quarantine_no'] ?? null;
+
         $msg = $result['overall'] === 'pass'
             ? "检验单 {$inspection->inspection_no} 判定合格（{$result['ok']} 项全过）。"
-            : "检验单 {$inspection->inspection_no} 判定不合格：{$result['ng']} 项超差，已自动登记不良 {$result['defect_no']}（数量先记 1 件，到不良记录页按实际修正后转返工）。";
+            : "检验单 {$inspection->inspection_no} 判定不合格：{$result['ng']} 项超差，已自动登记不良 {$result['defect_no']}"
+                . ($quarantineNo ? "，并开隔离单 {$quarantineNo}" : '')
+                . "（数量先记 1 件，到隔离区走 MRB 评审定处置）。";
 
         return redirect()
             ->route('mes.quality.inspections.show', $inspection)

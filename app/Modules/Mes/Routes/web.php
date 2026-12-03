@@ -39,6 +39,8 @@ use App\Modules\Mes\Http\Controllers\MyTaskController;
 use App\Modules\Mes\Http\Controllers\Quality\DefectController;
 use App\Modules\Mes\Http\Controllers\Quality\InspectionController;
 use App\Modules\Mes\Http\Controllers\Quality\InspectionTemplateController;
+use App\Modules\Mes\Http\Controllers\Quality\MrbController;
+use App\Modules\Mes\Http\Controllers\Quality\QuarantineController;
 use App\Modules\Mes\Http\Controllers\PlaceholderController;
 use App\Modules\Mes\Http\Controllers\ReportController;
 use App\Modules\Mes\Http\Controllers\ScanController;
@@ -278,9 +280,25 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                         Route::get('/', [InspectionTemplateController::class, 'index'])->name('index');
                     });
 
+                    // 不合格品隔离与 MRB：查看（P0-02）
+                    Route::get('quarantines', [QuarantineController::class, 'index'])->name('quarantines.index');
+                    Route::get('quarantines/{quarantine}', [QuarantineController::class, 'show'])
+                        ->whereNumber('quarantine')->name('quarantines.show');
+                    Route::get('mrb', [MrbController::class, 'index'])->name('mrb.index');
+                    Route::get('defects', [DefectController::class, 'index'])->name('defects.index');
+
                     Route::middleware('mes.permission:quality.manage')->group(function () {
                         Route::post('inspections/{inspection}', [InspectionController::class, 'submit'])
                             ->whereNumber('inspection')->name('inspections.submit');
+
+                        // 隔离单写入 / MRB 评审（P0-02）
+                        Route::get('quarantines/create', [QuarantineController::class, 'create'])->name('quarantines.create');
+                        Route::post('quarantines', [QuarantineController::class, 'store'])->name('quarantines.store');
+                        Route::post('quarantines/{quarantine}/release', [QuarantineController::class, 'release'])
+                            ->whereNumber('quarantine')->name('quarantines.release');
+                        Route::post('mrb', [MrbController::class, 'store'])->name('mrb.store');
+                        Route::post('mrb/{review}/conclude', [MrbController::class, 'conclude'])
+                            ->whereNumber('review')->name('mrb.conclude');
 
                         Route::prefix('templates')->name('templates.')->group(function () {
                             Route::post('/', [InspectionTemplateController::class, 'store'])->name('store');
@@ -288,7 +306,6 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                                 ->whereNumber('template')->name('update');
                         });
 
-                        Route::get('defects', [DefectController::class, 'index'])->name('defects.index');
                         Route::post('defects', [DefectController::class, 'store'])->name('defects.store');
                         Route::put('defects/{defect}', [DefectController::class, 'update'])
                             ->whereNumber('defect')->name('defects.update');
