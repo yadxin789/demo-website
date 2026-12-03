@@ -53,6 +53,8 @@ class RoleSeeder extends Seeder
             'wip.manage',
             'org.view',
             'org.manage',
+            'shift.view',
+            'shift.manage',
             'import.run',
             'shared.notification',
         ],
@@ -81,6 +83,9 @@ class RoleSeeder extends Seeder
             'report.yield',
             'report.labor',
             'org.view',
+            'shift.view',
+            'shift.manage',
+            'shift.confirm',
             'shared.notification',
         ],
         'inspector' => [
@@ -97,6 +102,7 @@ class RoleSeeder extends Seeder
             'sop.view',
             'report.yield',
             'org.view',
+            'shift.view',
             'shared.notification',
         ],
         'equipment' => [
@@ -109,6 +115,7 @@ class RoleSeeder extends Seeder
             'skill.view',
             'report.oee',
             'org.view',
+            'shift.view',
             'shared.notification',
         ],
         'admin' => [
@@ -123,6 +130,9 @@ class RoleSeeder extends Seeder
             'wip.manage',
             'org.view',
             'org.manage',
+            'shift.view',
+            'shift.manage',
+            'shift.confirm',
             'shared.notification',
         ],
     ];

@@ -16,6 +16,7 @@ use App\Modules\Mes\Services\QuarantineService;
 use App\Modules\Mes\Services\ReliabilityService;
 use App\Modules\Mes\Services\ReportService;
 use App\Modules\Mes\Services\SamplingService;
+use App\Modules\Mes\Services\ShiftService;
 use App\Modules\Mes\Services\SpcService;
 use App\Modules\Mes\Services\ToolingService;
 use App\Modules\Mes\Services\WorkOrderService;
@@ -50,6 +51,7 @@ class MesServiceProvider extends ServiceProvider
             AndonService::class,
             ToolingService::class,
             SamplingService::class,
+            ShiftService::class,
             OrgScope::class,
         ] as $service) {
             if (class_exists($service)) {

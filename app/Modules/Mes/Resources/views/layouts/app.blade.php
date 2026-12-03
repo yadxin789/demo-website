@@ -48,6 +48,8 @@
     $canEquip = $perm('equipment.view');
     $canImport = $perm('import.run');
     $canOrg = $perm('org.view');
+    $canShift = $perm('shift.view');
+    $currentShiftName = app(\App\Modules\Mes\Services\ShiftService::class)->currentShift()?->name ?? '非排班时间';
     $orgScope = app(\App\Modules\Mes\Services\OrgScope::class);
 
     $canOutput = $perm('report.output');
@@ -56,7 +58,7 @@
     $canOee = $perm('report.oee');
 
     $showFloor = $canWorkOrder || $canSchedule || $canReportLog || $canIssue || $canReceipt
-        || $canTrace || $canSop || $canKanban || $canAndon || $canWip;
+        || $canTrace || $canSop || $canKanban || $canAndon || $canWip || $canShift;
     $showReport = $canOutput || $canYield || $canLabor || $canOee;
 @endphp
 <div class="mes-shell">
@@ -132,6 +134,14 @@
                     @if ($canOrg)
                         <a class="{{ request()->routeIs('mes.organization.*') ? 'on' : '' }}" href="{{ route('mes.organization.index') }}">
                             <i class="fa-solid fa-sitemap"></i> 多工厂组织
+                        </a>
+                    @endif
+                    @if ($canShift)
+                        <a class="{{ request()->routeIs('mes.shifts.schedule.*') ? 'on' : '' }}" href="{{ route('mes.shifts.schedule.index') }}">
+                            <i class="fa-solid fa-calendar-check"></i> 排班表
+                        </a>
+                        <a class="{{ request()->routeIs('mes.shifts.handovers.*') ? 'on' : '' }}" href="{{ route('mes.shifts.handovers.index') }}">
+                            <i class="fa-solid fa-right-left"></i> 交接班
                         </a>
                     @endif
                     @if ($canSchedule)
@@ -359,7 +369,7 @@
                         <i class="fa-solid fa-sitemap me-1"></i>{{ $orgScope->label() }}
                     </a>
                 @endif
-                <span class="d-none d-md-inline">当前班次：<b>白班</b></span>
+                <span class="d-none d-md-inline">当前班次：<b>{{ $currentShiftName }}</b></span>
                 <div class="dropdown user-menu">
                     <button class="mes-user-toggle dropdown-toggle d-flex align-items-center gap-2"
                             type="button" id="mesUserMenu" data-bs-toggle="dropdown"

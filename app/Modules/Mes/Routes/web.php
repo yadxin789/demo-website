@@ -30,6 +30,8 @@ use App\Modules\Mes\Http\Controllers\SopController;
 use App\Modules\Mes\Http\Controllers\System\AdminOpsController;
 use App\Modules\Mes\Http\Controllers\System\AuditLogController;
 use App\Modules\Mes\Http\Controllers\TraceController;
+use App\Modules\Mes\Http\Controllers\ShiftHandoverController;
+use App\Modules\Mes\Http\Controllers\ShiftScheduleController;
 use App\Modules\Mes\Http\Controllers\WipController;
 use App\Modules\Mes\Http\Controllers\OrganizationController;
 use App\Modules\Mes\Http\Controllers\MasterData\BomController;
@@ -340,6 +342,33 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                     Route::post('shifts', [ShiftController::class, 'store'])->name('shifts.store');
                     Route::put('shifts/{shift}', [ShiftController::class, 'update'])
                         ->whereNumber('shift')->name('shifts.update');
+                });
+            });
+
+            // 排班与交接班（P1-06）
+            Route::middleware('mes.permission:shift.view')->group(function () {
+                Route::prefix('shifts')->name('shifts.')->group(function () {
+                    Route::get('schedule', [ShiftScheduleController::class, 'index'])->name('schedule.index');
+                    Route::get('handovers', [ShiftHandoverController::class, 'index'])->name('handovers.index');
+                    Route::get('handovers/create', [ShiftHandoverController::class, 'create'])->name('handovers.create');
+                    Route::get('handovers/{handover}', [ShiftHandoverController::class, 'show'])
+                        ->whereNumber('handover')->name('handovers.show');
+
+                    Route::middleware('mes.permission:shift.manage')->group(function () {
+                        Route::post('schedule', [ShiftScheduleController::class, 'store'])->name('schedule.store');
+                        Route::put('schedule/{schedule}', [ShiftScheduleController::class, 'update'])
+                            ->whereNumber('schedule')->name('schedule.update');
+                        Route::post('handovers', [ShiftHandoverController::class, 'store'])->name('handovers.store');
+                        Route::post('handovers/{handover}/items', [ShiftHandoverController::class, 'storeItem'])
+                            ->whereNumber('handover')->name('handovers.items.store');
+                        Route::post('handovers/{handover}/items/{item}/toggle', [ShiftHandoverController::class, 'toggleItem'])
+                            ->whereNumber('handover')->whereNumber('item')->name('handovers.items.toggle');
+                    });
+
+                    Route::middleware('mes.permission:shift.confirm')->group(function () {
+                        Route::post('handovers/{handover}/confirm', [ShiftHandoverController::class, 'confirm'])
+                            ->whereNumber('handover')->name('handovers.confirm');
+                    });
                 });
             });
 

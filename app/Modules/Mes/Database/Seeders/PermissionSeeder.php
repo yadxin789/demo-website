@@ -58,6 +58,11 @@ class PermissionSeeder extends Seeder
         'org.view' => '查看工厂/车间/产线组织与组织视角',
         'org.manage' => '维护工厂/车间/产线及工作中心归属',
 
+        // 排班与交接班（P1）
+        'shift.view' => '查看排班表与交接班记录',
+        'shift.manage' => '维护排班、发起交接与处理交接事项',
+        'shift.confirm' => '接班确认交接班',
+
         // 质量
         'quality.view' => '查看检验',
         'quality.manage' => '检验判定与不良处置',

@@ -113,6 +113,22 @@ class OrgScope
     }
 
     /** @return array<int, int> */
+    public function lineIds(): array
+    {
+        $current = $this->current();
+        $q = ProductionLine::query();
+        if ($current !== null) {
+            match ($current['type']) {
+                'factory' => $q->whereHas('workshop', fn (Builder $w) => $w->where('factory_id', $current['id'])),
+                'workshop' => $q->where('workshop_id', $current['id']),
+                'line' => $q->whereKey($current['id']),
+            };
+        }
+
+        return $q->pluck('id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    /** @return array<int, int> */
     public function centerIds(): array
     {
         $current = $this->current();
