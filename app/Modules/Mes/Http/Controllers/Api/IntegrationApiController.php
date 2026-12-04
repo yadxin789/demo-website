@@ -11,6 +11,7 @@ use App\Modules\Mes\Models\EnergyMeter;
 use App\Modules\Mes\Models\EnvironmentSensor;
 use App\Modules\Mes\Models\EquipmentTelemetry;
 use App\Modules\Mes\Models\Material;
+use App\Modules\Mes\Models\RecallDrill;
 use App\Modules\Mes\Models\WorkOrder;
 use App\Modules\Mes\Models\WorkOrderCostEntry;
 use App\Modules\Mes\Services\CostService;
@@ -18,6 +19,7 @@ use App\Modules\Mes\Services\DocumentControlService;
 use App\Modules\Mes\Services\EnergyService;
 use App\Modules\Mes\Services\MesIntegrationService;
 use App\Modules\Mes\Services\PredictiveMaintenanceService;
+use App\Modules\Mes\Services\RecallService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -37,6 +39,7 @@ class IntegrationApiController extends Controller
         private readonly PredictiveMaintenanceService $predictive,
         private readonly CostService $cost,
         private readonly DocumentControlService $documents,
+        private readonly RecallService $recalls,
     ) {
     }
 
@@ -56,6 +59,7 @@ class IntegrationApiController extends Controller
                 'work_order_cost_entries' => WorkOrderCostEntry::query()->count(),
                 'document_versions' => DocumentVersion::query()->count(),
                 'document_signatures' => DocumentSignature::query()->count(),
+                'recall_drills' => RecallDrill::query()->count(),
             ],
         ]);
     }
@@ -269,6 +273,49 @@ class IntegrationApiController extends Controller
             'meta' => [
                 'count' => count($docs),
                 'note' => '文档受控只读视图：版本与签名在 MES 内通过电子签名流程产生，接口不提供签署能力。',
+            ],
+        ]);
+    }
+
+    public function recalls(Request $request): JsonResponse
+    {
+        $limit = max(1, min(200, (int) $request->query('limit', 50)));
+        $data = $this->recalls->overview();
+
+        $drills = RecallDrill::query()
+            ->latest('issued_at')->latest('id')
+            ->limit($limit)
+            ->get()
+            ->map(fn (RecallDrill $d) => [
+                'drill_no' => $d->drill_no,
+                'lot_no' => $d->lot_no,
+                'trigger_type' => $d->trigger_type,
+                'trigger_label' => $d->triggerLabel(),
+                'status' => $d->status,
+                'status_label' => $d->statusLabel(),
+                'reason' => $d->reason,
+                'depth' => $d->depth,
+                'affected_lots' => $d->affected_lots,
+                'affected_work_orders' => $d->affected_work_orders,
+                'affected_receipts' => $d->affected_receipts,
+                'affected_qty' => (float) $d->affected_qty,
+                'quarantined_qty' => (float) $d->quarantined_qty,
+                'issued_by' => $d->issued_by,
+                'issued_at' => $d->issued_at?->toIso8601String(),
+                'closed_by' => $d->closed_by,
+                'closed_at' => $d->closed_at?->toIso8601String(),
+                'close_note' => $d->close_note,
+            ])->values()->all();
+
+        return response()->json([
+            'ok' => true,
+            'data' => [
+                'summary' => $data['summary'],
+                'drills' => $drills,
+            ],
+            'meta' => [
+                'count' => count($drills),
+                'note' => '召回演练只读视图：影响范围在发起时固化为快照；系统无出库/客户数据，数量口径为完工入库记录。',
             ],
         ]);
     }

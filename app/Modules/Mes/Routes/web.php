@@ -34,6 +34,7 @@ use App\Modules\Mes\Http\Controllers\System\AdminOpsController;
 use App\Modules\Mes\Http\Controllers\System\AuditLogController;
 use App\Modules\Mes\Http\Controllers\System\IntegrationController;
 use App\Modules\Mes\Http\Controllers\System\RecycleBinController;
+use App\Modules\Mes\Http\Controllers\RecallController;
 use App\Modules\Mes\Http\Controllers\TraceController;
 use App\Modules\Mes\Http\Controllers\ShiftHandoverController;
 use App\Modules\Mes\Http\Controllers\ShiftScheduleController;
@@ -213,6 +214,19 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                 Route::get('trace', [TraceController::class, 'index'])->name('trace.index');
                 Route::get('trace/{lot}', [TraceController::class, 'show'])
                     ->where('lot', '[A-Za-z0-9\-]+')->name('trace.show');
+            });
+
+            // 召回演练（P2-05）
+            Route::middleware('mes.permission:recall.view')->group(function () {
+                Route::get('recalls', [RecallController::class, 'index'])->name('recalls.index');
+                Route::get('recalls/{drill}', [RecallController::class, 'show'])
+                    ->whereNumber('drill')->name('recalls.show');
+
+                Route::middleware('mes.permission:recall.manage')->group(function () {
+                    Route::post('recalls', [RecallController::class, 'store'])->name('recalls.store');
+                    Route::post('recalls/{drill}/close', [RecallController::class, 'close'])
+                        ->whereNumber('drill')->name('recalls.close');
+                });
             });
 
             // 工艺文件 SOP

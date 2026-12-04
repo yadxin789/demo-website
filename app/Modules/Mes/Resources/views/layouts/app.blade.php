@@ -37,6 +37,7 @@
     $canIssue = $perm('issue.manage');
     $canReceipt = $perm('receipt.view');
     $canTrace = $perm('trace.view');
+    $canRecall = $perm('recall.view');
     $canSop = $perm('sop.view');
     $canKanban = $perm('kanban.view');
     $canAndon = $perm('andon.view');
@@ -61,7 +62,7 @@
     $canOee = $perm('report.oee');
 
     $showFloor = $canWorkOrder || $canSchedule || $canReportLog || $canIssue || $canReceipt
-        || $canTrace || $canSop || $canDoc || $canKanban || $canAndon || $canWip || $canShift;
+        || $canTrace || $canRecall || $canSop || $canDoc || $canKanban || $canAndon || $canWip || $canShift;
     $showReport = $canOutput || $canYield || $canLabor || $canOee;
 @endphp
 <div class="mes-shell">
@@ -170,6 +171,11 @@
                     @if ($canTrace)
                         <a class="{{ request()->routeIs('mes.trace.*') ? 'on' : '' }}" href="{{ route('mes.trace.index') }}">
                             <i class="fa-solid fa-barcode"></i> 批次追溯
+                        </a>
+                    @endif
+                    @if ($canRecall)
+                        <a class="{{ request()->routeIs('mes.recalls.*') ? 'on' : '' }}" href="{{ route('mes.recalls.index') }}">
+                            <i class="fa-solid fa-bullhorn"></i> 召回演练
                         </a>
                     @endif
                     @if ($canSop)

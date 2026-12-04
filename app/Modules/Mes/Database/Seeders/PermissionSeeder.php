@@ -84,6 +84,10 @@ class PermissionSeeder extends Seeder
         'document.manage' => '新建受控版本、提交审批',
         'document.approve' => '批准、驳回与作废受控文档',
 
+        // 合规追溯与召回演练（P2）
+        'recall.view' => '查看召回演练与影响范围清单',
+        'recall.manage' => '发起与关闭召回演练',
+
         // 报表（按岗位相关统计拆分）
         'report.output' => '产量趋势报表',
         'report.yield' => '良率分析报表',
