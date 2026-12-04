@@ -7,8 +7,11 @@ namespace App\Modules\Mes\Http\Controllers\System;
 use App\Modules\Mes\Database\Seeders\RoleSeeder;
 use App\Modules\Mes\Http\Controllers\Controller;
 use App\Modules\Mes\Models\Department;
+use App\Modules\Mes\Models\Factory;
 use App\Modules\Mes\Models\Position;
+use App\Modules\Mes\Models\ProductionLine;
 use App\Modules\Mes\Models\User;
+use App\Modules\Mes\Models\Workshop;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -29,7 +32,7 @@ class UserController extends Controller
         $q = trim((string) $request->query('q', ''));
 
         $users = User::query()
-            ->with(['roles:id,name', 'department:id,name', 'position:id,name'])
+            ->with(['roles:id,name', 'department:id,name', 'position:id,name', 'factory:id,name', 'workshop:id,name', 'line:id,name'])
             ->when($status !== '', fn ($b) => $b->where('status', $status))
             ->when($q !== '', fn ($b) => $b->where(function ($w) use ($q) {
                 $w->where('name', 'like', "%{$q}%")
@@ -62,6 +65,9 @@ class UserController extends Controller
             'roles' => RoleSeeder::ROLES,
             'departments' => Department::query()->active()->orderBy('sort')->orderBy('id')->get(),
             'positions' => Position::query()->active()->orderBy('id')->get(),
+            'factories' => Factory::query()->active()->orderBy('sort')->orderBy('id')->get(),
+            'workshops' => Workshop::query()->active()->orderBy('sort')->orderBy('id')->get(),
+            'lines' => ProductionLine::query()->active()->orderBy('sort')->orderBy('id')->get(),
             'mode' => 'create',
         ]);
     }
@@ -77,12 +83,16 @@ class UserController extends Controller
             'department_id' => ['nullable', 'integer', Rule::exists('mes.departments', 'id')],
             'position_id' => ['nullable', 'integer', Rule::exists('mes.positions', 'id')],
             'role' => ['required', Rule::in(array_keys(RoleSeeder::ROLES))],
-            'station' => ['nullable', 'string', 'max:20'],
+            'factory_id' => ['nullable', 'integer', Rule::exists('mes.factories', 'id')],
+            'workshop_id' => ['nullable', 'integer', Rule::exists('mes.workshops', 'id')],
+            'line_id' => ['nullable', 'integer', Rule::exists('mes.production_lines', 'id')],
+            'station' => ['nullable', 'string', 'max:32'],
             'password' => ['required', 'string', 'min:6', 'max:64'],
             'status' => ['required', 'in:active,disabled'],
         ], [], [
             'name' => '姓名', 'username' => '用户名', 'email' => '邮箱', 'employee_no' => '工号',
-            'department_id' => '部门', 'position_id' => '岗位', 'role' => '角色', 'station' => '工位',
+            'department_id' => '部门', 'position_id' => '岗位', 'role' => '角色',
+            'factory_id' => '工厂', 'workshop_id' => '车间', 'line_id' => '产线', 'station' => '工位',
             'password' => '密码', 'status' => '状态',
         ]);
 
@@ -96,6 +106,9 @@ class UserController extends Controller
             'department_id' => $data['department_id'] ?? null,
             'position_id' => $data['position_id'] ?? null,
             'primary_role' => $data['role'],
+            'factory_id' => $data['factory_id'] ?? null,
+            'workshop_id' => $data['workshop_id'] ?? null,
+            'line_id' => $data['line_id'] ?? null,
             'station' => ($data['station'] ?? null) ?: null,
             'team' => $department?->name,
             'password' => $data['password'],
@@ -116,6 +129,9 @@ class UserController extends Controller
             'roles' => RoleSeeder::ROLES,
             'departments' => Department::query()->active()->orderBy('sort')->orderBy('id')->get(),
             'positions' => Position::query()->active()->orderBy('id')->get(),
+            'factories' => Factory::query()->active()->orderBy('sort')->orderBy('id')->get(),
+            'workshops' => Workshop::query()->active()->orderBy('sort')->orderBy('id')->get(),
+            'lines' => ProductionLine::query()->active()->orderBy('sort')->orderBy('id')->get(),
             'mode' => 'edit',
         ]);
     }
@@ -151,12 +167,16 @@ class UserController extends Controller
             'department_id' => ['nullable', 'integer', Rule::exists('mes.departments', 'id')],
             'position_id' => ['nullable', 'integer', Rule::exists('mes.positions', 'id')],
             'role' => ['required', Rule::in(array_keys(RoleSeeder::ROLES))],
-            'station' => ['nullable', 'string', 'max:20'],
+            'factory_id' => ['nullable', 'integer', Rule::exists('mes.factories', 'id')],
+            'workshop_id' => ['nullable', 'integer', Rule::exists('mes.workshops', 'id')],
+            'line_id' => ['nullable', 'integer', Rule::exists('mes.production_lines', 'id')],
+            'station' => ['nullable', 'string', 'max:32'],
             'password' => ['nullable', 'string', 'min:6', 'max:64'],
             'status' => ['required', 'in:active,disabled'],
         ], [], [
             'name' => '姓名', 'username' => '用户名', 'email' => '邮箱', 'employee_no' => '工号',
-            'department_id' => '部门', 'position_id' => '岗位', 'role' => '角色', 'station' => '工位',
+            'department_id' => '部门', 'position_id' => '岗位', 'role' => '角色',
+            'factory_id' => '工厂', 'workshop_id' => '车间', 'line_id' => '产线', 'station' => '工位',
             'password' => '密码', 'status' => '状态',
         ]);
 
@@ -173,6 +193,9 @@ class UserController extends Controller
             'department_id' => $data['department_id'] ?? null,
             'position_id' => $data['position_id'] ?? null,
             'primary_role' => $data['role'],
+            'factory_id' => $data['factory_id'] ?? null,
+            'workshop_id' => $data['workshop_id'] ?? null,
+            'line_id' => $data['line_id'] ?? null,
             'station' => ($data['station'] ?? null) ?: null,
             'team' => $department?->name,
             'status' => $data['status'],

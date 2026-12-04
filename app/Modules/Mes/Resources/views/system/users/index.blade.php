@@ -62,7 +62,15 @@
                     <td>{{ $u->name }}</td>
                     <td style="font-family:ui-monospace,Consolas,monospace; font-size:12px">{{ $u->username ?: '—' }}</td>
                     <td style="font-family:ui-monospace,Consolas,monospace; font-size:12px; color:#6b7a90">{{ $u->email }}</td>
-                    <td style="color:#6b7a90">{{ $u->department?->name ?? ($u->team ?: '—') }}{{ $u->position ? ' / ' . $u->position->name : '' }}</td>
+                    <td style="color:#6b7a90">
+                        {{ $u->department?->name ?? ($u->team ?: '—') }}{{ $u->position ? ' / ' . $u->position->name : '' }}
+                        @php
+                            $scope = collect([$u->factory?->name, $u->workshop?->name, $u->line?->name, $u->station])->filter()->implode(' / ');
+                        @endphp
+                        @if ($scope !== '')
+                            <div style="font-size:11px; color:#8a97a8; margin-top:2px">{{ $scope }}</div>
+                        @endif
+                    </td>
                     <td>
                         @foreach ($u->roles as $r)
                             <span class="mes-badge b-released">{{ $roles[$r->name] ?? $r->name }}</span>

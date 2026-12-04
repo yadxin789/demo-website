@@ -516,7 +516,7 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                     Route::get('/', [ToolingController::class, 'index'])->name('index');
                     Route::get('{tooling}', [ToolingController::class, 'show'])->whereNumber('tooling')->name('show');
 
-                    Route::middleware('mes.permission:tooling.manage')->group(function () {
+                    Route::middleware('mes.permission:tooling.manage,tooling.design')->group(function () {
                         Route::post('/', [ToolingController::class, 'store'])->name('store');
                         Route::put('{tooling}', [ToolingController::class, 'update'])->whereNumber('tooling')->name('update');
                         Route::post('{tooling}/records', [ToolingController::class, 'storeRecord'])
@@ -659,6 +659,9 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                         ->whereNumber('department')->name('departments.destroy');
 
                     Route::get('positions', [SystemPositionController::class, 'index'])->name('positions.index');
+                    Route::get('positions/create', [SystemPositionController::class, 'create'])->name('positions.create');
+                    Route::get('positions/{position}/edit', [SystemPositionController::class, 'edit'])
+                        ->whereNumber('position')->name('positions.edit');
                     Route::post('positions', [SystemPositionController::class, 'store'])->name('positions.store');
                     Route::put('positions/{position}', [SystemPositionController::class, 'update'])
                         ->whereNumber('position')->name('positions.update');

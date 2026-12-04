@@ -22,8 +22,35 @@ class PositionController extends Controller
         $this->ensureAdmin();
 
         return view('mes::system.positions.index', [
-            'positions' => Position::query()->with('department:id,name')->withCount('users')->orderBy('id')->get(),
+            'positions' => Position::query()->with(['department:id,name', 'reportsTo:id,name'])->withCount('users')->orderBy('id')->get(),
             'departments' => Department::query()->active()->orderBy('sort')->orderBy('id')->get(),
+            'roles' => \App\Modules\Mes\Database\Seeders\RoleSeeder::ROLES,
+        ]);
+    }
+
+    public function create(): View
+    {
+        $this->ensureAdmin();
+
+        return view('mes::system.positions.form', [
+            'position' => new Position(['status' => 'active', 'mes_enabled' => true]),
+            'departments' => Department::query()->active()->orderBy('sort')->orderBy('id')->get(),
+            'positions' => Position::query()->active()->orderBy('id')->get(),
+            'roles' => \App\Modules\Mes\Database\Seeders\RoleSeeder::ROLES,
+            'mode' => 'create',
+        ]);
+    }
+
+    public function edit(Position $position): View
+    {
+        $this->ensureAdmin();
+
+        return view('mes::system.positions.form', [
+            'position' => $position,
+            'departments' => Department::query()->active()->orderBy('sort')->orderBy('id')->get(),
+            'positions' => Position::query()->active()->whereKeyNot($position->id)->orderBy('id')->get(),
+            'roles' => \App\Modules\Mes\Database\Seeders\RoleSeeder::ROLES,
+            'mode' => 'edit',
         ]);
     }
 
@@ -81,12 +108,12 @@ class PositionController extends Controller
 
         return [
             'name' => $data['name'],
-            'code' => $data['code'] ?: null,
+            'code' => ($data['code'] ?? null) ?: null,
             'department_id' => $data['department_id'] ?? null,
-            'default_role' => $data['default_role'] ?: null,
+            'default_role' => ($data['default_role'] ?? null) ?: null,
             'mes_enabled' => (bool) ($data['mes_enabled'] ?? false),
             'reports_to_position_id' => $data['reports_to_position_id'] ?? null,
-            'jd_summary' => $data['jd_summary'] ?: null,
+            'jd_summary' => ($data['jd_summary'] ?? null) ?: null,
             'status' => $data['status'],
         ];
     }

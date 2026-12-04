@@ -60,6 +60,37 @@
                         @endforeach
                     </select>
                 </div>
+                <div class="col-md-3">
+                    <label class="form-label">工厂</label>
+                    <select name="factory_id" class="form-select form-select-sm">
+                        <option value="">未限定</option>
+                        @foreach ($factories as $f)
+                            <option value="{{ $f->id }}" @selected((int) old('factory_id', $user->factory_id) === $f->id)>{{ $f->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">车间</label>
+                    <select name="workshop_id" class="form-select form-select-sm">
+                        <option value="">未限定</option>
+                        @foreach ($workshops as $w)
+                            <option value="{{ $w->id }}" @selected((int) old('workshop_id', $user->workshop_id) === $w->id)>{{ $w->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">产线</label>
+                    <select name="line_id" class="form-select form-select-sm">
+                        <option value="">未限定</option>
+                        @foreach ($lines as $l)
+                            <option value="{{ $l->id }}" @selected((int) old('line_id', $user->line_id) === $l->id)>{{ $l->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">工位</label>
+                    <input name="station" class="form-control form-control-sm" value="{{ old('station', $user->station) }}" placeholder="如 SMT-A1-01">
+                </div>
                 <div class="col-md-4">
                     <label class="form-label">角色</label>
                     <select name="role" class="form-select form-select-sm">

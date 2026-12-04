@@ -66,6 +66,7 @@
                 <th>抽样</th>
                 <th>类型</th>
                 <th>判定</th>
+                <th>OQC 放行</th>
                 <th class="num">超差项</th>
                 <th>检验员 / 时间</th>
             </tr>
@@ -104,6 +105,22 @@
                             <span class="mes-badge b-released">待检</span>
                         @endif
                     </td>
+                    <td>
+                        @if ($ins->type !== 'OQC')
+                            <span style="color:#a8b3c1">—</span>
+                        @elseif ($ins->release_status === 'released')
+                            <span class="mes-badge b-done">已放行</span>
+                            @if ($ins->released_at)<div style="font-size:11px; color:#8a97a8; margin-top:2px">{{ $ins->released_at->format('m-d H:i') }}</div>@endif
+                        @elseif ($ins->release_status === 'blocked')
+                            <span class="mes-badge b-bad">已拦截</span>
+                        @elseif ($ins->release_status === 'submitted')
+                            <span class="mes-badge b-progress">待复核</span>
+                        @elseif ($ins->result === 'pass')
+                            <span class="mes-badge b-draft">待提交</span>
+                        @else
+                            <span class="mes-badge b-draft">未提交</span>
+                        @endif
+                    </td>
                     <td class="num" style="color:{{ $ngCount > 0 ? '#c92a2a' : '#a8b3c1' }}">{{ $ngCount }}</td>
                     <td style="color:#6b7a90; font-size:12px">
                         {{ $ins->inspector?->name ?? '—' }}
@@ -111,7 +128,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="9"><div class="mes-empty">还没有检验单。工单完工或工序检查点会生成检验单。</div></td></tr>
+                <tr><td colspan="10"><div class="mes-empty">还没有检验单。工单完工或工序检查点会生成检验单。</div></td></tr>
             @endforelse
             </tbody>
         </table>

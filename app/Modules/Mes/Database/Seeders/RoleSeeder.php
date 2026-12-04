@@ -142,7 +142,7 @@ class RoleSeeder extends Seeder
             'quality.view', 'quality.engineering.view', 'quality.template.manage',
             'trace.view', 'sop.view',
             'document.view', 'document.create', 'document.submit', 'document.review',
-            'tooling.view', 'tooling.design', 'skill.view',
+            'tooling.view', 'tooling.design', 'tooling.manage', 'skill.view',
             'org.view', 'cost.view',
             'ai.view', 'ai.anomaly', 'ai.knowledge', 'ai.vision',
             'shared.notification',
@@ -151,7 +151,7 @@ class RoleSeeder extends Seeder
         'equipment_engineer' => [
             'equipment.view', 'equipment.manage', 'maintenance.approve',
             'work-order.view', 'report.view', 'report.oee',
-            'trace.view', 'sop.view', 'tooling.view', 'skill.view',
+            'trace.view', 'sop.view', 'tooling.view', 'tooling.manage', 'skill.view',
             'org.view', 'shift.view',
             'energy.view', 'energy.manage', 'cost.view',
             'document.view',
