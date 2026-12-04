@@ -77,11 +77,12 @@ class UserController extends Controller
             'department_id' => ['nullable', 'integer', Rule::exists('mes.departments', 'id')],
             'position_id' => ['nullable', 'integer', Rule::exists('mes.positions', 'id')],
             'role' => ['required', Rule::in(array_keys(RoleSeeder::ROLES))],
+            'station' => ['nullable', 'string', 'max:20'],
             'password' => ['required', 'string', 'min:6', 'max:64'],
             'status' => ['required', 'in:active,disabled'],
         ], [], [
             'name' => '姓名', 'username' => '用户名', 'email' => '邮箱', 'employee_no' => '工号',
-            'department_id' => '部门', 'position_id' => '岗位', 'role' => '角色',
+            'department_id' => '部门', 'position_id' => '岗位', 'role' => '角色', 'station' => '工位',
             'password' => '密码', 'status' => '状态',
         ]);
 
@@ -94,6 +95,8 @@ class UserController extends Controller
             'employee_no' => $data['employee_no'] ?: null,
             'department_id' => $data['department_id'] ?? null,
             'position_id' => $data['position_id'] ?? null,
+            'primary_role' => $data['role'],
+            'station' => ($data['station'] ?? null) ?: null,
             'team' => $department?->name,
             'password' => $data['password'],
             'status' => $data['status'],
@@ -130,7 +133,7 @@ class UserController extends Controller
         }
 
         $user->syncRoles([$data['role']]);
-        $user->update(['status' => $data['status']]);
+        $user->update(['status' => $data['status'], 'primary_role' => $data['role']]);
 
         return redirect()->route('mes.system.users.index')
             ->with('status', "账号 {$user->name} 已更新：" . RoleSeeder::ROLES[$data['role']] . ' / ' . ($data['status'] === 'active' ? '启用' : '停用'));
@@ -148,11 +151,12 @@ class UserController extends Controller
             'department_id' => ['nullable', 'integer', Rule::exists('mes.departments', 'id')],
             'position_id' => ['nullable', 'integer', Rule::exists('mes.positions', 'id')],
             'role' => ['required', Rule::in(array_keys(RoleSeeder::ROLES))],
+            'station' => ['nullable', 'string', 'max:20'],
             'password' => ['nullable', 'string', 'min:6', 'max:64'],
             'status' => ['required', 'in:active,disabled'],
         ], [], [
             'name' => '姓名', 'username' => '用户名', 'email' => '邮箱', 'employee_no' => '工号',
-            'department_id' => '部门', 'position_id' => '岗位', 'role' => '角色',
+            'department_id' => '部门', 'position_id' => '岗位', 'role' => '角色', 'station' => '工位',
             'password' => '密码', 'status' => '状态',
         ]);
 
@@ -168,6 +172,8 @@ class UserController extends Controller
             'employee_no' => $data['employee_no'] ?: null,
             'department_id' => $data['department_id'] ?? null,
             'position_id' => $data['position_id'] ?? null,
+            'primary_role' => $data['role'],
+            'station' => ($data['station'] ?? null) ?: null,
             'team' => $department?->name,
             'status' => $data['status'],
         ];

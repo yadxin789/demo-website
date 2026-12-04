@@ -49,8 +49,10 @@
 
 @section('content')
     @php
-        $canManage = auth('mes')->user()?->can('document.manage') ?? false;
+        $canCreate = auth('mes')->user()?->can('document.create') ?? false;
+        $canSubmit = auth('mes')->user()?->can('document.submit') ?? false;
         $canApprove = auth('mes')->user()?->can('document.approve') ?? false;
+        $canManage = $canCreate;
     @endphp
 
     <div class="mes-card">
@@ -237,7 +239,7 @@
                 </form>
             @endif
 
-            @if ($open && $canManage)
+            @if ($open && $canSubmit)
                 <div style="border-top:1px dashed #eef1f6;margin:12px 0;padding-top:12px">
                     <div class="dv-mini" style="margin-bottom:6px">
                         待处理：<b>{{ $open->version_no }}</b>
@@ -331,8 +333,8 @@
                 </details>
             @endif
 
-            @if (! $canManage && ! $canApprove)
-                <div class="dv-mini">当前岗位仅可查看与阅读确认，改版与审批由计划员 / 班组长 / 管理员执行。</div>
+            @if (! $canCreate && ! $canSubmit && ! $canApprove)
+                <div class="dv-mini">当前岗位仅可查看与阅读确认；改版由 PE/QE 发起，批准由 QM/生产经理执行，发布由 DCC 执行。</div>
             @endif
         </div>
     </div>

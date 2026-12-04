@@ -4,6 +4,9 @@
 @section('sub', '产品 → 工序序列 · 标准工时与检验点')
 
 @section('content')
+    @php
+        $canManage = auth('mes')->user()?->can('engineering.routing.manage') ?? false;
+    @endphp
     <div class="mes-kpis">
         <div class="mes-kpi">
             <div class="lbl">工艺路线</div>
@@ -36,7 +39,9 @@
                     <a href="{{ route('mes.master.routings.index') }}" class="btn btn-sm btn-link">重置</a>
                 @endif
             </form>
+            @if ($canManage)
             <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#rtModal" onclick="fillRt(null)">+ 新建工艺路线</button>
+            @endif
         </div>
 
         <table class="mes-table">
@@ -71,9 +76,11 @@
                     </td>
                     <td>
                         <a class="btn btn-sm btn-outline-primary py-0 px-2" href="{{ route('mes.master.routings.show', $r) }}">工序</a>
+                        @if ($canManage)
                         <button class="btn btn-sm btn-outline-secondary py-0 px-2"
                                 data-bs-toggle="modal" data-bs-target="#rtModal"
                                 onclick='fillRt(@json($r))'>编辑</button>
+                        @endif
                     </td>
                 </tr>
             @empty

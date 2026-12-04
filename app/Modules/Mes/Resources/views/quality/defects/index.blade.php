@@ -4,7 +4,9 @@
 @section('sub', '不合格品的数量、原因与处置：返工还是报废')
 
 @section('content')
-    @php($canManage = auth('mes')->user()?->can('quality.manage'))
+    @php
+        $canManage = auth('mes')->user()?->can('quality.defect.manage');
+    @endphp
     <div class="mes-kpis">
         <div class="mes-kpi {{ $stat['open'] > 0 ? 'bad' : '' }}">
             <div class="lbl">未结案</div>

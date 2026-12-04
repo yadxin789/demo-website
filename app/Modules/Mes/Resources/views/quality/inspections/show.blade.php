@@ -27,6 +27,17 @@
             @else
                 <span class="mes-badge b-released" style="font-size:14px; padding:6px 12px">待检</span>
             @endif
+            @if ($inspection->type === 'OQC')
+                @php
+                    $releaseBadge = match ($inspection->release_status) {
+                        'released' => ['已放行', 'b-done'],
+                        'submitted' => ['待 QE 复核', 'b-progress'],
+                        'blocked' => ['不合格·禁止放行', 'b-bad'],
+                        default => ['未提交', 'b-released'],
+                    };
+                @endphp
+                <span class="mes-badge {{ $releaseBadge[1] }}" style="font-size:14px; padding:6px 12px">{{ $releaseBadge[0] }}</span>
+            @endif
             <a class="btn btn-sm btn-outline-secondary" href="{{ route('mes.quality.inspections.index') }}">返回列表</a>
         </div>
     </div>
@@ -129,6 +140,34 @@
             </div>
         </form>
     </div>
+
+    @if ($inspection->type === 'OQC' && $inspection->result === 'pass' && $inspection->release_status !== 'released')
+        @php
+            $me = auth('mes')->user();
+            $canRelease = $me?->can('quality.oqc.release') ?? false;
+            $isSubmitter = (int) $inspection->submitted_by === (int) $me?->id;
+        @endphp
+        <div class="mes-card" style="margin-top:14px; border-left:4px solid #1c7ed6">
+            <div style="font-weight:600; margin-bottom:6px">OQC 复核放行</div>
+            <div style="font-size:13px; color:#4a5568; margin-bottom:10px">
+                检验员已提交合格结论；需由 QE 复核放行后，仓库才能完工入库。
+                @if ($inspection->submitted_by)
+                    <span style="color:#8a97a8">提交人：{{ $inspection->submitted_by === $inspection->inspector_id ? ($inspection->inspector?->name ?? '—') : '—' }}</span>
+                @endif
+            </div>
+            @if ($canRelease && ! $isSubmitter)
+                <form method="post" action="{{ route('mes.quality.inspections.release', $inspection) }}" class="d-flex gap-2 flex-wrap align-items-center">
+                    @csrf
+                    <input name="release_remark" class="form-control form-control-sm" style="max-width:420px" placeholder="放行备注（可选）">
+                    <button class="btn btn-sm btn-primary">复核放行</button>
+                </form>
+            @elseif ($isSubmitter)
+                <div class="text-danger" style="font-size:12px">提交人不能放行自己提交的 OQC，请由 QE 账号复核。</div>
+            @else
+                <div style="font-size:12px; color:#8a97a8">当前账号无 OQC 放行权限，请使用 QE 账号复核。</div>
+            @endif
+        </div>
+    @endif
 
     @if ($done && $inspection->result === 'fail')
         <div class="mes-card" style="margin-top:14px; border-left:4px solid #c92a2a">

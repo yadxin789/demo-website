@@ -5,7 +5,12 @@
 
 @php
     $me = auth('mes')->user();
-    $canManage = $me && $me->hasPermissionTo('master.manage', 'mes');
+    $canCreate = $me && $me->hasPermissionTo('ecn.create', 'mes');
+    $canSubmit = $me && $me->hasPermissionTo('ecn.submit', 'mes');
+    $canApprove = $me && $me->hasPermissionTo('ecn.approve', 'mes');
+    $canApply = $me && $me->hasPermissionTo('ecn.apply', 'mes');
+    $isApplicant = (int) $ecn->applicant_id === (int) $me?->id;
+    $canManage = $canCreate;
     $statusBadge = ['draft' => 'b-draft', 'reviewing' => 'b-progress', 'approved' => 'b-released', 'applied' => 'b-done', 'rejected' => 'b-bad'];
     $newBom = $bomVersions->firstWhere('ecn_id', $ecn->id);
     $newRouting = $routingVersions->firstWhere('ecn_id', $ecn->id);
@@ -39,22 +44,25 @@
             </div>
 
             <div style="display:flex; gap:8px; align-items:flex-start; flex-wrap:wrap">
-                @if ($canManage && $ecn->status === 'draft')
+                @if ($canSubmit && $ecn->status === 'draft')
                     <form method="post" action="{{ route('mes.master.ecns.submit', $ecn) }}">
                         @csrf
                         <button class="btn btn-sm btn-primary">提交评审</button>
                     </form>
                 @endif
-                @if ($canManage && $ecn->status === 'reviewing')
+                @if ($canApprove && $ecn->status === 'reviewing' && ! $isApplicant)
                     <form method="post" action="{{ route('mes.master.ecns.approve', $ecn) }}">
                         @csrf
                         <button class="btn btn-sm btn-success">审批通过</button>
                     </form>
                     <button class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#rejectModal">驳回</button>
                 @endif
-                @if ($canManage && $ecn->status === 'approved' && $ecn->effective_at && $ecn->effective_at->isAfter(now()->startOfDay()))
+                @if ($canApprove && $ecn->status === 'reviewing' && $isApplicant)
+                    <div style="font-size:12px; color:#b36b00; padding:6px 0">申请人不能审批自己发起的 ECN，请由生产经理审批。</div>
+                @endif
+                @if ($canApply && $ecn->status === 'approved' && $ecn->effective_at && $ecn->effective_at->isAfter(now()->startOfDay()))
                     <div style="font-size:12px; color:#b36b00; padding:6px 0">计划 {{ $ecn->effective_at->format('Y-m-d') }} 生效，到期后可点生效</div>
-                @elseif ($canManage && $ecn->status === 'approved')
+                @elseif ($canApply && $ecn->status === 'approved' && ! $isApplicant)
                     <form method="post" action="{{ route('mes.master.ecns.apply', $ecn) }}"
                           onsubmit="return confirm('生效会生成新版本并归档旧版本，确定吗？')">
                         @csrf

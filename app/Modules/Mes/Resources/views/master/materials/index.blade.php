@@ -4,6 +4,9 @@
 @section('sub', 'MJ- 编码 · 原料 / 半成品 / 成品')
 
 @section('content')
+    @php
+        $canManage = auth('mes')->user()?->can('engineering.material.manage') ?? false;
+    @endphp
     <div class="mes-kpis" style="margin-bottom:16px">
         <div class="mes-kpi"><div class="lb">物料总数</div><div class="vl">{{ $stats['total'] }}</div></div>
         <div class="mes-kpi ok"><div class="lb">成品</div><div class="vl">{{ $stats['finished'] }}</div></div>
@@ -27,8 +30,10 @@
                     <a class="btn btn-sm btn-outline-secondary" href="{{ route('mes.master.materials.index') }}">清空</a>
                 @endif
             </form>
+            @if ($canManage)
             <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#materialModal"
                     onclick="fillMaterial(null)">+ 新增物料</button>
+            @endif
         </div>
 
         @if ($materials->isEmpty())
@@ -75,9 +80,11 @@
                             <span class="mes-badge {{ $m->is_active ? 'b-done' : 'b-draft' }}">{{ $m->is_active ? '启用' : '停用' }}</span>
                         </td>
                         <td>
+                            @if ($canManage)
                             <button class="btn btn-sm btn-outline-secondary py-0 px-2"
                                     data-bs-toggle="modal" data-bs-target="#materialModal"
                                     onclick='fillMaterial(@json($m))'>编辑</button>
+                            @endif
                         </td>
                     </tr>
                 @endforeach

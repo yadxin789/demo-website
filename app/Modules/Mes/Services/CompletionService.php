@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Mes\Services;
 
 use App\Modules\Mes\Models\FinishedReceipt;
+use App\Modules\Mes\Models\Inspection;
 use App\Modules\Mes\Models\Lot;
 use App\Modules\Mes\Models\Material;
 use App\Modules\Mes\Models\WorkOrder;
@@ -37,6 +38,23 @@ class CompletionService
     {
         if (! in_array($order->status, ['released', 'in_progress'], true)) {
             return ['ok' => false, 'message' => '这张单还没下达或已经完工，不能入库。', 'receipt' => null];
+        }
+
+        // OQC 放行硬门禁：工单级，必须有 result=pass 且 QE 已放行的 OQC 检验单
+        $released = Inspection::query()
+            ->where('work_order_id', $order->id)
+            ->where('type', 'OQC')
+            ->where('result', 'pass')
+            ->where('release_status', 'released')
+            ->whereNotNull('released_at')
+            ->exists();
+
+        if (! $released) {
+            return [
+                'ok' => false,
+                'message' => 'OQC 未放行：需要 OQC 检验合格并由 QE 复核放行后才能入库。',
+                'receipt' => null,
+            ];
         }
 
         $qty = round((float) $data['qty'], 3);

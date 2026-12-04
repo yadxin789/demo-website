@@ -40,7 +40,7 @@ class SpcController extends Controller
             'alarms' => $this->spc->alarms($days),
             'days' => $days,
             'subgroup' => $subgroup,
-            'canManage' => (bool) auth('mes')->user()?->can('quality.manage'),
+            'canManage' => (bool) auth('mes')->user()?->can('quality.spc.manage'),
         ]);
     }
 

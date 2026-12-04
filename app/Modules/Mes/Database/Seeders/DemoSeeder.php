@@ -49,7 +49,7 @@ class DemoSeeder extends Seeder
         $shiftA = Shift::query()->where('code', 'SH-A')->first();
         $admin = User::query()->where('email', 'admin@mes.demo')->first();
         $lead = User::query()->where('email', 'lead@mes.demo')->first() ?: $admin;
-        $qc = User::query()->where('email', 'qc@mes.demo')->first() ?: $admin;
+        $qc = User::query()->where('email', 'oqc@mes.demo')->first() ?: $admin;
 
         $templates = $this->seedTemplates();
         $this->seedEquipments();
@@ -142,7 +142,7 @@ class DemoSeeder extends Seeder
     {
         $centers = WorkCenter::query()->get()->keyBy('code');
         $admin = User::query()->where('email', 'admin@mes.demo')->first();
-        $eqUser = User::query()->where('email', 'eq@mes.demo')->first() ?: $admin;
+        $eqUser = User::query()->where('email', 'me@mes.demo')->first() ?: $admin;
 
         $defs = [
             ['EQ-SMT-01', 'SMT 贴片机 YAMAHA', 'WC-SMT', 'running'],

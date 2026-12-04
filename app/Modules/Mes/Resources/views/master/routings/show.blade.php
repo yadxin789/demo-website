@@ -37,7 +37,7 @@
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px">
             <div style="font-weight:600">工序序列</div>
             <div style="display:flex; gap:8px">
-                @if (auth('mes')->user()?->hasPermissionTo('master.manage', 'mes'))
+                @if (auth('mes')->user()?->can('engineering.routing.manage'))
                     <a href="{{ route('mes.master.ecns.create', ['product' => $routing->product_material_id]) }}" class="btn btn-sm btn-outline-primary">发起 ECN</a>
                 @endif
                 <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#rtHeadModal">改头信息</button>

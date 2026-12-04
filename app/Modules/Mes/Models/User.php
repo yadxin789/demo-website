@@ -26,7 +26,7 @@ class User extends Authenticatable
     /** spatie 角色/权限按 guard 隔离，MES 用自己的 guard（HC-11） */
     protected $guard_name = 'mes';
 
-    protected $fillable = ['name', 'username', 'email', 'employee_no', 'team', 'department_id', 'position_id', 'password', 'status', 'last_login_at'];
+    protected $fillable = ['name', 'username', 'email', 'employee_no', 'team', 'department_id', 'position_id', 'primary_role', 'factory_id', 'workshop_id', 'line_id', 'warehouse_id', 'station', 'password', 'status', 'last_login_at'];
 
     protected $guarded = ['id'];
     protected $hidden = ['password', 'remember_token'];
@@ -51,11 +51,34 @@ class User extends Authenticatable
         return $this->belongsTo(Position::class, 'position_id');
     }
 
+    public function factory(): BelongsTo
+    {
+        return $this->belongsTo(Factory::class, 'factory_id');
+    }
+
+    public function workshop(): BelongsTo
+    {
+        return $this->belongsTo(Workshop::class, 'workshop_id');
+    }
+
+    public function line(): BelongsTo
+    {
+        return $this->belongsTo(ProductionLine::class, 'line_id');
+    }
+
+    /** 主角色：优先 primary_role，其次 roles 第一个 */
+    public function primaryRoleName(): string
+    {
+        $role = $this->primary_role ?: $this->roles->first()?->name;
+
+        return (string) ($role ?? '');
+    }
+
     /** 当前角色中文名（侧边栏 / 顶栏下拉展示） */
     public function roleLabel(): string
     {
-        $role = $this->roles->first()?->name;
-        return \App\Modules\Mes\Database\Seeders\RoleSeeder::ROLES[$role] ?? ($role ?? '未分配角色');
+        $role = $this->primaryRoleName();
+        return \App\Modules\Mes\Database\Seeders\RoleSeeder::ROLES[$role] ?? ($role ?: '未分配角色');
     }
 
     /** 头像占位首字符 */

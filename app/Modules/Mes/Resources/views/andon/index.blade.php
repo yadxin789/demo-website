@@ -5,7 +5,7 @@
 
 @php
     $me = auth('mes')->user();
-    $canManage = $me && $me->hasPermissionTo('andon.manage', 'mes');
+    $canManage = $me && $me->hasPermissionTo('andon.respond', 'mes');
     $sevClass = ['low' => 'b-draft', 'medium' => 'b-released', 'high' => 'b-progress', 'critical' => 'b-bad'];
     $statusClass = ['open' => 'b-bad', 'acknowledged' => 'b-progress', 'resolved' => 'b-done'];
     $defaultSource = $presetWorkOrder ? 'work_order' : ($presetEquipment ? 'equipment' : 'other');

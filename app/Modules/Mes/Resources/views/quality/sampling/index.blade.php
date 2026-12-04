@@ -5,7 +5,7 @@
 
 @section('content')
     @php
-        $canManage = auth('mes')->user()?->hasPermissionTo('quality.manage', 'mes') ?? false;
+        $canManage = auth('mes')->user()?->can('quality.template.manage') ?? false;
         $editing = $edit !== null;
     @endphp
 

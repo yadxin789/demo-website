@@ -17,12 +17,14 @@ class Inspection extends BaseModel
 {
     protected $fillable = [
         'inspection_no', 'work_order_id', 'operation_id', 'template_id', 'type', 'result',
-        'inspector_id', 'inspected_at', 'remark',
+        'release_status', 'inspector_id', 'submitted_by', 'released_by', 'released_at', 'release_remark',
+        'inspected_at', 'remark',
         'sampling_aql', 'lot_qty', 'sample_size', 'accept_no', 'reject_no', 'sample_defects',
     ];
 
     protected $casts = [
         'inspected_at' => 'datetime',
+        'released_at' => 'datetime',
         'sampling_aql' => 'decimal:2',
         'lot_qty' => 'integer',
         'sample_size' => 'integer',
@@ -49,6 +51,11 @@ class Inspection extends BaseModel
     public function inspector(): BelongsTo
     {
         return $this->belongsTo(User::class, 'inspector_id');
+    }
+
+    public function releasedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'released_by');
     }
 
     public function results(): HasMany
