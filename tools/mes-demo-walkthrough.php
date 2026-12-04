@@ -64,9 +64,9 @@ $reportSvc = app(ReportService::class);
 $inspSvc = app(InspectionService::class);
 $aps = app(ApsService::class);
 
-$admin = User::query()->where('email', 'admin@mes.demo')->first();
-$qc = User::query()->where('email', 'qc@mes.demo')->first();
-$lead = User::query()->where('email', 'lead@mes.demo')->first();
+$admin = User::query()->where('email', 'admin@admin.com')->first();
+$qc = User::query()->where('email', 'lina@demo.com')->first();
+$lead = User::query()->where('email', 'chengang@demo.com')->first();
 $shift = Shift::query()->where('is_active', true)->first();
 
 echo "MES 九步演示走查（" . now()->format('Y-m-d H:i:s') . "）\n\n";

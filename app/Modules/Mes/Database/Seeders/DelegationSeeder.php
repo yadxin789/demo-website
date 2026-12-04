@@ -22,8 +22,8 @@ class DelegationSeeder extends Seeder
         $service = app(DelegationService::class);
 
         $examples = [
-            ['plan@mes.demo', 'mc@mes.demo', 'planner', 7, '计划员出差，物控代排产'],
-            ['wh@mes.demo', 'lead@mes.demo', 'warehouse', 3, '仓管请假，班组长代收料'],
+            ['zhoumin@demo.com', 'sunqian@demo.com', 'planner', 7, '计划员出差，物控代排产'],
+            ['wugang@demo.com', 'chengang@demo.com', 'warehouse', 3, '仓管请假，班组长代收料'],
         ];
 
         foreach ($examples as [$fromEmail, $toEmail, $role, $days, $reason]) {

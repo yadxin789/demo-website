@@ -20,7 +20,7 @@ $accounts = @{
     erp  = @{ lp = '/erp/login';  field = 'account';  a = 'admin@erp.demo' }
     pm   = @{ lp = '/pm/login';   field = 'username'; a = 'admin@pm.demo' }
     shop = @{ lp = '/shop/login'; field = 'username'; a = 'admin@shop.demo' }
-    mes  = @{ lp = '/mes/login';  field = 'account';  a = 'admin@mes.demo' }
+    mes  = @{ lp = '/mes/login';  field = 'account';  a = 'admin@admin.com' }
     hr = @{ lp = '/hr/login';     field = 'account';  a = 'admin@hr.demo' }
 }
 

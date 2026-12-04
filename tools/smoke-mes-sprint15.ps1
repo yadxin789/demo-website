@@ -30,20 +30,20 @@ function Get-Page($session, [string]$path) {
 
 # 15 角色默认落点；账号统一用邮箱，避免中文用户名变更影响冒烟
 $expected = [ordered]@{
-    'pm'   = @('/mes/workbench/pm', 'pm@mes.demo')
-    'plan' = @('/mes/workbench/plan', 'plan@mes.demo')
-    'mc'   = @('/mes/workbench/material', 'mc@mes.demo')
-    'lead' = @('/mes/workbench/leader', 'lead@mes.demo')
-    'op1'  = @('/mes/my-tasks', 'op1@mes.demo')
-    'wh'   = @('/mes/workbench/warehouse', 'wh@mes.demo')
-    'pe'   = @('/mes/workbench/engineering', 'pe@mes.demo')
-    'me'   = @('/mes/workbench/equipment', 'me@mes.demo')
-    'mt'   = @('/mes/workbench/maintenance', 'mt@mes.demo')
-    'qm'   = @('/mes/workbench/quality', 'qm@mes.demo')
-    'qe'   = @('/mes/workbench/quality', 'qe@mes.demo')
-    'oqc'  = @('/mes/workbench/inspection', 'oqc@mes.demo')
-    'dcc'  = @('/mes/workbench/document', 'dcc@mes.demo')
-    'cal'  = @('/mes/workbench/calibration', 'cal@mes.demo')
+    'pm'   = @('/mes/workbench/pm', 'zhaoqiang@demo.com')
+    'plan' = @('/mes/workbench/plan', 'zhoumin@demo.com')
+    'mc'   = @('/mes/workbench/material', 'sunqian@demo.com')
+    'lead' = @('/mes/workbench/leader', 'chengang@demo.com')
+    'op1'  = @('/mes/my-tasks', 'liuyang@demo.com')
+    'wh'   = @('/mes/workbench/warehouse', 'wugang@demo.com')
+    'pe'   = @('/mes/workbench/engineering', 'linfeng@demo.com')
+    'me'   = @('/mes/workbench/equipment', 'wanglei@demo.com')
+    'mt'   = @('/mes/workbench/maintenance', 'zhengkai@demo.com')
+    'qm'   = @('/mes/workbench/quality', 'gaoya@demo.com')
+    'qe'   = @('/mes/workbench/quality', 'xulei@demo.com')
+    'oqc'  = @('/mes/workbench/inspection', 'maxiao@demo.com')
+    'dcc'  = @('/mes/workbench/document', 'xuwen@demo.com')
+    'cal'  = @('/mes/workbench/calibration', 'fanning@demo.com')
 }
 
 $sessions = @{}
@@ -66,7 +66,7 @@ $myTasks = Get-Page $sessions['lead'] '/mes/my-tasks'
 Check '班组长多角色进入我的任务' ($myTasks.StatusCode -eq 200) "status=$($myTasks.StatusCode)"
 
 # 代理：管理员能看到代理记录
-$admin = Login 'admin@mes.demo'
+$admin = Login 'admin@admin.com'
 $delegations = Get-Page $admin.Session '/mes/system/delegations'
 Check '管理员代理管理页' ($delegations.StatusCode -eq 200 -and $delegations.Content.Contains('代理记录')) "status=$($delegations.StatusCode)"
 

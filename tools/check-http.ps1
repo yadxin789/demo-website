@@ -71,7 +71,7 @@ $sessions = @{}
 foreach ($p in @(@{n = 'erp'; lp = '/erp/login'; f = 'account'; a = 'admin'; dp = '/erp/home' },
                  @{n = 'pm'; lp = '/pm/login'; f = 'username'; a = 'admin'; dp = '/pm/dashboard' },
                  @{n = 'shop'; lp = '/shop/login'; f = 'username'; a = 'admin'; dp = '/shop/dashboard' },
-                 @{n = 'mes'; lp = '/mes/login'; f = 'account'; a = 'admin@mes.demo'; dp = '/mes/dashboard' },
+                 @{n = 'mes'; lp = '/mes/login'; f = 'account'; a = 'admin@admin.com'; dp = '/mes/dashboard' },
                  @{n = 'hr'; lp = '/hr/login'; f = 'account'; a = 'admin@hr.demo'; dp = '/hr/dashboard' })) {
     $lp = Invoke-WebRequest ($base + $p.lp) -UseBasicParsing -SkipHttpErrorCheck -TimeoutSec 15
     if ($lp.StatusCode -eq 200) { Ok ("{0} 登录页 200" -f $p.n) } else { No ("{0} 登录页" -f $p.n) "code=$($lp.StatusCode)" }

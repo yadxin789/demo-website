@@ -19,7 +19,7 @@ class OqcBackfillSeeder extends Seeder
 {
     public function run(): void
     {
-        $qeId = User::query()->where('email', 'qe@mes.demo')->value('id');
+        $qeId = User::query()->where('email', 'xulei@demo.com')->value('id');
 
         Inspection::query()
             ->where('type', 'OQC')

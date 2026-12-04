@@ -27,7 +27,7 @@ foreach ($p in @(@('/mes/system/departments', '部门数'), @('/mes/system/posit
     Write-Output (Probe $s1 $p[0] $p[1])
 }
 
-$s2, $c2, $u2 = Login 'mes' 'account' 'admin@mes.demo' '123456'
+$s2, $c2, $u2 = Login 'mes' 'account' 'admin@admin.com' '123456'
 Write-Output ("MES 邮箱登录 {0} → {1}" -f $c2, $u2)
 Write-Output (Probe $s2 '/mes/dashboard' '工作台')
 

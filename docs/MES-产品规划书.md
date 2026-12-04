@@ -309,30 +309,30 @@ app\Modules\Mes\
 
 ### 5.3 演示账号（密码统一 `123456`）
 
-用户名即中文姓名，也可使用邮箱登录。
+用户名即中文姓名，也可使用邮箱登录。管理员邮箱为 `admin@admin.com`，其余账号为姓名拼音 `@demo.com`。
 
 | 用户名 | 邮箱 | 角色 | 演示场景 |
 |---|---|---|---|
-| 王建国 | `admin@mes.demo` | 系统管理员 | 全功能走查、账号管理 |
-| 赵强 | `pm@mes.demo` | 生产经理 | 生产/质量/成本看板 |
-| 周敏 | `plan@mes.demo` | 生产计划员 | 创建工单、排产 |
-| 孙倩 | `mc@mes.demo` | 物控/齐套员 | 缺料与齐套 |
-| 陈刚 | `lead@mes.demo` | 班组长 | 派工、报工、交接 |
-| 刘洋 | `op1@mes.demo` | 操作员 | 我的任务、报工 |
-| 何静 | `op2@mes.demo` | 操作员 | 我的任务、报工 |
-| 吴刚 | `wh@mes.demo` | 仓管 | 领料、入库 |
-| 林峰 | `pe@mes.demo` | PE 工艺工程师 | 工艺、ECN |
-| 王磊 | `me@mes.demo` | ME 设备工程师 | 设备、可靠性 |
-| 郑凯 | `mt@mes.demo` | 维修技术员 | 维修工单 |
-| 高雅 | `qm@mes.demo` | 质量经理 | MRB、召回 |
-| 徐蕾 | `qe@mes.demo` | QE 质量工程师 | SPC、质量工程 |
-| 李婷 | `iqc@mes.demo` | 检验员 | IQC 来料检验 |
-| 周航 | `ipqc@mes.demo` | 检验员 | IPQC 过程检验 |
-| 马晓 | `oqc@mes.demo` | 检验员 | OQC 出货检验 |
-| 许文 | `dcc@mes.demo` | DCC 文控 | 文档受控 |
-| 范宁 | `cal@mes.demo` | 计量/校准员 | 校准 |
-| 李娜 | `qc@mes.demo` | 检验员 | 历史 QC 账号 |
-| 王涛 | `eq@mes.demo` | ME 设备工程师 | 历史 EQ 账号 |
+| 王建国 | `admin@admin.com` | 系统管理员 | 全功能走查、账号管理 |
+| 赵强 | `zhaoqiang@demo.com` | 生产经理 | 生产/质量/成本看板 |
+| 周敏 | `zhoumin@demo.com` | 生产计划员 | 创建工单、排产 |
+| 孙倩 | `sunqian@demo.com` | 物控/齐套员 | 缺料与齐套 |
+| 陈刚 | `chengang@demo.com` | 班组长 | 派工、报工、交接 |
+| 刘洋 | `liuyang@demo.com` | 操作员 | 我的任务、报工 |
+| 何静 | `hejing@demo.com` | 操作员 | 我的任务、报工 |
+| 吴刚 | `wugang@demo.com` | 仓管 | 领料、入库 |
+| 林峰 | `linfeng@demo.com` | PE 工艺工程师 | 工艺、ECN |
+| 王磊 | `wanglei@demo.com` | ME 设备工程师 | 设备、可靠性 |
+| 郑凯 | `zhengkai@demo.com` | 维修技术员 | 维修工单 |
+| 高雅 | `gaoya@demo.com` | 质量经理 | MRB、召回 |
+| 徐蕾 | `xulei@demo.com` | QE 质量工程师 | SPC、质量工程 |
+| 李婷 | `liting@demo.com` | 检验员 | IQC 来料检验 |
+| 周航 | `zhouhang@demo.com` | 检验员 | IPQC 过程检验 |
+| 马晓 | `maxiao@demo.com` | 检验员 | OQC 出货检验 |
+| 许文 | `xuwen@demo.com` | DCC 文控 | 文档受控 |
+| 范宁 | `fanning@demo.com` | 计量/校准员 | 校准 |
+| 李娜 | `lina@demo.com` | 检验员 | 历史 QC 账号 |
+| 王涛 | `wangtao@demo.com` | ME 设备工程师 | 历史 EQ 账号 |
 
 
 ---

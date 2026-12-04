@@ -23,24 +23,24 @@ class UserSeeder extends Seeder
 {
     /** 内部标识 => [中文姓名, 邮箱, 工号, 部门, 岗位 code, 角色, 工位] */
     private const USERS = [
-        'admin' => ['王建国', 'admin@mes.demo', 'JG-0001', '信息部', 'SYS_ADMIN', 'admin', null],
-        'pm' => ['赵强', 'pm@mes.demo', 'JG-0002', '生产中心', 'PROD_MGR', 'production_manager', null],
-        'plan' => ['周敏', 'plan@mes.demo', 'JG-0003', '计划部', 'PLANNER', 'planner', null],
-        'mc' => ['孙倩', 'mc@mes.demo', 'JG-0004', '计划部', 'MATERIAL_PLANNER', 'material_planner', null],
-        'lead' => ['陈刚', 'lead@mes.demo', 'JG-0005', '一号车间 A 班', 'LEADER', 'leader', null],
-        'op1' => ['刘洋', 'op1@mes.demo', 'JG-0006', '一号车间 A 班', 'OPERATOR', 'operator', null],
-        'op2' => ['何静', 'op2@mes.demo', 'JG-0007', '一号车间 A 班', 'OPERATOR', 'operator', null],
-        'wh' => ['吴刚', 'wh@mes.demo', 'JG-0008', '生产中心', 'WAREHOUSE', 'warehouse', null],
-        'pe' => ['林峰', 'pe@mes.demo', 'JG-0009', '生产中心', 'PE', 'process_engineer', null],
-        'me' => ['王磊', 'me@mes.demo', 'JG-0010', '设备部', 'ME', 'equipment_engineer', null],
-        'mt' => ['郑凯', 'mt@mes.demo', 'JG-0011', '设备部', 'MT', 'maintenance_tech', null],
-        'qm' => ['高雅', 'qm@mes.demo', 'JG-0012', '品质部', 'QM', 'quality_manager', null],
-        'qe' => ['徐蕾', 'qe@mes.demo', 'JG-0013', '品质部', 'QE', 'quality_engineer', null],
-        'iqc' => ['李婷', 'iqc@mes.demo', 'JG-0014', '品质部', 'IQC', 'inspector', 'IQC'],
-        'ipqc' => ['周航', 'ipqc@mes.demo', 'JG-0015', '品质部', 'IPQC', 'inspector', 'IPQC'],
-        'oqc' => ['马晓', 'oqc@mes.demo', 'JG-0016', '品质部', 'OQC', 'inspector', 'OQC'],
-        'dcc' => ['许文', 'dcc@mes.demo', 'JG-0017', '品质部', 'DCC', 'document_controller', null],
-        'cal' => ['范宁', 'cal@mes.demo', 'JG-0018', '品质部', 'CAL', 'calibration_tech', null],
+        'admin' => ['王建国', 'admin@admin.com', 'JG-0001', '信息部', 'SYS_ADMIN', 'admin', null],
+        'pm' => ['赵强', 'zhaoqiang@demo.com', 'JG-0002', '生产中心', 'PROD_MGR', 'production_manager', null],
+        'plan' => ['周敏', 'zhoumin@demo.com', 'JG-0003', '计划部', 'PLANNER', 'planner', null],
+        'mc' => ['孙倩', 'sunqian@demo.com', 'JG-0004', '计划部', 'MATERIAL_PLANNER', 'material_planner', null],
+        'lead' => ['陈刚', 'chengang@demo.com', 'JG-0005', '一号车间 A 班', 'LEADER', 'leader', null],
+        'op1' => ['刘洋', 'liuyang@demo.com', 'JG-0006', '一号车间 A 班', 'OPERATOR', 'operator', null],
+        'op2' => ['何静', 'hejing@demo.com', 'JG-0007', '一号车间 A 班', 'OPERATOR', 'operator', null],
+        'wh' => ['吴刚', 'wugang@demo.com', 'JG-0008', '生产中心', 'WAREHOUSE', 'warehouse', null],
+        'pe' => ['林峰', 'linfeng@demo.com', 'JG-0009', '生产中心', 'PE', 'process_engineer', null],
+        'me' => ['王磊', 'wanglei@demo.com', 'JG-0010', '设备部', 'ME', 'equipment_engineer', null],
+        'mt' => ['郑凯', 'zhengkai@demo.com', 'JG-0011', '设备部', 'MT', 'maintenance_tech', null],
+        'qm' => ['高雅', 'gaoya@demo.com', 'JG-0012', '品质部', 'QM', 'quality_manager', null],
+        'qe' => ['徐蕾', 'xulei@demo.com', 'JG-0013', '品质部', 'QE', 'quality_engineer', null],
+        'iqc' => ['李婷', 'liting@demo.com', 'JG-0014', '品质部', 'IQC', 'inspector', 'IQC'],
+        'ipqc' => ['周航', 'zhouhang@demo.com', 'JG-0015', '品质部', 'IPQC', 'inspector', 'IPQC'],
+        'oqc' => ['马晓', 'maxiao@demo.com', 'JG-0016', '品质部', 'OQC', 'inspector', 'OQC'],
+        'dcc' => ['许文', 'xuwen@demo.com', 'JG-0017', '品质部', 'DCC', 'document_controller', null],
+        'cal' => ['范宁', 'fanning@demo.com', 'JG-0018', '品质部', 'CAL', 'calibration_tech', null],
     ];
 
     /** 现场角色挂到 SMT 车间 A1 线；其余只挂工厂 */
@@ -72,10 +72,10 @@ class UserSeeder extends Seeder
         foreach (self::USERS as $login => [$displayName, $email, $employeeNo, $department, $positionCode, $role, $station]) {
             /** @var User $user */
             $user = User::query()->updateOrCreate(
-                ['email' => $email],
+                ['username' => $displayName],
                 [
                     'name' => $displayName,
-                    'username' => $displayName,
+                    'email' => $email,
                     'employee_no' => $employeeNo,
                     'team' => $department,
                     'department_id' => $departmentIds[$department] ?? null,
@@ -97,15 +97,15 @@ class UserSeeder extends Seeder
 
         // 旧账号保留历史数据；演示环境要求全部启用，并映射到当前岗位角色，避免遗留角色名。
         foreach ([
-            'qc@mes.demo' => ['李娜', 'inspector'],
-            'eq@mes.demo' => ['王涛', 'equipment_engineer'],
-        ] as $email => [$name, $role]) {
-            $legacy = User::query()->where('email', $email)->first();
+            '李娜' => ['lina@demo.com', 'inspector'],
+            '王涛' => ['wangtao@demo.com', 'equipment_engineer'],
+        ] as $name => [$email, $role]) {
+            $legacy = User::query()->where('username', $name)->first();
 
             if ($legacy) {
                 $legacy->update([
                     'name' => $name,
-                    'username' => $name,
+                    'email' => $email,
                     'status' => 'active',
                     'primary_role' => $role,
                 ]);

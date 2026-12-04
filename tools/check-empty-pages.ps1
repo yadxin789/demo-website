@@ -16,7 +16,7 @@ $admins = @{
     erp  = 'admin@erp.demo'
     pm   = 'admin@pm.demo'
     shop = 'admin@shop.demo'
-    mes  = 'admin@mes.demo'
+    mes  = 'admin@admin.com'
     hr   = 'admin@hr.demo'
 }
 

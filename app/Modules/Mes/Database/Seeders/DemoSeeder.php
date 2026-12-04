@@ -47,9 +47,9 @@ class DemoSeeder extends Seeder
         $this->resetBusinessData();
 
         $shiftA = Shift::query()->where('code', 'SH-A')->first();
-        $admin = User::query()->where('email', 'admin@mes.demo')->first();
-        $lead = User::query()->where('email', 'lead@mes.demo')->first() ?: $admin;
-        $qc = User::query()->where('email', 'oqc@mes.demo')->first() ?: $admin;
+        $admin = User::query()->where('email', 'admin@admin.com')->first();
+        $lead = User::query()->where('email', 'chengang@demo.com')->first() ?: $admin;
+        $qc = User::query()->where('email', 'maxiao@demo.com')->first() ?: $admin;
 
         $templates = $this->seedTemplates();
         $this->seedEquipments();
@@ -141,8 +141,8 @@ class DemoSeeder extends Seeder
     private function seedEquipments(): void
     {
         $centers = WorkCenter::query()->get()->keyBy('code');
-        $admin = User::query()->where('email', 'admin@mes.demo')->first();
-        $eqUser = User::query()->where('email', 'me@mes.demo')->first() ?: $admin;
+        $admin = User::query()->where('email', 'admin@admin.com')->first();
+        $eqUser = User::query()->where('email', 'wanglei@demo.com')->first() ?: $admin;
 
         $defs = [
             ['EQ-SMT-01', 'SMT 贴片机 YAMAHA', 'WC-SMT', 'running'],

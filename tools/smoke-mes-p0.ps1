@@ -42,35 +42,35 @@ function Denied($label, $sess, $path) {
     Write-Output ("{0,-58} status={1} loc={2} {3}" -f $label, $r.status, $r.location, ($(if ($ok) { 'DENIED-OK' } else { 'FAIL' })))
 }
 
-$admin = New-Session 'admin@mes.demo'
+$admin = New-Session 'admin@admin.com'
 Expect 'admin 系统用户页' (Access $admin '/mes/system/users').status 200
 Denied 'admin 工单页（业务前台应清零）' $admin '/mes/work-orders'
 Denied 'admin 检验单页（业务前台应清零）' $admin '/mes/quality/inspections'
 
-$op = New-Session 'op1@mes.demo'
+$op = New-Session 'liuyang@demo.com'
 Expect 'operator 我的任务' (Access $op '/mes/my-tasks').status 200
 Denied 'operator 工单页（无 work-order.view）' $op '/mes/work-orders'
 Denied 'operator 主数据页（无 master.view）' $op '/mes/master/materials'
 Denied 'operator 新建账号页' $op '/mes/system/users/create'
 
-$insp = New-Session 'oqc@mes.demo'
+$insp = New-Session 'maxiao@demo.com'
 Expect 'OQC 检验员 检验单列表' (Access $insp '/mes/quality/inspections').status 200
 Expect 'OQC 检验员 MRB 列表（只读）' (Access $insp '/mes/quality/mrb').status 200
 Denied 'OQC 检验员 建账号页' $insp '/mes/system/users/create'
 
-$qe = New-Session 'qe@mes.demo'
+$qe = New-Session 'xulei@demo.com'
 Expect 'QE 检验单列表' (Access $qe '/mes/quality/inspections').status 200
 Denied 'QE 主数据页（无 master.view）' $qe '/mes/master/materials'
 Denied 'QE 用户管理' $qe '/mes/system/users'
 
-$pe = New-Session 'pe@mes.demo'
+$pe = New-Session 'linfeng@demo.com'
 Expect 'PE 新建 ECN 页' (Access $pe '/mes/master/ecns/create').status 200
 Denied 'PE 用户管理' $pe '/mes/system/users'
 
-$leader = New-Session 'lead@mes.demo'
+$leader = New-Session 'chengang@demo.com'
 Denied '班组长 新建 ECN 页' $leader '/mes/master/ecns/create'
 
-$planner = New-Session 'plan@mes.demo'
+$planner = New-Session 'zhoumin@demo.com'
 Expect '计划员 主数据页（只读）' (Access $planner '/mes/master/materials').status 200
 
 # 视图权限越权写：计划员只有 master.view，PUT 物料必须被拒绝且数据不变
@@ -88,13 +88,13 @@ $after = (php -r '$p=new PDO("sqlite:E:/demo-website/database/mes.sqlite"); echo
 Expect '计划员越权 PUT 物料（应被拒）' $writeStatus 302
 Expect '物料名称未被越权修改' ([int]($after -eq $before)) 1
 
-$dcc = New-Session 'dcc@mes.demo'
+$dcc = New-Session 'xuwen@demo.com'
 Expect 'DCC 文档列表' (Access $dcc '/mes/documents').status 200
 
 # 演示账号全部启用（含历史 qc / eq，已映射到当前角色）
-$qc = New-Session 'qc@mes.demo'
+$qc = New-Session 'lina@demo.com'
 Expect '旧账号 qc 已启用' (Access $qc '/mes/workbench/inspection').status 200
-$eq = New-Session 'eq@mes.demo'
+$eq = New-Session 'wangtao@demo.com'
 Expect '旧账号 eq 已启用' (Access $eq '/mes/workbench/equipment').status 200
 
 Write-Output ""
