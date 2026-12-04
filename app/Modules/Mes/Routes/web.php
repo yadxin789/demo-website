@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 use App\Modules\Mes\Http\Controllers\ApsController;
 use App\Modules\Mes\Http\Controllers\Auth\LoginController;
+use App\Modules\Mes\Http\Controllers\CostController;
 use App\Modules\Mes\Http\Controllers\DashboardController;
 use App\Modules\Mes\Http\Controllers\EnergyController;
 use App\Modules\Mes\Http\Controllers\AiController;
@@ -270,6 +271,20 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                     Route::post('energy/readings', [EnergyController::class, 'storeReading'])->name('energy.readings.store');
                     Route::post('energy/environment-readings', [EnergyController::class, 'storeEnvironment'])
                         ->name('energy.environment.store');
+                });
+            });
+
+            // 工单成本归集与成本分析（P2-03）
+            Route::middleware('mes.permission:cost.view')->group(function () {
+                Route::get('cost', [CostController::class, 'index'])->name('cost.index');
+                Route::get('cost/work-orders/{workOrder}', [CostController::class, 'show'])
+                    ->whereNumber('workOrder')->name('cost.show');
+
+                Route::middleware('mes.permission:cost.manage')->group(function () {
+                    Route::post('cost/entries', [CostController::class, 'storeEntry'])->name('cost.entries.store');
+                    Route::delete('cost/entries/{entry}', [CostController::class, 'destroyEntry'])
+                        ->whereNumber('entry')->name('cost.entries.destroy');
+                    Route::post('cost/rates', [CostController::class, 'storeRate'])->name('cost.rates.store');
                 });
             });
 

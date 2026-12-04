@@ -39,6 +39,8 @@ class AuditLog extends Model
     public const ACTION_ENERGY_READING = 'energy_reading';
     public const ACTION_ENVIRONMENT_READING = 'environment_reading';
     public const ACTION_EQUIPMENT_HEALTH = 'equipment_health';
+    public const ACTION_COST_ENTRY = 'cost_entry';
+    public const ACTION_COST_RATE = 'cost_rate';
 
     public $timestamps = false;
 

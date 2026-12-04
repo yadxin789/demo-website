@@ -33,6 +33,8 @@ Route::middleware(['module:mes', 'throttle:120,1'])
                 ->name('equipment.telemetry');
             Route::get('energy', [IntegrationApiController::class, 'energy'])->name('energy.index');
             Route::get('environment', [IntegrationApiController::class, 'environment'])->name('environment.index');
+            Route::get('work-order-costs', [IntegrationApiController::class, 'workOrderCosts'])
+                ->name('work-order-costs.index');
         });
 
         Route::middleware('integration.auth:write')->group(function () {

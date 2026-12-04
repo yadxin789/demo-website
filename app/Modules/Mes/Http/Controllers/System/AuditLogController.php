@@ -42,6 +42,8 @@ class AuditLogController extends Controller
         AuditLog::ACTION_ENERGY_READING => '手工能耗读数',
         AuditLog::ACTION_ENVIRONMENT_READING => '手工环境读数',
         AuditLog::ACTION_EQUIPMENT_HEALTH => '设备健康阈值',
+        AuditLog::ACTION_COST_ENTRY => '工单费用条目',
+        AuditLog::ACTION_COST_RATE => '工作中心费率',
     ];
 
     public function index(Request $request): View

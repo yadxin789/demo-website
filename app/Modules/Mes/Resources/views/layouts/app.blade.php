@@ -47,6 +47,7 @@
     $canQuality = $perm('quality.view');
     $canEquip = $perm('equipment.view');
     $canEnergy = $perm('energy.view');
+    $canCost = $perm('cost.view');
     $canImport = $perm('import.run');
     $canOrg = $perm('org.view');
     $canShift = $perm('shift.view');
@@ -204,6 +205,13 @@
                             <i class="fa-solid fa-gauge"></i> OEE
                         </a>
                     @endif
+                @endif
+
+                @if ($canCost)
+                    <div class="grp">成本核算</div>
+                    <a class="{{ request()->routeIs('mes.cost.*') ? 'on' : '' }}" href="{{ route('mes.cost.index') }}">
+                        <i class="fa-solid fa-coins"></i> 工单成本
+                    </a>
                 @endif
 
                 @if ($canMaster)

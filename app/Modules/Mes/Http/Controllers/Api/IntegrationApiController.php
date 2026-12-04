@@ -10,6 +10,8 @@ use App\Modules\Mes\Models\EnvironmentSensor;
 use App\Modules\Mes\Models\EquipmentTelemetry;
 use App\Modules\Mes\Models\Material;
 use App\Modules\Mes\Models\WorkOrder;
+use App\Modules\Mes\Models\WorkOrderCostEntry;
+use App\Modules\Mes\Services\CostService;
 use App\Modules\Mes\Services\EnergyService;
 use App\Modules\Mes\Services\MesIntegrationService;
 use App\Modules\Mes\Services\PredictiveMaintenanceService;
@@ -30,6 +32,7 @@ class IntegrationApiController extends Controller
         private readonly MesIntegrationService $service,
         private readonly EnergyService $energy,
         private readonly PredictiveMaintenanceService $predictive,
+        private readonly CostService $cost,
     ) {
     }
 
@@ -46,6 +49,7 @@ class IntegrationApiController extends Controller
                 'telemetry' => EquipmentTelemetry::query()->count(),
                 'energy_meters' => EnergyMeter::query()->count(),
                 'environment_sensors' => EnvironmentSensor::query()->count(),
+                'work_order_cost_entries' => WorkOrderCostEntry::query()->count(),
             ],
         ]);
     }
@@ -229,6 +233,48 @@ class IntegrationApiController extends Controller
                     ])->values(),
                     'suggestion' => $row->suggestion,
                 ])->values(),
+            ],
+        ]);
+    }
+
+    public function workOrderCosts(Request $request): JsonResponse
+    {
+        $data = $this->cost->dashboard();
+        $limit = max(1, min(200, (int) $request->query('limit', 50)));
+
+        $orders = array_map(fn (array $row) => [
+            'order_no' => $row['order_no'],
+            'product_code' => $row['product_code'],
+            'status' => $row['status'],
+            'cost_status' => $row['cost_status'],
+            'plan_qty' => $row['plan_qty'],
+            'done_qty' => $row['done_qty'],
+            'material_cost' => $row['material_cost'],
+            'issued_material_cost' => $row['issued_material_cost'],
+            'wip_material_cost' => $row['wip_material_cost'],
+            'labor_cost' => $row['labor_cost'],
+            'machine_cost' => $row['machine_cost'],
+            'overhead_cost' => $row['overhead_cost'],
+            'other_cost' => $row['other_cost'],
+            'total_cost' => $row['total_cost'],
+            'unit_cost' => $row['unit_cost'],
+            'std_total_cost' => $row['std_total_cost'],
+            'variance' => $row['variance'],
+            'variance_rate' => $row['variance_rate'],
+            'actual_minutes' => $row['actual_minutes'],
+            'accrued_minutes' => $row['accrued_minutes'],
+        ], array_slice($data['rows'], 0, $limit));
+
+        return response()->json([
+            'ok' => true,
+            'data' => [
+                'summary' => $data['summary'],
+                'orders' => $orders,
+            ],
+            'meta' => [
+                'count' => count($orders),
+                'currency' => 'CNY',
+                'note' => '材料按领料量×标准单价并按产出进度结转，未产出部分为在制材料；人工/机器/制造费用按报工工时×工作中心费率，未报工工序按标准工时计提。',
             ],
         ]);
     }
