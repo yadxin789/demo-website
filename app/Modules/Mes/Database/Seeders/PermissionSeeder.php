@@ -79,6 +79,11 @@ class PermissionSeeder extends Seeder
         'cost.view' => '查看工单成本归集与成本分析',
         'cost.manage' => '维护工作中心费率与工单费用条目',
 
+        // 文档受控与电子签名（P2）
+        'document.view' => '查看受控文档、版本与签名台账',
+        'document.manage' => '新建受控版本、提交审批',
+        'document.approve' => '批准、驳回与作废受控文档',
+
         // 报表（按岗位相关统计拆分）
         'report.output' => '产量趋势报表',
         'report.yield' => '良率分析报表',

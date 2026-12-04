@@ -35,6 +35,8 @@ Route::middleware(['module:mes', 'throttle:120,1'])
             Route::get('environment', [IntegrationApiController::class, 'environment'])->name('environment.index');
             Route::get('work-order-costs', [IntegrationApiController::class, 'workOrderCosts'])
                 ->name('work-order-costs.index');
+            Route::get('document-control', [IntegrationApiController::class, 'documentControl'])
+                ->name('document-control.index');
         });
 
         Route::middleware('integration.auth:write')->group(function () {

@@ -6,6 +6,7 @@ namespace App\Modules\Mes\Models;
 
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * SOP 工艺文件（MES，M7 增补 2）。
@@ -28,6 +29,12 @@ class SopDocument extends BaseModel
     public function operation(): BelongsTo
     {
         return $this->belongsTo(RoutingOperation::class, 'routing_operation_id');
+    }
+
+    /** 受控版本（P2-04）；改版走版本流程，不再原地覆盖 */
+    public function versions(): HasMany
+    {
+        return $this->hasMany(DocumentVersion::class, 'sop_document_id')->orderByDesc('seq');
     }
 
     public function statusLabel(): string

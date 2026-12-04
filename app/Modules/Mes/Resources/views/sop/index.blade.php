@@ -38,6 +38,11 @@
                 @endforeach
             </select>
             <span class="mini" style="margin-left:auto">切换路线即可看该产品的工序与 SOP 覆盖情况。</span>
+            @if (auth('mes')->user()?->can('document.view'))
+                <a class="btn btn-sm btn-light" href="{{ route('mes.documents.index') }}" style="white-space:nowrap">
+                    <i class="fa-solid fa-file-shield"></i> 文档受控
+                </a>
+            @endif
         </form>
 
         <table class="mes-table">

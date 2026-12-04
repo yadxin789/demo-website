@@ -48,6 +48,7 @@
     $canEquip = $perm('equipment.view');
     $canEnergy = $perm('energy.view');
     $canCost = $perm('cost.view');
+    $canDoc = $perm('document.view');
     $canImport = $perm('import.run');
     $canOrg = $perm('org.view');
     $canShift = $perm('shift.view');
@@ -60,7 +61,7 @@
     $canOee = $perm('report.oee');
 
     $showFloor = $canWorkOrder || $canSchedule || $canReportLog || $canIssue || $canReceipt
-        || $canTrace || $canSop || $canKanban || $canAndon || $canWip || $canShift;
+        || $canTrace || $canSop || $canDoc || $canKanban || $canAndon || $canWip || $canShift;
     $showReport = $canOutput || $canYield || $canLabor || $canOee;
 @endphp
 <div class="mes-shell">
@@ -174,6 +175,11 @@
                     @if ($canSop)
                         <a class="{{ request()->routeIs('mes.sop.*') ? 'on' : '' }}" href="{{ route('mes.sop.index') }}">
                             <i class="fa-solid fa-book-open"></i> 工艺文件 SOP
+                        </a>
+                    @endif
+                    @if ($canDoc)
+                        <a class="{{ request()->routeIs('mes.documents.*') ? 'on' : '' }}" href="{{ route('mes.documents.index') }}">
+                            <i class="fa-solid fa-file-shield"></i> 文档受控
                         </a>
                     @endif
                     @if ($canKanban)
@@ -431,6 +437,13 @@
             @endif
             @if (session('error'))
                 <div class="alert alert-danger py-2">{{ session('error') }}</div>
+            @endif
+            @if (isset($errors) && $errors->any())
+                <div class="alert alert-danger py-2">
+                    @foreach ($errors->all() as $msg)
+                        <div>{{ $msg }}</div>
+                    @endforeach
+                </div>
             @endif
 
             @yield('content')

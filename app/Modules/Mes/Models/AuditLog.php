@@ -41,6 +41,8 @@ class AuditLog extends Model
     public const ACTION_EQUIPMENT_HEALTH = 'equipment_health';
     public const ACTION_COST_ENTRY = 'cost_entry';
     public const ACTION_COST_RATE = 'cost_rate';
+    public const ACTION_DOC_VERSION = 'document_version';
+    public const ACTION_DOC_SIGN = 'document_signature';
 
     public $timestamps = false;
 

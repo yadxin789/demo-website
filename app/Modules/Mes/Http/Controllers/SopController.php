@@ -119,6 +119,12 @@ class SopController extends Controller
 
     public function update(Request $request, SopDocument $sop): RedirectResponse
     {
+        // 已纳入受控的 SOP 不允许原地改内容，必须走「新建版本 → 提交 → 批准」（P2-04）
+        if ($sop->versions()->exists()) {
+            return redirect()->route('mes.documents.show', $sop)
+                ->with('status', '该 SOP 已纳入文档受控，请新建版本并提交审批后再修改内容。');
+        }
+
         $data = $this->validateData($request, false);
         $op = $this->operation((int) $data['routing_operation_id']);
 

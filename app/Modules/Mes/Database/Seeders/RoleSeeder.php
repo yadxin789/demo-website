@@ -59,6 +59,8 @@ class RoleSeeder extends Seeder
             'energy.view',
             'cost.view',
             'cost.manage',
+            'document.view',
+            'document.manage',
             'shared.notification',
         ],
         'leader' => [
@@ -91,6 +93,8 @@ class RoleSeeder extends Seeder
             'shift.confirm',
             'energy.view',
             'cost.view',
+            'document.view',
+            'document.approve',
             'shared.notification',
         ],
         'inspector' => [
@@ -105,6 +109,8 @@ class RoleSeeder extends Seeder
             'wip.view',
             'trace.view',
             'sop.view',
+            'document.view',
+            'document.approve',
             'report.yield',
             'org.view',
             'shift.view',
@@ -144,6 +150,9 @@ class RoleSeeder extends Seeder
             'energy.manage',
             'cost.view',
             'cost.manage',
+            'document.view',
+            'document.manage',
+            'document.approve',
             'shared.notification',
         ],
     ];

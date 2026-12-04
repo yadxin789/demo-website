@@ -17,6 +17,7 @@ use App\Modules\Mes\Http\Controllers\ApsController;
 use App\Modules\Mes\Http\Controllers\Auth\LoginController;
 use App\Modules\Mes\Http\Controllers\CostController;
 use App\Modules\Mes\Http\Controllers\DashboardController;
+use App\Modules\Mes\Http\Controllers\DocumentController;
 use App\Modules\Mes\Http\Controllers\EnergyController;
 use App\Modules\Mes\Http\Controllers\AiController;
 use App\Modules\Mes\Http\Controllers\OfficeController;
@@ -223,6 +224,34 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                 Route::put('sop/{sop}', [SopController::class, 'update'])->whereNumber('sop')->name('sop.update');
                 Route::delete('sop/{sop}', [SopController::class, 'destroy'])->whereNumber('sop')->name('sop.destroy');
                 Route::get('sop/{sop}/download', [SopController::class, 'download'])->whereNumber('sop')->name('sop.download');
+            });
+
+            // 文档受控与电子签名（P2-04）
+            Route::middleware('mes.permission:document.view')->group(function () {
+                Route::get('documents', [DocumentController::class, 'index'])->name('documents.index');
+                Route::get('documents/signatures', [DocumentController::class, 'signatures'])->name('documents.signatures');
+                Route::get('documents/versions/{version}/download', [DocumentController::class, 'download'])
+                    ->whereNumber('version')->name('documents.download');
+                Route::post('documents/versions/{version}/acknowledge', [DocumentController::class, 'acknowledge'])
+                    ->whereNumber('version')->name('documents.acknowledge');
+                Route::get('documents/{sop}', [DocumentController::class, 'show'])
+                    ->whereNumber('sop')->name('documents.show');
+
+                Route::middleware('mes.permission:document.manage')->group(function () {
+                    Route::post('documents/{sop}/versions', [DocumentController::class, 'storeVersion'])
+                        ->whereNumber('sop')->name('documents.versions.store');
+                    Route::post('documents/versions/{version}/submit', [DocumentController::class, 'submit'])
+                        ->whereNumber('version')->name('documents.submit');
+                });
+
+                Route::middleware('mes.permission:document.approve')->group(function () {
+                    Route::post('documents/versions/{version}/approve', [DocumentController::class, 'approve'])
+                        ->whereNumber('version')->name('documents.approve');
+                    Route::post('documents/versions/{version}/reject', [DocumentController::class, 'reject'])
+                        ->whereNumber('version')->name('documents.reject');
+                    Route::post('documents/{sop}/obsolete', [DocumentController::class, 'obsolete'])
+                        ->whereNumber('sop')->name('documents.obsolete');
+                });
             });
 
             // 设备与保养

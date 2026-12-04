@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Mes\Http\Controllers\Api;
 
 use App\Modules\Mes\Http\Controllers\Controller;
+use App\Modules\Mes\Models\DocumentSignature;
+use App\Modules\Mes\Models\DocumentVersion;
 use App\Modules\Mes\Models\EnergyMeter;
 use App\Modules\Mes\Models\EnvironmentSensor;
 use App\Modules\Mes\Models\EquipmentTelemetry;
@@ -12,6 +14,7 @@ use App\Modules\Mes\Models\Material;
 use App\Modules\Mes\Models\WorkOrder;
 use App\Modules\Mes\Models\WorkOrderCostEntry;
 use App\Modules\Mes\Services\CostService;
+use App\Modules\Mes\Services\DocumentControlService;
 use App\Modules\Mes\Services\EnergyService;
 use App\Modules\Mes\Services\MesIntegrationService;
 use App\Modules\Mes\Services\PredictiveMaintenanceService;
@@ -33,6 +36,7 @@ class IntegrationApiController extends Controller
         private readonly EnergyService $energy,
         private readonly PredictiveMaintenanceService $predictive,
         private readonly CostService $cost,
+        private readonly DocumentControlService $documents,
     ) {
     }
 
@@ -50,6 +54,8 @@ class IntegrationApiController extends Controller
                 'energy_meters' => EnergyMeter::query()->count(),
                 'environment_sensors' => EnvironmentSensor::query()->count(),
                 'work_order_cost_entries' => WorkOrderCostEntry::query()->count(),
+                'document_versions' => DocumentVersion::query()->count(),
+                'document_signatures' => DocumentSignature::query()->count(),
             ],
         ]);
     }
@@ -233,6 +239,36 @@ class IntegrationApiController extends Controller
                     ])->values(),
                     'suggestion' => $row->suggestion,
                 ])->values(),
+            ],
+        ]);
+    }
+
+    public function documentControl(Request $request): JsonResponse
+    {
+        $data = $this->documents->overview();
+        $limit = max(1, min(200, (int) $request->query('limit', 50)));
+
+        $docs = array_map(fn (array $row) => [
+            'code' => $row['code'],
+            'title' => $row['title'],
+            'control_status' => $row['control_status'],
+            'current_version' => $row['current']['version_no'] ?? null,
+            'effective_on' => $row['current']['effective_on'] ?? null,
+            'approved_by' => $row['current']['decided_by'] ?? null,
+            'signed' => $row['current']['signed'] ?? false,
+            'pending_version' => $row['open']['version_no'] ?? null,
+            'version_count' => $row['version_count'],
+        ], array_slice($data['rows'], 0, $limit));
+
+        return response()->json([
+            'ok' => true,
+            'data' => [
+                'summary' => $data['summary'],
+                'documents' => $docs,
+            ],
+            'meta' => [
+                'count' => count($docs),
+                'note' => '文档受控只读视图：版本与签名在 MES 内通过电子签名流程产生，接口不提供签署能力。',
             ],
         ]);
     }
