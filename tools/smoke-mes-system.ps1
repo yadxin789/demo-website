@@ -30,11 +30,28 @@ foreach ($p in @('/mes/system/departments', '/mes/system/positions', '/mes/syste
 
 Remove-Smoke $s | Out-Null
 
+# 账号列表：部门/岗位分列、无「调整」列、无内嵌「保存」、演示姓名不带岗位
+$usersPage = Invoke-WebRequest -Uri "$base/mes/system/users" -WebSession $s -UseBasicParsing
+$uiChecks = @(
+    @{ Name = '部门/岗位分列'; Ok = ($usersPage.Content -match '<th>部门</th>' -and $usersPage.Content -match '<th>岗位</th>') },
+    @{ Name = '移除调整列'; Ok = ($usersPage.Content -notmatch '>调整<') },
+    @{ Name = '移除内嵌保存'; Ok = ($usersPage.Content -notmatch '>保存<') },
+    @{ Name = '演示姓名无岗位前缀'; Ok = ($usersPage.Content -notmatch '计划员 周敏|班组长 陈刚|质检员 李婷|设备工程师 王磊') }
+)
+$bad = $uiChecks | Where-Object { -not $_.Ok }
+if ($bad) { throw ('账号列表 UI 检查失败：' + (($bad | ForEach-Object { $_.Name }) -join '、')) }
+Write-Output '账号列表 UI 检查：部门/岗位分列、无调整/保存、姓名无岗位前缀 OK'
+
+$active = [int][regex]::Match($usersPage.Content, '(?s)启用中.*?<div class="num">(\d+)</div>').Groups[1].Value
+$disabled = [int][regex]::Match($usersPage.Content, '(?s)已停用.*?<div class="num">(\d+)</div>').Groups[1].Value
+Write-Output ("账号状态：启用中={0}，已停用={1}" -f $active, $disabled)
+if ($disabled -ne 0) { throw '演示账号应全部启用，但仍有停用账号' }
+
 $create = Invoke-WebRequest -Uri "$base/mes/system/users/create" -WebSession $s -UseBasicParsing
 $post = Invoke-WebRequest -Uri "$base/mes/system/users" -Method Post -WebSession $s -UseBasicParsing -Body @{
     _token = (Tok $create.Content)
-    name = '验收 测试员'
-    username = 'qa_smoke'
+    name = '测试员'
+    username = '测试员'
     email = 'qa_smoke@mes.demo'
     employee_no = 'JG-9001'
     department_id = '3'
@@ -47,6 +64,17 @@ Write-Output ("新建后落点 {0}，含 qa_smoke={1}，含 flash 提示={2}" -f
 
 $list = Invoke-WebRequest -Uri "$base/mes/system/users" -WebSession $s -UseBasicParsing
 Write-Output ("列表页 {0}，含 qa_smoke={1}" -f $list.StatusCode, ($list.Content -match 'qa_smoke'))
+if ($list.Content -notmatch '测试员') { throw '列表页未显示中文姓名/用户名' }
+
+# 用户名与姓名相同（中文）可登录
+$sName = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+$lName = Invoke-WebRequest -Uri "$base/mes/login" -WebSession $sName -UseBasicParsing
+Invoke-WebRequest -Uri "$base/mes/login" -Method Post -WebSession $sName -UseBasicParsing -Body @{
+    _token = (Tok $lName.Content); account = '测试员'; password = 'Smoke123456'
+} | Out-Null
+$dashName = Invoke-WebRequest -Uri "$base/mes/dashboard" -WebSession $sName -UseBasicParsing
+Write-Output ("中文同名登录 dashboard {0} len={1}" -f $dashName.StatusCode, $dashName.Content.Length)
+if ($dashName.StatusCode -ne 200) { throw '用户名等于姓名的中文账号登录失败' }
 
 # 新账号用邮箱登录
 $s2 = New-Object Microsoft.PowerShell.Commands.WebRequestSession
@@ -57,18 +85,32 @@ Invoke-WebRequest -Uri "$base/mes/login" -Method Post -WebSession $s2 -UseBasicP
 $dash = Invoke-WebRequest -Uri "$base/mes/dashboard" -WebSession $s2 -UseBasicParsing
 Write-Output ("新账号邮箱登录 dashboard {0} len={1}" -f $dash.StatusCode, $dash.Content.Length)
 
-# 编辑页 + 部门新增/改名/删除
+# 编辑页启停 + 停用账号登录提示 + 删除
 $m = [regex]::Match($list.Content, '(?s)qa_smoke.*?/mes/system/users/(\d+)/edit')
-if ($m.Success) {
-    $id = $m.Groups[1].Value
-    $edit = Invoke-WebRequest -Uri "$base/mes/system/users/$id/edit" -WebSession $s -UseBasicParsing
-    Write-Output ("编辑页 {0} len={1}" -f $edit.StatusCode, $edit.Content.Length)
-    Remove-Smoke $s | Out-Null
-    $after = Invoke-WebRequest -Uri "$base/mes/system/users" -WebSession $s -UseBasicParsing
-    Write-Output ("删除后仍有 qa_smoke={0}" -f ($after.Content -match 'qa_smoke'))
-} else {
-    Write-Output '编辑/删除段：未找到 qa_smoke id'
+if (-not $m.Success) { throw '编辑/删除段：未找到 qa_smoke id' }
+$id = $m.Groups[1].Value
+$edit = Invoke-WebRequest -Uri "$base/mes/system/users/$id/edit" -WebSession $s -UseBasicParsing
+Write-Output ("编辑页 {0} len={1}" -f $edit.StatusCode, $edit.Content.Length)
+
+Invoke-WebRequest -Uri "$base/mes/system/users/$id/profile" -Method Post -WebSession $s -UseBasicParsing -Body @{
+    _token = (Tok $edit.Content); _method = 'PUT'
+    name = '测试员'; username = '测试员'; email = 'qa_smoke@mes.demo'
+    employee_no = 'JG-9001'; department_id = '3'; position_id = '4'
+    role = 'inspector'; password = ''; status = 'disabled'
+} | Out-Null
+
+$sDisabled = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+$lDisabled = Invoke-WebRequest -Uri "$base/mes/login" -WebSession $sDisabled -UseBasicParsing
+$disabledLogin = Invoke-WebRequest -Uri "$base/mes/login" -Method Post -WebSession $sDisabled -UseBasicParsing -Body @{
+    _token = (Tok $lDisabled.Content); account = '测试员'; password = 'Smoke123456'
 }
+Write-Output ("停用账号登录提示={0}" -f ($disabledLogin.Content -match '请联系管理员激活账户'))
+if ($disabledLogin.Content -notmatch '请联系管理员激活账户') { throw '停用账号登录未提示联系管理员激活账户' }
+
+Remove-Smoke $s | Out-Null
+$after = Invoke-WebRequest -Uri "$base/mes/system/users" -WebSession $s -UseBasicParsing
+Write-Output ("删除后仍有 qa_smoke={0}" -f ($after.Content -match 'qa_smoke'))
+if ($after.Content -match 'qa_smoke') { throw '验收账号删除失败' }
 
 $dept = Invoke-WebRequest -Uri "$base/mes/system/departments" -WebSession $s -UseBasicParsing
 Invoke-WebRequest -Uri "$base/mes/system/departments" -Method Post -WebSession $s -UseBasicParsing -Body @{

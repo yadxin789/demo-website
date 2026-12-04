@@ -1,7 +1,7 @@
 @extends('mes::layouts.app')
 
 @section('title', '系统 · 账号')
-@section('sub', '演示账号的岗位与启停。改角色即时生效，密码统一由 Seeder 维护')
+@section('sub', '演示账号的部门、岗位与启停；角色和状态在编辑页维护')
 
 @section('content')
     <div class="mes-kpis">
@@ -53,7 +53,7 @@
 
         <table class="mes-table" style="font-size:13px">
             <thead>
-            <tr><th>工号</th><th>姓名</th><th>用户名</th><th>邮箱</th><th>部门 / 岗位</th><th>角色</th><th>状态</th><th style="width:300px">调整</th><th style="width:120px">操作</th></tr>
+            <tr><th>工号</th><th>姓名</th><th>用户名</th><th>邮箱</th><th>部门</th><th>岗位</th><th>角色</th><th>状态</th><th style="width:120px">操作</th></tr>
             </thead>
             <tbody>
             @forelse ($users as $u)
@@ -63,12 +63,18 @@
                     <td style="font-family:ui-monospace,Consolas,monospace; font-size:12px">{{ $u->username ?: '—' }}</td>
                     <td style="font-family:ui-monospace,Consolas,monospace; font-size:12px; color:#6b7a90">{{ $u->email }}</td>
                     <td style="color:#6b7a90">
-                        {{ $u->department?->name ?? ($u->team ?: '—') }}{{ $u->position ? ' / ' . $u->position->name : '' }}
+                        {{ $u->department?->name ?? ($u->team ?: '—') }}
                         @php
-                            $scope = collect([$u->factory?->name, $u->workshop?->name, $u->line?->name, $u->station])->filter()->implode(' / ');
+                            $scope = collect([$u->factory?->name, $u->workshop?->name, $u->line?->name])->filter()->implode(' / ');
                         @endphp
                         @if ($scope !== '')
                             <div style="font-size:11px; color:#8a97a8; margin-top:2px">{{ $scope }}</div>
+                        @endif
+                    </td>
+                    <td style="color:#6b7a90">
+                        {{ $u->position?->name ?? '—' }}
+                        @if ($u->station)
+                            <div style="font-size:11px; color:#8a97a8; margin-top:2px">工位 {{ $u->station }}</div>
                         @endif
                     </td>
                     <td>
@@ -81,22 +87,6 @@
                     </td>
                     <td>
                         <span class="mes-badge {{ $u->status === 'active' ? 'b-done' : 'b-bad' }}">{{ $u->status === 'active' ? '启用' : '停用' }}</span>
-                    </td>
-                    <td>
-                        <form method="post" action="{{ route('mes.system.users.update', $u) }}" style="display:flex; gap:6px; align-items:center">
-                            @csrf
-                            @method('PUT')
-                            <select name="role" class="form-select form-select-sm" style="width:118px">
-                                @foreach ($roles as $key => $label)
-                                    <option value="{{ $key }}" @selected($u->roles->first()?->name === $key)>{{ $label }}</option>
-                                @endforeach
-                            </select>
-                            <select name="status" class="form-select form-select-sm" style="width:82px">
-                                <option value="active" @selected($u->status === 'active')>启用</option>
-                                <option value="disabled" @selected($u->status !== 'active')>停用</option>
-                            </select>
-                            <button class="btn btn-sm btn-outline-primary">保存</button>
-                        </form>
                     </td>
                     <td>
                         <div style="display:flex; gap:6px">

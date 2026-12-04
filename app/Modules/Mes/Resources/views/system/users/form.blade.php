@@ -31,8 +31,8 @@
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">用户名（登录用，可留空）</label>
-                    <input name="username" class="form-control form-control-sm" value="{{ old('username', $user->username) }}" placeholder="admin 或 admin@mes.demo">
-                    <div style="font-size:12px; color:#8a97a8; margin-top:4px">留空则只能用邮箱登录</div>
+                    <input name="username" class="form-control form-control-sm" value="{{ old('username', $user->username) }}" placeholder="admin，或与姓名相同（如 周敏）">
+                    <div style="font-size:12px; color:#8a97a8; margin-top:4px">允许与姓名相同；留空则只能用邮箱登录</div>
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">邮箱（登录用） <span style="color:#d6336c">*</span></label>

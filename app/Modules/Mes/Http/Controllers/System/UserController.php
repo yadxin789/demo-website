@@ -77,7 +77,7 @@ class UserController extends Controller
         $this->ensureAdmin();
         $data = $request->validate([
             'name' => ['required', 'string', 'max:60'],
-            'username' => ['nullable', 'string', 'max:60', 'alpha_dash', Rule::unique('mes.users', 'username')],
+            'username' => ['nullable', 'string', 'max:60', Rule::unique('mes.users', 'username')],
             'email' => ['required', 'email', 'max:120', Rule::unique('mes.users', 'email')],
             'employee_no' => ['nullable', 'string', 'max:40', Rule::unique('mes.users', 'employee_no')],
             'department_id' => ['nullable', 'integer', Rule::exists('mes.departments', 'id')],
@@ -161,7 +161,7 @@ class UserController extends Controller
         $this->ensureAdmin();
         $data = $request->validate([
             'name' => ['required', 'string', 'max:60'],
-            'username' => ['nullable', 'string', 'max:60', 'alpha_dash', Rule::unique('mes.users', 'username')->ignore($user->id)],
+            'username' => ['nullable', 'string', 'max:60', Rule::unique('mes.users', 'username')->ignore($user->id)],
             'email' => ['required', 'email', 'max:120', Rule::unique('mes.users', 'email')->ignore($user->id)],
             'employee_no' => ['nullable', 'string', 'max:40', Rule::unique('mes.users', 'employee_no')->ignore($user->id)],
             'department_id' => ['nullable', 'integer', Rule::exists('mes.departments', 'id')],

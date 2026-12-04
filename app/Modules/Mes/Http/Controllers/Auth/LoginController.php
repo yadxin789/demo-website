@@ -5,15 +5,17 @@ declare(strict_types=1);
 namespace App\Modules\Mes\Http\Controllers\Auth;
 
 use App\Modules\Mes\Http\Controllers\Controller;
+use App\Modules\Mes\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 
 /**
  * MES 独立登录（HC-11：不进门户统一登录，不做 SSO）。
  *
- * 账号可以是 email 或姓名，密码统一 123456（只在 Seeder 里写，HC-13）。
+ * 账号可以是邮箱或用户名，密码统一 123456（只在 Seeder 里写，HC-13）。
  */
 class LoginController extends Controller
 {
@@ -38,6 +40,14 @@ class LoginController extends Controller
 
         // S9：邮箱或用户名均可登录（HC-42）。原实现是"邮箱或姓名"，姓名不是账号，容易误登。
         $field = filter_var($data['account'], FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
+
+        // 停用账号：密码正确时给明确提示，避免用户反复尝试；密码错误仍按通用错误处理。
+        $candidate = User::query()->where($field, $data['account'])->first();
+        if ($candidate && $candidate->status !== 'active' && Hash::check($data['password'], $candidate->password)) {
+            return back()
+                ->withInput($request->only('account'))
+                ->withErrors(['account' => '请联系管理员激活账户']);
+        }
 
         $ok = Auth::guard('mes')->attempt([
             $field => $data['account'],

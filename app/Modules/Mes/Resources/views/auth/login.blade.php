@@ -30,7 +30,7 @@
             @csrf
             <div class="mb-3">
                 <label class="form-label">邮箱或用户名</label>
-                <input type="text" name="account" class="form-control" value="{{ old('account') }}" placeholder="admin 或 admin@mes.demo" required autofocus autocomplete="username">
+                <input type="text" name="account" class="form-control" value="{{ old('account') }}" placeholder="用户名或邮箱" required autofocus autocomplete="username">
             </div>
             <div class="mb-3">
                 <label class="form-label">密码</label>

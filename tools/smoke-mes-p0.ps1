@@ -91,13 +91,11 @@ Expect '物料名称未被越权修改' ([int]($after -eq $before)) 1
 $dcc = New-Session 'dcc'
 Expect 'DCC 文档列表' (Access $dcc '/mes/documents').status 200
 
-# 旧账号 qc / eq 已停用
-$old = New-Object Microsoft.PowerShell.Commands.WebRequestSession
-$l = Invoke-WebRequest -Uri "$base/mes/login" -WebSession $old -UseBasicParsing
-$r = Invoke-WebRequest -Uri "$base/mes/login" -Method Post -WebSession $old -UseBasicParsing -Body @{
-    _token = (Tok $l.Content); account = 'qc'; password = '123456'
-}
-Expect '旧账号 qc 登录被拒' ([int]($r.Content -match '账号或密码')) 1
+# 演示账号全部启用（含历史 qc / eq，已映射到当前角色）
+$qc = New-Session 'qc'
+Expect '旧账号 qc 已启用' (Access $qc '/mes/workbench/inspection').status 200
+$eq = New-Session 'eq'
+Expect '旧账号 eq 已启用' (Access $eq '/mes/workbench/equipment').status 200
 
 Write-Output ""
 if ($fail -eq 0) { Write-Output 'P0 权限冒烟全部通过' } else { Write-Output "P0 权限冒烟失败 $fail 项"; exit 1 }

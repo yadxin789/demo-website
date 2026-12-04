@@ -14,33 +14,33 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * MES 演示账号（Sprint 1 / 18 个）。
+ * MES 演示账号：18 个新岗位账号 + 2 个历史账号（qc / eq）。
  *
  * 登录名 = username；密码 123456 仅用于演示 Seeder。
- * 旧账号 qc/eq 保留数据但停用，不删除，避免历史记录外键悬空。
+ * 历史 qc/eq 保留数据，映射到当前岗位角色并默认启用。
  */
 class UserSeeder extends Seeder
 {
     /** 登录名 => [姓名, 邮箱, 工号, 部门, 岗位 code, 角色, 工位] */
     private const USERS = [
         'admin' => ['admin', 'admin@mes.demo', 'JG-0001', '信息部', 'SYS_ADMIN', 'admin', null],
-        'pm' => ['生产经理 赵强', 'pm@mes.demo', 'JG-0002', '生产中心', 'PROD_MGR', 'production_manager', null],
-        'plan' => ['计划员 周敏', 'plan@mes.demo', 'JG-0003', '计划部', 'PLANNER', 'planner', null],
-        'mc' => ['物控员 孙倩', 'mc@mes.demo', 'JG-0004', '计划部', 'MATERIAL_PLANNER', 'material_planner', null],
-        'lead' => ['班组长 陈刚', 'lead@mes.demo', 'JG-0005', '一号车间 A 班', 'LEADER', 'leader', null],
-        'op1' => ['操作员 刘洋', 'op1@mes.demo', 'JG-0006', '一号车间 A 班', 'OPERATOR', 'operator', null],
-        'op2' => ['操作员 何静', 'op2@mes.demo', 'JG-0007', '一号车间 A 班', 'OPERATOR', 'operator', null],
-        'wh' => ['仓管员 吴刚', 'wh@mes.demo', 'JG-0008', '生产中心', 'WAREHOUSE', 'warehouse', null],
-        'pe' => ['工艺工程师 林峰', 'pe@mes.demo', 'JG-0009', '生产中心', 'PE', 'process_engineer', null],
-        'me' => ['设备工程师 王磊', 'me@mes.demo', 'JG-0010', '设备部', 'ME', 'equipment_engineer', null],
-        'mt' => ['维修技术员 郑凯', 'mt@mes.demo', 'JG-0011', '设备部', 'MT', 'maintenance_tech', null],
-        'qm' => ['质量经理 高雅', 'qm@mes.demo', 'JG-0012', '品质部', 'QM', 'quality_manager', null],
-        'qe' => ['质量工程师 徐蕾', 'qe@mes.demo', 'JG-0013', '品质部', 'QE', 'quality_engineer', null],
-        'iqc' => ['IQC 检验员 李婷', 'iqc@mes.demo', 'JG-0014', '品质部', 'IQC', 'inspector', 'IQC'],
-        'ipqc' => ['IPQC 检验员 周航', 'ipqc@mes.demo', 'JG-0015', '品质部', 'IPQC', 'inspector', 'IPQC'],
-        'oqc' => ['OQC 检验员 马晓', 'oqc@mes.demo', 'JG-0016', '品质部', 'OQC', 'inspector', 'OQC'],
-        'dcc' => ['文控 许文', 'dcc@mes.demo', 'JG-0017', '品质部', 'DCC', 'document_controller', null],
-        'cal' => ['计量员 范宁', 'cal@mes.demo', 'JG-0018', '品质部', 'CAL', 'calibration_tech', null],
+        'pm' => ['赵强', 'pm@mes.demo', 'JG-0002', '生产中心', 'PROD_MGR', 'production_manager', null],
+        'plan' => ['周敏', 'plan@mes.demo', 'JG-0003', '计划部', 'PLANNER', 'planner', null],
+        'mc' => ['孙倩', 'mc@mes.demo', 'JG-0004', '计划部', 'MATERIAL_PLANNER', 'material_planner', null],
+        'lead' => ['陈刚', 'lead@mes.demo', 'JG-0005', '一号车间 A 班', 'LEADER', 'leader', null],
+        'op1' => ['刘洋', 'op1@mes.demo', 'JG-0006', '一号车间 A 班', 'OPERATOR', 'operator', null],
+        'op2' => ['何静', 'op2@mes.demo', 'JG-0007', '一号车间 A 班', 'OPERATOR', 'operator', null],
+        'wh' => ['吴刚', 'wh@mes.demo', 'JG-0008', '生产中心', 'WAREHOUSE', 'warehouse', null],
+        'pe' => ['林峰', 'pe@mes.demo', 'JG-0009', '生产中心', 'PE', 'process_engineer', null],
+        'me' => ['王磊', 'me@mes.demo', 'JG-0010', '设备部', 'ME', 'equipment_engineer', null],
+        'mt' => ['郑凯', 'mt@mes.demo', 'JG-0011', '设备部', 'MT', 'maintenance_tech', null],
+        'qm' => ['高雅', 'qm@mes.demo', 'JG-0012', '品质部', 'QM', 'quality_manager', null],
+        'qe' => ['徐蕾', 'qe@mes.demo', 'JG-0013', '品质部', 'QE', 'quality_engineer', null],
+        'iqc' => ['李婷', 'iqc@mes.demo', 'JG-0014', '品质部', 'IQC', 'inspector', 'IQC'],
+        'ipqc' => ['周航', 'ipqc@mes.demo', 'JG-0015', '品质部', 'IPQC', 'inspector', 'IPQC'],
+        'oqc' => ['马晓', 'oqc@mes.demo', 'JG-0016', '品质部', 'OQC', 'inspector', 'OQC'],
+        'dcc' => ['许文', 'dcc@mes.demo', 'JG-0017', '品质部', 'DCC', 'document_controller', null],
+        'cal' => ['范宁', 'cal@mes.demo', 'JG-0018', '品质部', 'CAL', 'calibration_tech', null],
     ];
 
     /** 现场角色挂到 SMT 车间 A1 线；其余只挂工厂 */
@@ -95,9 +95,21 @@ class UserSeeder extends Seeder
             $user->syncRoles(array_values(array_unique(array_merge([$role], $extraRoles))));
         }
 
-        // 旧演示账号：保留历史数据，停用登录
-        User::query()
-            ->whereIn('email', ['qc@mes.demo', 'eq@mes.demo'])
-            ->update(['status' => 'disabled']);
+        // 旧账号保留历史数据；演示环境要求全部启用，并映射到当前岗位角色，避免遗留角色名。
+        foreach ([
+            'qc@mes.demo' => ['李婷', 'inspector'],
+            'eq@mes.demo' => ['王磊', 'equipment_engineer'],
+        ] as $email => [$name, $role]) {
+            $legacy = User::query()->where('email', $email)->first();
+
+            if ($legacy) {
+                $legacy->update([
+                    'name' => $name,
+                    'status' => 'active',
+                    'primary_role' => $role,
+                ]);
+                $legacy->syncRoles([$role]);
+            }
+        }
     }
 }
