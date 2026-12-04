@@ -287,3 +287,35 @@ body.mes-body {
     .mes-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
     .mes-nav .grp { grid-column: 1 / -1; }
 }
+
+/* ---------- 表格统一分页 ---------- */
+.mes-table-pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #eef2f7;
+}
+.mes-table-pager-info { color: var(--mes-muted); font-size: 12px; }
+.mes-table-pager-info b { color: #41516a; font-weight: 600; }
+.mes-table-pager .pagination { --bs-pagination-font-size: 12px; }
+.mes-table-pager .page-link {
+    color: #41516a;
+    border-color: #dfe7f1;
+    min-width: 30px;
+    text-align: center;
+    padding: 3px 8px;
+}
+.mes-table-pager .page-item.active .page-link {
+    color: #fff;
+    background: #1c5fd0;
+    border-color: #1c5fd0;
+}
+.mes-table-pager .page-item.disabled .page-link { color: #b8c2cf; background: #fbfcfe; }
+.mes-page-hide { display: none !important; }
+@media (max-width: 575px) {
+    .mes-table-pager { align-items: flex-start; flex-direction: column; }
+}

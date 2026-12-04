@@ -30,6 +30,17 @@ foreach ($p in @('/mes/system/departments', '/mes/system/positions', '/mes/syste
 
 Remove-Smoke $s | Out-Null
 
+# 全站表格分页：脚本可访问，MES 布局已加载
+$pagerJs = Invoke-WebRequest -Uri "$base/assets/mes/table-pagination.js" -UseBasicParsing
+if ($pagerJs.StatusCode -ne 200 -or $pagerJs.Content -notmatch 'MesTablePagination') {
+    throw '表格分页脚本不可访问'
+}
+$usersPage = Invoke-WebRequest -Uri "$base/mes/system/users" -WebSession $s -UseBasicParsing
+if ($usersPage.Content -notmatch 'table-pagination\.js') {
+    throw 'MES 布局未加载表格分页脚本'
+}
+Write-Output '表格分页脚本与布局加载 OK'
+
 # 账号列表：部门/岗位分列、无「调整」列、无内嵌「保存」、演示姓名不带岗位
 $usersPage = Invoke-WebRequest -Uri "$base/mes/system/users" -WebSession $s -UseBasicParsing
 $uiChecks = @(

@@ -7,7 +7,7 @@
     <title>@yield('title', '工作台') · 智能制造 MES</title>
     <link rel="stylesheet" href="{{ asset('assets/mes/vendor/bootstrap/css/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/mes/vendor/fontawesome/css/all.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/mes/mes.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/mes/mes.css') }}?v=20261204">
     @stack('styles')
     {{-- 五产品统一外框皮肤（S10）：放在最后加载，覆盖本产品自带样式 --}}
     <style>:root { --brand: {{ config('products.products.mes.theme.primary') }}; --brand-dark: {{ config('products.products.mes.theme.accent') }}; }</style>
@@ -23,7 +23,7 @@
     </style>
     {{-- 移动端适配（S19）：抽屉式侧栏 + 表格横向滚动 --}}
     <link rel="stylesheet" href="{{ asset('assets/shared/css/responsive.css') }}">
-    <script defer src="{{ asset('assets/shared/js/responsive.js') }}"></script>
+    <script defer src="{{ asset('assets/shared/js/responsive.js') }}?v=20261204"></script>
 </head>
 <body class="mes-body @yield('body_class')">
 @php
@@ -483,6 +483,7 @@
 </div>
 
 <script src="{{ asset('assets/mes/vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ asset('assets/mes/table-pagination.js') }}?v=20261204"></script>
 @stack('scripts')
 </body>
 </html>

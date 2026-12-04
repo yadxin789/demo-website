@@ -32,6 +32,7 @@
     function mobileCards() {
         document.querySelectorAll('table').forEach(function (t) {
             if (t.dataset.mcards) return;
+            if (t.dataset.mesPaged === '1') return;
             if (t.closest('.pos-cart')) return;
             var heads = Array.prototype.slice.call(t.querySelectorAll('thead th'));
             if (heads.length < 6) return;
