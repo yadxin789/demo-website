@@ -61,18 +61,32 @@ class PositionController extends Controller
         return redirect()->route('mes.system.positions.index')->with('status', "岗位「{$name}」已删除。");
     }
 
-    /** @return array{name:string, department_id:int|null, status:string} */
+    /** @return array<string, mixed> */
     private function validated(Request $request, ?Position $position = null): array
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80', Rule::unique('mes.positions', 'name')->ignore($position?->id)],
+            'code' => ['nullable', 'string', 'max:32', 'alpha_dash', Rule::unique('mes.positions', 'code')->ignore($position?->id)],
             'department_id' => ['nullable', 'integer', Rule::exists('mes.departments', 'id')],
+            'default_role' => ['nullable', Rule::in(array_keys(\App\Modules\Mes\Database\Seeders\RoleSeeder::ROLES))],
+            'mes_enabled' => ['nullable', 'boolean'],
+            'reports_to_position_id' => ['nullable', 'integer', Rule::exists('mes.positions', 'id')],
+            'jd_summary' => ['nullable', 'string', 'max:2000'],
             'status' => ['required', 'in:active,disabled'],
-        ], [], ['name' => '岗位名称', 'department_id' => '所属部门', 'status' => '状态']);
+        ], [], [
+            'name' => '岗位名称', 'code' => '岗位编码', 'department_id' => '所属部门',
+            'default_role' => '默认 MES 角色', 'mes_enabled' => '是否登录 MES',
+            'reports_to_position_id' => '汇报对象', 'jd_summary' => '岗位职责', 'status' => '状态',
+        ]);
 
         return [
             'name' => $data['name'],
+            'code' => $data['code'] ?: null,
             'department_id' => $data['department_id'] ?? null,
+            'default_role' => $data['default_role'] ?: null,
+            'mes_enabled' => (bool) ($data['mes_enabled'] ?? false),
+            'reports_to_position_id' => $data['reports_to_position_id'] ?? null,
+            'jd_summary' => $data['jd_summary'] ?: null,
             'status' => $data['status'],
         ];
     }

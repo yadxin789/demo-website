@@ -9,6 +9,7 @@ use App\Modules\Mes\Models\Equipment;
 use App\Modules\Mes\Models\Inspection;
 use App\Modules\Mes\Models\ProductionReport;
 use App\Modules\Mes\Models\WorkOrder;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
 
 /**
@@ -29,6 +30,25 @@ class DashboardController extends Controller
         // 系统管理员只做后台管理，不进入前台车间工作台
         if ($user?->hasRole('admin')) {
             return redirect()->route('mes.system.users.index');
+        }
+
+        // 15 角色默认落点（P0）：没有专属工作台前，先落到本岗位主页面
+        $landing = match ($user?->primaryRoleName()) {
+            'operator' => 'mes.my-tasks.index',
+            'inspector' => 'mes.quality.inspections.index',
+            'warehouse' => 'mes.receipts.index',
+            'document_controller' => 'mes.documents.index',
+            'calibration_tech', 'equipment_engineer' => 'mes.equipment.index',
+            'maintenance_tech' => 'mes.maintenance.orders',
+            'process_engineer' => 'mes.master.boms.index',
+            'material_planner' => 'mes.issues.index',
+            'planner' => 'mes.aps.index',
+            'quality_manager', 'quality_engineer' => 'mes.quality.inspections.index',
+            default => null,
+        };
+
+        if ($landing !== null && Route::has($landing) && ! request()->boolean('stay')) {
+            return redirect()->route($landing);
         }
 
         $today = now()->startOfDay();

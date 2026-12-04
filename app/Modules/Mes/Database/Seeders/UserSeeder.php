@@ -4,37 +4,84 @@ declare(strict_types=1);
 
 namespace App\Modules\Mes\Database\Seeders;
 
+use App\Modules\Mes\Models\Department;
+use App\Modules\Mes\Models\Factory;
+use App\Modules\Mes\Models\Position;
+use App\Modules\Mes\Models\ProductionLine;
 use App\Modules\Mes\Models\User;
+use App\Modules\Mes\Models\Workshop;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 /**
- * MES 演示账号（规划书 §5.3）。
+ * MES 演示账号（Sprint 1 / 18 个）。
  *
- * HC-13：演示密码 123456 只允许出现在 Seeder，业务代码里不得出现。
- * 登录名：username（S9 起补列）或 email 均可（LoginController 支持「邮箱或用户名」）。
+ * 登录名 = username；密码 123456 仅用于演示 Seeder。
+ * 旧账号 qc/eq 保留数据但停用，不删除，避免历史记录外键悬空。
  */
 class UserSeeder extends Seeder
 {
-    /** name(登录名) => [显示姓名, 邮箱, 工号, 班组, 角色] */
+    /** 登录名 => [姓名, 邮箱, 工号, 部门, 岗位 code, 角色, 工位] */
     private const USERS = [
-        'admin' => ['admin', 'admin@mes.demo', 'JG-0001', '信息部', 'admin'],
-        'plan' => ['计划员 周敏', 'plan@mes.demo', 'JG-0002', '计划部', 'planner'],
-        'lead' => ['班组长 陈刚', 'lead@mes.demo', 'JG-0003', '一号车间 A 班', 'leader'],
-        'qc' => ['质检员 李婷', 'qc@mes.demo', 'JG-0004', '品质部', 'inspector'],
-        'eq' => ['设备工程师 王磊', 'eq@mes.demo', 'JG-0005', '设备部', 'equipment'],
+        'admin' => ['admin', 'admin@mes.demo', 'JG-0001', '信息部', 'SYS_ADMIN', 'admin', null],
+        'pm' => ['生产经理 赵强', 'pm@mes.demo', 'JG-0002', '生产中心', 'PROD_MGR', 'production_manager', null],
+        'plan' => ['计划员 周敏', 'plan@mes.demo', 'JG-0003', '计划部', 'PLANNER', 'planner', null],
+        'mc' => ['物控员 孙倩', 'mc@mes.demo', 'JG-0004', '计划部', 'MATERIAL_PLANNER', 'material_planner', null],
+        'lead' => ['班组长 陈刚', 'lead@mes.demo', 'JG-0005', '一号车间 A 班', 'LEADER', 'leader', null],
+        'op1' => ['操作员 刘洋', 'op1@mes.demo', 'JG-0006', '一号车间 A 班', 'OPERATOR', 'operator', null],
+        'op2' => ['操作员 何静', 'op2@mes.demo', 'JG-0007', '一号车间 A 班', 'OPERATOR', 'operator', null],
+        'wh' => ['仓管员 吴刚', 'wh@mes.demo', 'JG-0008', '生产中心', 'WAREHOUSE', 'warehouse', null],
+        'pe' => ['工艺工程师 林峰', 'pe@mes.demo', 'JG-0009', '生产中心', 'PE', 'process_engineer', null],
+        'me' => ['设备工程师 王磊', 'me@mes.demo', 'JG-0010', '设备部', 'ME', 'equipment_engineer', null],
+        'mt' => ['维修技术员 郑凯', 'mt@mes.demo', 'JG-0011', '设备部', 'MT', 'maintenance_tech', null],
+        'qm' => ['质量经理 高雅', 'qm@mes.demo', 'JG-0012', '品质部', 'QM', 'quality_manager', null],
+        'qe' => ['质量工程师 徐蕾', 'qe@mes.demo', 'JG-0013', '品质部', 'QE', 'quality_engineer', null],
+        'iqc' => ['IQC 检验员 李婷', 'iqc@mes.demo', 'JG-0014', '品质部', 'IQC', 'inspector', 'IQC'],
+        'ipqc' => ['IPQC 检验员 周航', 'ipqc@mes.demo', 'JG-0015', '品质部', 'IPQC', 'inspector', 'IPQC'],
+        'oqc' => ['OQC 检验员 马晓', 'oqc@mes.demo', 'JG-0016', '品质部', 'OQC', 'inspector', 'OQC'],
+        'dcc' => ['文控 许文', 'dcc@mes.demo', 'JG-0017', '品质部', 'DCC', 'document_controller', null],
+        'cal' => ['计量员 范宁', 'cal@mes.demo', 'JG-0018', '品质部', 'CAL', 'calibration_tech', null],
     ];
+
+    /** 现场角色挂到 SMT 车间 A1 线；其余只挂工厂 */
+    private const SHOP_FLOOR = ['lead', 'op1', 'op2', 'pe'];
 
     public function run(): void
     {
-        foreach (self::USERS as $login => [$displayName, $email, $employeeNo, $team, $role]) {
+        $original = DB::getDefaultConnection();
+        DB::setDefaultConnection('mes');
+
+        try {
+            $this->seedUsers();
+        } finally {
+            DB::setDefaultConnection($original);
+        }
+    }
+
+    private function seedUsers(): void
+    {
+        $factoryId = Factory::query()->where('code', 'SZ')->value('id');
+        $workshopId = Workshop::query()->where('code', 'SMT-A')->value('id');
+        $lineId = ProductionLine::query()->where('code', 'SMT-A1')->value('id');
+        $departmentIds = Department::query()->pluck('id', 'name');
+        $positionIds = Position::query()->pluck('id', 'code');
+
+        foreach (self::USERS as $login => [$displayName, $email, $employeeNo, $department, $positionCode, $role, $station]) {
             /** @var User $user */
             $user = User::query()->updateOrCreate(
                 ['email' => $email],
                 [
                     'name' => $login === 'admin' ? 'admin' : $displayName,
-                    'username' => $login,   // S9：用户名登录（HC-42）
+                    'username' => $login,
                     'employee_no' => $employeeNo,
-                    'team' => $team,
+                    'team' => $department,
+                    'department_id' => $departmentIds[$department] ?? null,
+                    'position_id' => $positionIds[$positionCode] ?? null,
+                    'primary_role' => $role,
+                    'factory_id' => $factoryId,
+                    'workshop_id' => in_array($login, self::SHOP_FLOOR, true) ? $workshopId : null,
+                    'line_id' => in_array($login, self::SHOP_FLOOR, true) ? $lineId : null,
+                    'station' => $station,
                     'password' => '123456',
                     'status' => 'active',
                 ]
@@ -42,5 +89,10 @@ class UserSeeder extends Seeder
 
             $user->syncRoles([$role]);
         }
+
+        // 旧演示账号：保留历史数据，停用登录
+        User::query()
+            ->whereIn('email', ['qc@mes.demo', 'eq@mes.demo'])
+            ->update(['status' => 'disabled']);
     }
 }

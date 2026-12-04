@@ -4,7 +4,12 @@
 @section('sub', $q->statusLabel() . ' · ' . $q->location . ' · 隔离 ' . $q->ageDays() . ' 天')
 
 @section('content')
-    @php($canManage = auth('mes')->user()?->can('quality.manage'))
+    @php
+        $canReview = auth('mes')->user()?->can('quality.mrb.manage') ?? false;
+        $canConclude = auth('mes')->user()?->can('quality.mrb.approve') ?? false;
+        $canRelease = auth('mes')->user()?->can('quality.quarantine.release') ?? false;
+        $canManage = $canReview || $canConclude || $canRelease;
+    @endphp
     @if (session('status'))
         <div class="alert alert-success py-2" style="font-size:13px">{{ session('status') }}</div>
     @endif
@@ -82,7 +87,9 @@
         <div class="mes-card" style="margin-bottom:14px">
             <div style="font-weight:600; color:#16233f; margin-bottom:12px">处置动作</div>
 
-            @php($draft = $q->reviews->firstWhere('status', 'draft'))
+            @php
+                $draft = $q->reviews->firstWhere('status', 'draft');
+            @endphp
             @if ($draft)
                 <div style="font-size:13px; color:#6b7a90; margin-bottom:10px">
                     评审 {{ $draft->review_no }} 待结论 · 主持 {{ $draft->chair?->name ?? '未指定' }}
@@ -90,6 +97,7 @@
                 </div>
                 <form method="post" action="{{ route('mes.quality.mrb.conclude', $draft) }}" style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end">
                     @csrf
+                    @if ($canConclude)
                     <div>
                         <label class="form-label" style="font-size:12px">MRB 结论</label>
                         <select name="conclusion" class="form-select form-select-sm" style="width:150px" required>
@@ -103,9 +111,13 @@
                         <input name="note" class="form-control form-control-sm" placeholder="如：返工后全检；让步接收需客户书面同意">
                     </div>
                     <button class="btn btn-sm btn-primary" onclick="return confirm('落定 MRB 结论后，隔离单与不良记录会一并结案，不能再改。')">确认结论</button>
+                    @else
+                    <div style="font-size:12px; color:#b36b00">MRB 已开，等待质量经理落结论；QE 不能自批。</div>
+                    @endif
                 </form>
             @else
                 <div style="display:flex; gap:16px; flex-wrap:wrap">
+                    @if ($canReview)
                     <form method="post" action="{{ route('mes.quality.mrb.store') }}" style="flex:1; min-width:320px; border-right:1px dashed #e3e9f2; padding-right:16px">
                         @csrf
                         <input type="hidden" name="quarantine_id" value="{{ $q->id }}">
@@ -141,7 +153,9 @@
                             <button class="btn btn-sm btn-primary">开评审</button>
                         </div>
                     </form>
+                    @endif
 
+                    @if ($canRelease)
                     <form method="post" action="{{ route('mes.quality.quarantines.release', $q) }}" style="min-width:260px">
                         @csrf
                         <div style="font-size:13px; font-weight:600; margin-bottom:8px">复核合格 · 直接放行</div>
@@ -150,6 +164,7 @@
                             <button class="btn btn-sm btn-outline-success" onclick="return confirm('确认这批物料复核合格、可以放行？放行后不良记录会结案。')">放行</button>
                         </div>
                     </form>
+                    @endif
                 </div>
             @endif
         </div>

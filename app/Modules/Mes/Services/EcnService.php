@@ -8,6 +8,7 @@ use App\Modules\Mes\Models\Bom;
 use App\Modules\Mes\Models\BomLine;
 use App\Modules\Mes\Models\Ecn;
 use App\Modules\Mes\Models\EcnLine;
+use App\Modules\Mes\Models\EcnReview;
 use App\Modules\Mes\Models\Routing;
 use App\Modules\Mes\Models\RoutingOperation;
 use App\Modules\Mes\Models\WorkOrder;
@@ -164,6 +165,8 @@ class EcnService
 
     public function approve(Ecn $ecn, ?int $userId): void
     {
+        $this->assertNotApplicant($ecn, $userId, '批准');
+
         if ($ecn->status !== 'reviewing') {
             throw ValidationException::withMessages(['status' => '只有评审中的 ECN 可以审批。']);
         }
@@ -173,10 +176,14 @@ class EcnService
             'approver_id' => $userId,
             'approved_at' => now(),
         ]);
+
+        $this->recordReview($ecn, $userId, 'approved', '同意变更');
     }
 
     public function reject(Ecn $ecn, ?int $userId, string $reason): void
     {
+        $this->assertNotApplicant($ecn, $userId, '驳回');
+
         if ($ecn->status !== 'reviewing') {
             throw ValidationException::withMessages(['status' => '只有评审中的 ECN 可以驳回。']);
         }
@@ -187,6 +194,33 @@ class EcnService
             'approved_at' => now(),
             'reject_reason' => $reason,
         ]);
+
+        $this->recordReview($ecn, $userId, 'rejected', $reason);
+    }
+
+    /** 申请人不得审批/驳回/生效自己发起的 ECN（职责分离）。 */
+    private function assertNotApplicant(Ecn $ecn, ?int $userId, string $action): void
+    {
+        if ($userId === null) {
+            throw ValidationException::withMessages(['approver' => '无法识别当前操作人，不能' . $action . ' ECN。']);
+        }
+        if ((int) $ecn->applicant_id === (int) $userId) {
+            throw ValidationException::withMessages(['approver' => '申请人不能' . $action . '自己发起的 ECN。']);
+        }
+    }
+
+    private function recordReview(Ecn $ecn, int $userId, string $decision, ?string $comment): void
+    {
+        $role = \App\Modules\Mes\Models\User::query()->find($userId)?->primaryRoleName();
+
+        EcnReview::query()->create([
+            'ecn_id' => $ecn->id,
+            'reviewer_id' => $userId,
+            'reviewer_role' => $role ?: null,
+            'decision' => $decision,
+            'comment' => $comment,
+            'reviewed_at' => now(),
+        ]);
     }
 
     /**
@@ -196,6 +230,8 @@ class EcnService
      */
     public function apply(Ecn $ecn, ?int $userId): array
     {
+        $this->assertNotApplicant($ecn, $userId, '生效');
+
         if ($ecn->status !== 'approved') {
             throw ValidationException::withMessages(['status' => '只有已审批的 ECN 可以生效。']);
         }

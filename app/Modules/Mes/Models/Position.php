@@ -14,7 +14,7 @@ class Position extends BaseModel
 {
     protected $table = 'positions';
 
-    protected $fillable = ['name', 'department_id', 'status'];
+    protected $fillable = ['name', 'code', 'default_role', 'mes_enabled', 'reports_to_position_id', 'jd_summary', 'department_id', 'status'];
 
     public function department(): BelongsTo
     {
@@ -24,6 +24,16 @@ class Position extends BaseModel
     public function users(): HasMany
     {
         return $this->hasMany(User::class, 'position_id');
+    }
+
+    public function reportsTo(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'reports_to_position_id');
+    }
+
+    public function subordinates(): HasMany
+    {
+        return $this->hasMany(self::class, 'reports_to_position_id');
     }
 
     public function scopeActive($query)

@@ -84,6 +84,11 @@ class Ecn extends BaseModel
         return $this->hasMany(EcnLine::class)->where('target', 'routing');
     }
 
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(EcnReview::class);
+    }
+
     public function statusLabel(): string
     {
         return self::STATUSES[$this->status] ?? $this->status;

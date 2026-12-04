@@ -106,9 +106,10 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
             // 安灯看板（P0-06）
             Route::middleware('mes.permission:andon.view')->group(function () {
                 Route::get('andon', [AndonController::class, 'index'])->name('andon.index');
-                Route::post('andon', [AndonController::class, 'store'])->name('andon.store');
+                Route::post('andon', [AndonController::class, 'store'])
+                    ->middleware('mes.permission:andon.call')->name('andon.store');
 
-                Route::middleware('mes.permission:andon.manage')->group(function () {
+                Route::middleware('mes.permission:andon.respond')->group(function () {
                     Route::post('andon/{call}/acknowledge', [AndonController::class, 'acknowledge'])
                         ->whereNumber('call')->name('andon.acknowledge');
                     Route::post('andon/{call}/resolve', [AndonController::class, 'resolve'])
@@ -128,7 +129,7 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
             });
 
             // 扫码采集（P0 条码/RFID）：工作台 + 即时解析 + 父子批次绑定
-            Route::prefix('scan')->name('scan.')->group(function () {
+            Route::middleware('mes.permission:scan.execute')->prefix('scan')->name('scan.')->group(function () {
                 Route::get('/', [ScanController::class, 'index'])->name('index');
                 Route::post('resolve', [ScanController::class, 'resolve'])->name('resolve');
                 Route::post('bind', [ScanController::class, 'bind'])->name('bind');
@@ -140,7 +141,8 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                 Route::get('work-orders/{workOrder}', [WorkOrderController::class, 'show'])
                     ->whereNumber('workOrder')->name('work-orders.show');
                 Route::put('work-orders/{workOrder}', [WorkOrderController::class, 'update'])
-                    ->whereNumber('workOrder')->name('work-orders.update');
+                    ->whereNumber('workOrder')->middleware('mes.permission:work-order.update')
+                    ->name('work-orders.update');
 
                 Route::post('work-orders', [WorkOrderController::class, 'store'])
                     ->middleware('mes.permission:work-order.create')->name('work-orders.store');
@@ -205,9 +207,11 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
             Route::middleware('mes.permission:receipt.view')->group(function () {
                 Route::get('receipts', [FinishedReceiptController::class, 'index'])->name('receipts.index');
                 Route::post('work-orders/{workOrder}/receipts', [FinishedReceiptController::class, 'store'])
-                    ->whereNumber('workOrder')->name('work-orders.receipts.store');
+                    ->whereNumber('workOrder')->middleware('mes.permission:receipt.create')
+                    ->name('work-orders.receipts.store');
                 Route::post('work-orders/{workOrder}/close', [FinishedReceiptController::class, 'close'])
-                    ->whereNumber('workOrder')->name('work-orders.close');
+                    ->whereNumber('workOrder')->middleware('mes.permission:work-order.close')
+                    ->name('work-orders.close');
             });
 
             // 批次追溯
@@ -223,11 +227,12 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                 Route::get('recalls/{drill}', [RecallController::class, 'show'])
                     ->whereNumber('drill')->name('recalls.show');
 
-                Route::middleware('mes.permission:recall.manage')->group(function () {
+                Route::middleware('mes.permission:quality.recall.initiate')->group(function () {
                     Route::post('recalls', [RecallController::class, 'store'])->name('recalls.store');
-                    Route::post('recalls/{drill}/close', [RecallController::class, 'close'])
-                        ->whereNumber('drill')->name('recalls.close');
                 });
+                Route::post('recalls/{drill}/close', [RecallController::class, 'close'])
+                    ->whereNumber('drill')->middleware('mes.permission:quality.recall.approve')
+                    ->name('recalls.close');
             });
 
             // AI 辅助中心（P2-06）
@@ -251,15 +256,18 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                     ->whereNumber('insight')->name('ai.assist.ack');
             });
 
-            // 工艺文件 SOP
+            // 工艺文件 SOP：查看与编写分离
             Route::middleware('mes.permission:sop.view')->group(function () {
                 Route::get('sop', [SopController::class, 'index'])->name('sop.index');
-                Route::get('sop/create', [SopController::class, 'create'])->name('sop.create');
-                Route::post('sop', [SopController::class, 'store'])->name('sop.store');
                 Route::get('sop/{sop}', [SopController::class, 'show'])->whereNumber('sop')->name('sop.show');
-                Route::put('sop/{sop}', [SopController::class, 'update'])->whereNumber('sop')->name('sop.update');
-                Route::delete('sop/{sop}', [SopController::class, 'destroy'])->whereNumber('sop')->name('sop.destroy');
                 Route::get('sop/{sop}/download', [SopController::class, 'download'])->whereNumber('sop')->name('sop.download');
+
+                Route::middleware('mes.permission:document.create')->group(function () {
+                    Route::get('sop/create', [SopController::class, 'create'])->name('sop.create');
+                    Route::post('sop', [SopController::class, 'store'])->name('sop.store');
+                    Route::put('sop/{sop}', [SopController::class, 'update'])->whereNumber('sop')->name('sop.update');
+                    Route::delete('sop/{sop}', [SopController::class, 'destroy'])->whereNumber('sop')->name('sop.destroy');
+                });
             });
 
             // 文档受控与电子签名（P2-04）
@@ -269,25 +277,28 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                 Route::get('documents/versions/{version}/download', [DocumentController::class, 'download'])
                     ->whereNumber('version')->name('documents.download');
                 Route::post('documents/versions/{version}/acknowledge', [DocumentController::class, 'acknowledge'])
-                    ->whereNumber('version')->name('documents.acknowledge');
+                    ->whereNumber('version')->middleware('mes.permission:document.acknowledge')
+                    ->name('documents.acknowledge');
                 Route::get('documents/{sop}', [DocumentController::class, 'show'])
                     ->whereNumber('sop')->name('documents.show');
 
-                Route::middleware('mes.permission:document.manage')->group(function () {
+                Route::middleware('mes.permission:document.create')->group(function () {
                     Route::post('documents/{sop}/versions', [DocumentController::class, 'storeVersion'])
                         ->whereNumber('sop')->name('documents.versions.store');
-                    Route::post('documents/versions/{version}/submit', [DocumentController::class, 'submit'])
-                        ->whereNumber('version')->name('documents.submit');
                 });
+
+                Route::post('documents/versions/{version}/submit', [DocumentController::class, 'submit'])
+                    ->whereNumber('version')->middleware('mes.permission:document.submit')->name('documents.submit');
 
                 Route::middleware('mes.permission:document.approve')->group(function () {
                     Route::post('documents/versions/{version}/approve', [DocumentController::class, 'approve'])
                         ->whereNumber('version')->name('documents.approve');
                     Route::post('documents/versions/{version}/reject', [DocumentController::class, 'reject'])
                         ->whereNumber('version')->name('documents.reject');
-                    Route::post('documents/{sop}/obsolete', [DocumentController::class, 'obsolete'])
-                        ->whereNumber('sop')->name('documents.obsolete');
                 });
+
+                Route::post('documents/{sop}/obsolete', [DocumentController::class, 'obsolete'])
+                    ->whereNumber('sop')->middleware('mes.permission:document.publish')->name('documents.obsolete');
             });
 
             // 设备与保养
@@ -305,10 +316,18 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                         ->name('equipment.health-profiles.store');
                     Route::put('equipment/{equipment}', [EquipmentController::class, 'update'])
                         ->whereNumber('equipment')->name('equipment.update');
+                });
+
+                Route::middleware('mes.permission:maintenance.execute')->group(function () {
                     Route::post('equipment/{equipment}/checks', [EquipmentController::class, 'check'])
                         ->whereNumber('equipment')->name('equipment.checks.store');
                     Route::post('equipment/{equipment}/repairs', [EquipmentController::class, 'repair'])
                         ->whereNumber('equipment')->name('equipment.repairs.store');
+                    Route::post('maintenance/orders/{order}/complete', [MaintenanceController::class, 'complete'])
+                        ->whereNumber('order')->name('maintenance.orders.complete');
+                });
+
+                Route::middleware('mes.permission:maintenance.approve')->group(function () {
                     Route::put('equipment/repairs/{repair}', [EquipmentController::class, 'repairUpdate'])
                         ->whereNumber('repair')->name('equipment.repairs.update');
 
@@ -317,8 +336,6 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                         Route::put('plans/{plan}', [MaintenanceController::class, 'updatePlan'])
                             ->whereNumber('plan')->name('plans.update');
                         Route::post('generate', [MaintenanceController::class, 'generate'])->name('generate');
-                        Route::post('orders/{order}/complete', [MaintenanceController::class, 'complete'])
-                            ->whereNumber('order')->name('orders.complete');
                     });
                 });
 
@@ -378,46 +395,56 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                 Route::get('reports/oee', [OeeController::class, 'index'])->name('reports.oee');
             });
 
-            // 生产主数据
+            // 生产主数据：查看与写入分离，避免「查看权限即可写」
             Route::middleware('mes.permission:master.view')->group(function () {
                 Route::prefix('master')->name('master.')->group(function () {
                     Route::get('materials', [MaterialController::class, 'index'])->name('materials.index');
-                    Route::post('materials', [MaterialController::class, 'store'])->name('materials.store');
-                    Route::put('materials/{material}', [MaterialController::class, 'update'])
-                        ->whereNumber('material')->name('materials.update');
+                    Route::middleware('mes.permission:engineering.material.manage')->group(function () {
+                        Route::post('materials', [MaterialController::class, 'store'])->name('materials.store');
+                        Route::put('materials/{material}', [MaterialController::class, 'update'])
+                            ->whereNumber('material')->name('materials.update');
+                    });
 
                     Route::prefix('boms')->name('boms.')->group(function () {
                         Route::get('/', [BomController::class, 'index'])->name('index');
-                        Route::post('/', [BomController::class, 'store'])->name('store');
                         Route::get('{bom}', [BomController::class, 'show'])->whereNumber('bom')->name('show');
-                        Route::put('{bom}', [BomController::class, 'update'])->whereNumber('bom')->name('update');
-                        Route::delete('{bom}', [BomController::class, 'destroy'])->whereNumber('bom')->name('destroy');
-                        Route::post('{bom}/lines', [BomController::class, 'addLine'])->whereNumber('bom')->name('lines.store');
-                        Route::put('{bom}/lines/{line}', [BomController::class, 'updateLine'])
-                            ->whereNumber('bom')->whereNumber('line')->name('lines.update');
-                        Route::delete('{bom}/lines/{line}', [BomController::class, 'destroyLine'])
-                            ->whereNumber('bom')->whereNumber('line')->name('lines.destroy');
+
+                        Route::middleware('mes.permission:engineering.bom.manage')->group(function () {
+                            Route::post('/', [BomController::class, 'store'])->name('store');
+                            Route::put('{bom}', [BomController::class, 'update'])->whereNumber('bom')->name('update');
+                            Route::delete('{bom}', [BomController::class, 'destroy'])->whereNumber('bom')->name('destroy');
+                            Route::post('{bom}/lines', [BomController::class, 'addLine'])->whereNumber('bom')->name('lines.store');
+                            Route::put('{bom}/lines/{line}', [BomController::class, 'updateLine'])
+                                ->whereNumber('bom')->whereNumber('line')->name('lines.update');
+                            Route::delete('{bom}/lines/{line}', [BomController::class, 'destroyLine'])
+                                ->whereNumber('bom')->whereNumber('line')->name('lines.destroy');
+                        });
                     });
 
                     Route::prefix('routings')->name('routings.')->group(function () {
                         Route::get('/', [RoutingController::class, 'index'])->name('index');
-                        Route::post('/', [RoutingController::class, 'store'])->name('store');
                         Route::get('{routing}', [RoutingController::class, 'show'])->whereNumber('routing')->name('show');
-                        Route::put('{routing}', [RoutingController::class, 'update'])->whereNumber('routing')->name('update');
-                        Route::delete('{routing}', [RoutingController::class, 'destroy'])->whereNumber('routing')->name('destroy');
-                        Route::post('{routing}/operations', [RoutingController::class, 'addOperation'])
-                            ->whereNumber('routing')->name('operations.store');
-                        Route::put('{routing}/operations/{operation}', [RoutingController::class, 'updateOperation'])
-                            ->whereNumber('routing')->whereNumber('operation')->name('operations.update');
-                        Route::delete('{routing}/operations/{operation}', [RoutingController::class, 'destroyOperation'])
-                            ->whereNumber('routing')->whereNumber('operation')->name('operations.destroy');
+
+                        Route::middleware('mes.permission:engineering.routing.manage')->group(function () {
+                            Route::post('/', [RoutingController::class, 'store'])->name('store');
+                            Route::put('{routing}', [RoutingController::class, 'update'])->whereNumber('routing')->name('update');
+                            Route::delete('{routing}', [RoutingController::class, 'destroy'])->whereNumber('routing')->name('destroy');
+                            Route::post('{routing}/operations', [RoutingController::class, 'addOperation'])
+                                ->whereNumber('routing')->name('operations.store');
+                            Route::put('{routing}/operations/{operation}', [RoutingController::class, 'updateOperation'])
+                                ->whereNumber('routing')->whereNumber('operation')->name('operations.update');
+                            Route::delete('{routing}/operations/{operation}', [RoutingController::class, 'destroyOperation'])
+                                ->whereNumber('routing')->whereNumber('operation')->name('operations.destroy');
+                        });
                     });
 
                     Route::prefix('ecns')->name('ecns.')->group(function () {
-                        Route::get('/', [EcnController::class, 'index'])->name('index');
-                        Route::get('{ecn}', [EcnController::class, 'show'])->whereNumber('ecn')->name('show');
+                        Route::middleware('mes.permission:ecn.view')->group(function () {
+                            Route::get('/', [EcnController::class, 'index'])->name('index');
+                            Route::get('{ecn}', [EcnController::class, 'show'])->whereNumber('ecn')->name('show');
+                        });
 
-                        Route::middleware('mes.permission:master.manage')->group(function () {
+                        Route::middleware('mes.permission:ecn.create')->group(function () {
                             Route::get('create', [EcnController::class, 'create'])->name('create');
                             Route::post('/', [EcnController::class, 'store'])->name('store');
                             Route::post('{ecn}/bom-lines', [EcnController::class, 'addBomLine'])
@@ -426,22 +453,33 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                                 ->whereNumber('ecn')->name('routing-lines.store');
                             Route::delete('{ecn}/lines/{line}', [EcnController::class, 'removeLine'])
                                 ->whereNumber('ecn')->whereNumber('line')->name('lines.destroy');
-                            Route::post('{ecn}/submit', [EcnController::class, 'submit'])->whereNumber('ecn')->name('submit');
+                        });
+
+                        Route::post('{ecn}/submit', [EcnController::class, 'submit'])
+                            ->whereNumber('ecn')->middleware('mes.permission:ecn.submit')->name('submit');
+
+                        Route::middleware('mes.permission:ecn.approve')->group(function () {
                             Route::post('{ecn}/approve', [EcnController::class, 'approve'])->whereNumber('ecn')->name('approve');
                             Route::post('{ecn}/reject', [EcnController::class, 'reject'])->whereNumber('ecn')->name('reject');
-                            Route::post('{ecn}/apply', [EcnController::class, 'apply'])->whereNumber('ecn')->name('apply');
                         });
+
+                        Route::post('{ecn}/apply', [EcnController::class, 'apply'])
+                            ->whereNumber('ecn')->middleware('mes.permission:ecn.apply')->name('apply');
                     });
 
                     Route::get('work-centers', [WorkCenterController::class, 'index'])->name('work-centers.index');
-                    Route::post('work-centers', [WorkCenterController::class, 'store'])->name('work-centers.store');
-                    Route::put('work-centers/{workCenter}', [WorkCenterController::class, 'update'])
-                        ->whereNumber('workCenter')->name('work-centers.update');
+                    Route::middleware('mes.permission:engineering.workcenter.manage')->group(function () {
+                        Route::post('work-centers', [WorkCenterController::class, 'store'])->name('work-centers.store');
+                        Route::put('work-centers/{workCenter}', [WorkCenterController::class, 'update'])
+                            ->whereNumber('workCenter')->name('work-centers.update');
+                    });
 
                     Route::get('shifts', [ShiftController::class, 'index'])->name('shifts.index');
-                    Route::post('shifts', [ShiftController::class, 'store'])->name('shifts.store');
-                    Route::put('shifts/{shift}', [ShiftController::class, 'update'])
-                        ->whereNumber('shift')->name('shifts.update');
+                    Route::middleware('mes.permission:engineering.shift.manage')->group(function () {
+                        Route::post('shifts', [ShiftController::class, 'store'])->name('shifts.store');
+                        Route::put('shifts/{shift}', [ShiftController::class, 'update'])
+                            ->whereNumber('shift')->name('shifts.update');
+                    });
                 });
             });
 
@@ -526,23 +564,41 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                     // SPC 统计过程控制：查看（P0-03）
                     Route::get('spc', [SpcController::class, 'index'])->name('spc.index');
 
-                    Route::middleware('mes.permission:quality.manage')->group(function () {
-                        Route::post('inspections/{inspection}', [InspectionController::class, 'submit'])
-                            ->whereNumber('inspection')->name('inspections.submit');
+                    Route::post('inspections', [InspectionController::class, 'store'])
+                        ->middleware('mes.permission:quality.inspection.execute')
+                        ->name('inspections.store');
 
-                        // 隔离单写入 / MRB 评审（P0-02）
+                    Route::post('inspections/{inspection}', [InspectionController::class, 'submit'])
+                        ->whereNumber('inspection')->middleware('mes.permission:quality.inspection.execute')
+                        ->name('inspections.submit');
+
+                    // OQC 放行：检验员提交，QE 复核放行（P0 硬门禁）
+                    Route::post('inspections/{inspection}/release', [InspectionController::class, 'release'])
+                        ->whereNumber('inspection')->middleware('mes.permission:quality.oqc.release')
+                        ->name('inspections.release');
+
+                    // 隔离单：创建与释放分离
+                    Route::middleware('mes.permission:quality.quarantine.create')->group(function () {
                         Route::get('quarantines/create', [QuarantineController::class, 'create'])->name('quarantines.create');
                         Route::post('quarantines', [QuarantineController::class, 'store'])->name('quarantines.store');
-                        Route::post('quarantines/{quarantine}/release', [QuarantineController::class, 'release'])
-                            ->whereNumber('quarantine')->name('quarantines.release');
-                        Route::post('mrb', [MrbController::class, 'store'])->name('mrb.store');
-                        Route::post('mrb/{review}/conclude', [MrbController::class, 'conclude'])
-                            ->whereNumber('review')->name('mrb.conclude');
+                    });
+                    Route::post('quarantines/{quarantine}/release', [QuarantineController::class, 'release'])
+                        ->whereNumber('quarantine')->middleware('mes.permission:quality.quarantine.release')
+                        ->name('quarantines.release');
 
-                        // SPC 告警确认（P0-03）
-                        Route::post('spc/alarms/{alarm}/ack', [SpcController::class, 'ack'])
-                            ->whereNumber('alarm')->name('spc.alarms.ack');
+                    // MRB：QE 发起/主持，QM 批准结论
+                    Route::post('mrb', [MrbController::class, 'store'])
+                        ->middleware('mes.permission:quality.mrb.manage')->name('mrb.store');
+                    Route::post('mrb/{review}/conclude', [MrbController::class, 'conclude'])
+                        ->whereNumber('review')->middleware('mes.permission:quality.mrb.approve')
+                        ->name('mrb.conclude');
 
+                    // SPC 告警确认
+                    Route::post('spc/alarms/{alarm}/ack', [SpcController::class, 'ack'])
+                        ->whereNumber('alarm')->middleware('mes.permission:quality.spc.manage')
+                        ->name('spc.alarms.ack');
+
+                    Route::middleware('mes.permission:quality.template.manage')->group(function () {
                         Route::prefix('templates')->name('templates.')->group(function () {
                             Route::post('/', [InspectionTemplateController::class, 'store'])->name('store');
                             Route::put('{template}', [InspectionTemplateController::class, 'update'])
@@ -554,7 +610,9 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                             ->whereNumber('plan')->name('sampling.update');
                         Route::post('sampling/{plan}/toggle', [SamplingController::class, 'toggle'])
                             ->whereNumber('plan')->name('sampling.toggle');
+                    });
 
+                    Route::middleware('mes.permission:quality.defect.manage')->group(function () {
                         Route::post('defects', [DefectController::class, 'store'])->name('defects.store');
                         Route::put('defects/{defect}', [DefectController::class, 'update'])
                             ->whereNumber('defect')->name('defects.update');
@@ -576,36 +634,42 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                 });
             });
 
-            // 系统后台（控制器内二次校验仅系统管理员）
+            // 系统后台：按 system.* 细分权限保护
             Route::prefix('system')->name('system.')->group(function () {
-                Route::get('users', [SystemUserController::class, 'index'])->name('users.index');
-                Route::get('users/create', [SystemUserController::class, 'create'])->name('users.create');
-                Route::post('users', [SystemUserController::class, 'store'])->name('users.store');
-                Route::get('users/{user}/edit', [SystemUserController::class, 'edit'])
-                    ->whereNumber('user')->name('users.edit');
-                Route::put('users/{user}/profile', [SystemUserController::class, 'profile'])
-                    ->whereNumber('user')->name('users.profile');
-                Route::put('users/{user}', [SystemUserController::class, 'update'])
-                    ->whereNumber('user')->name('users.update');
-                Route::delete('users/{user}', [SystemUserController::class, 'destroy'])
-                    ->whereNumber('user')->name('users.destroy');
+                Route::middleware('mes.permission:system.user')->group(function () {
+                    Route::get('users', [SystemUserController::class, 'index'])->name('users.index');
+                    Route::get('users/create', [SystemUserController::class, 'create'])->name('users.create');
+                    Route::post('users', [SystemUserController::class, 'store'])->name('users.store');
+                    Route::get('users/{user}/edit', [SystemUserController::class, 'edit'])
+                        ->whereNumber('user')->name('users.edit');
+                    Route::put('users/{user}/profile', [SystemUserController::class, 'profile'])
+                        ->whereNumber('user')->name('users.profile');
+                    Route::put('users/{user}', [SystemUserController::class, 'update'])
+                        ->whereNumber('user')->name('users.update');
+                    Route::delete('users/{user}', [SystemUserController::class, 'destroy'])
+                        ->whereNumber('user')->name('users.destroy');
+                });
 
-                Route::get('departments', [SystemDepartmentController::class, 'index'])->name('departments.index');
-                Route::post('departments', [SystemDepartmentController::class, 'store'])->name('departments.store');
-                Route::put('departments/{department}', [SystemDepartmentController::class, 'update'])
-                    ->whereNumber('department')->name('departments.update');
-                Route::delete('departments/{department}', [SystemDepartmentController::class, 'destroy'])
-                    ->whereNumber('department')->name('departments.destroy');
+                Route::middleware('mes.permission:system.org')->group(function () {
+                    Route::get('departments', [SystemDepartmentController::class, 'index'])->name('departments.index');
+                    Route::post('departments', [SystemDepartmentController::class, 'store'])->name('departments.store');
+                    Route::put('departments/{department}', [SystemDepartmentController::class, 'update'])
+                        ->whereNumber('department')->name('departments.update');
+                    Route::delete('departments/{department}', [SystemDepartmentController::class, 'destroy'])
+                        ->whereNumber('department')->name('departments.destroy');
 
-                Route::get('positions', [SystemPositionController::class, 'index'])->name('positions.index');
-                Route::post('positions', [SystemPositionController::class, 'store'])->name('positions.store');
-                Route::put('positions/{position}', [SystemPositionController::class, 'update'])
-                    ->whereNumber('position')->name('positions.update');
-                Route::delete('positions/{position}', [SystemPositionController::class, 'destroy'])
-                    ->whereNumber('position')->name('positions.destroy');
+                    Route::get('positions', [SystemPositionController::class, 'index'])->name('positions.index');
+                    Route::post('positions', [SystemPositionController::class, 'store'])->name('positions.store');
+                    Route::put('positions/{position}', [SystemPositionController::class, 'update'])
+                        ->whereNumber('position')->name('positions.update');
+                    Route::delete('positions/{position}', [SystemPositionController::class, 'destroy'])
+                        ->whereNumber('position')->name('positions.destroy');
+                });
 
-                Route::get('roles', [SystemRoleController::class, 'index'])->name('roles.index');
-                Route::put('roles/{role}', [SystemRoleController::class, 'update'])->name('roles.update');
+                Route::middleware('mes.permission:system.role')->group(function () {
+                    Route::get('roles', [SystemRoleController::class, 'index'])->name('roles.index');
+                    Route::put('roles/{role}', [SystemRoleController::class, 'update'])->name('roles.update');
+                });
             });
 
             // 通知消息（通用共享，各岗位可见；非管理员仅看本人通知）

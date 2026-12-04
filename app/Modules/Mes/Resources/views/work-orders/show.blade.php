@@ -262,7 +262,21 @@
                 </table>
             @endif
 
-            <div style="margin-top:16px; font-weight:600; margin-bottom:8px">检验</div>
+            <div style="margin-top:16px; font-weight:600; margin-bottom:8px; display:flex; align-items:center; gap:10px">
+                检验
+                @php
+                    $oqc = $order->inspections->firstWhere('type', 'OQC');
+                @endphp
+                @if ($oqc)
+                    <a class="btn btn-sm btn-outline-primary py-0 px-2" href="{{ route('mes.quality.inspections.show', $oqc) }}">查看 OQC 单</a>
+                @elseif (in_array($order->status, ['released', 'in_progress'], true) && auth('mes')->user()?->can('quality.inspection.execute'))
+                    <form method="post" action="{{ route('mes.quality.inspections.store') }}" style="display:inline">
+                        @csrf
+                        <input type="hidden" name="work_order_id" value="{{ $order->id }}">
+                        <button class="btn btn-sm btn-outline-primary py-0 px-2" onclick="return confirm('按当前 OQC 模板开一张检验单？')">开 OQC 检验</button>
+                    </form>
+                @endif
+            </div>
             @if ($order->inspections->isEmpty())
                 <div style="font-size:12px; color:#8a97a8">这张单还没有检验记录。</div>
             @else

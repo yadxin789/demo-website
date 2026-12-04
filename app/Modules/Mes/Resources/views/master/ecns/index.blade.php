@@ -5,7 +5,7 @@
 
 @php
     $me = auth('mes')->user();
-    $canManage = $me && $me->hasPermissionTo('master.manage', 'mes');
+    $canManage = $me && $me->hasPermissionTo('ecn.create', 'mes');
     $statusBadge = ['draft' => 'b-draft', 'reviewing' => 'b-progress', 'approved' => 'b-released', 'applied' => 'b-done', 'rejected' => 'b-bad'];
 @endphp
 

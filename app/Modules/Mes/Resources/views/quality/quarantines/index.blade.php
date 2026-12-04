@@ -4,7 +4,9 @@
 @section('sub', '判定不合格的批次与不良品进 RED 隔离区，MRB 评审后定处置')
 
 @section('content')
-    @php($canManage = auth('mes')->user()?->can('quality.manage'))
+    @php
+        $canManage = auth('mes')->user()?->can('quality.quarantine.create');
+    @endphp
     <div class="mes-kpis">
         <div class="mes-kpi {{ $stat['quarantined'] > 0 ? 'bad' : '' }}">
             <div class="lbl">隔离中</div>

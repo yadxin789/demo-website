@@ -9,6 +9,7 @@ use App\Modules\Mes\Models\Inspection;
 use App\Modules\Mes\Models\InspectionResult;
 use App\Modules\Mes\Models\SamplingPlan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * 检验判定（M4-02）。
@@ -123,6 +124,10 @@ class InspectionService
      */
     public function submit(Inspection $inspection, array $actuals, ?int $inspectorId, ?int $sampleDefects = null): array
     {
+        if ($inspection->type === 'OQC' && $inspection->release_status === 'released') {
+            throw ValidationException::withMessages(['inspection' => '这张 OQC 已放行，不能再改检验结果。']);
+        }
+
         $items = (array) ($inspection->template?->items ?? []);
         $verdict = $this->judge($items, $actuals);
         $autoDefect = null;
@@ -154,6 +159,10 @@ class InspectionService
             $inspection->update([
                 'result' => $overall,
                 'inspector_id' => $inspectorId,
+                'submitted_by' => $inspection->type === 'OQC' ? $inspectorId : $inspection->submitted_by,
+                'release_status' => $inspection->type === 'OQC'
+                    ? ($overall === 'pass' ? 'submitted' : 'blocked')
+                    : $inspection->release_status,
                 'inspected_at' => now(),
                 'sampling_aql' => $samplingContext['aql'] ?? null,
                 'lot_qty' => $samplingContext['lot_qty'] ?? null,
@@ -212,6 +221,40 @@ class InspectionService
                 'verdict' => $samplingVerdict,
             ],
         ];
+    }
+
+    /**
+     * OQC 复核放行（Sprint 1 / P0）。
+     *
+     * 检验员只提交；QE 复核后放行。放行人与提交人必须是不同账号，
+     * 且只有 result=pass 的 OQC 单可以放行。
+     */
+    public function release(Inspection $inspection, ?int $releasedBy, ?string $remark = null): Inspection
+    {
+        if ($inspection->type !== 'OQC') {
+            throw ValidationException::withMessages(['inspection' => '只有 OQC 检验单需要放行。']);
+        }
+        if ($inspection->result !== 'pass') {
+            throw ValidationException::withMessages(['inspection' => '检验结果不是合格，不能放行。']);
+        }
+        if ($releasedBy === null) {
+            throw ValidationException::withMessages(['released_by' => '无法识别当前操作人，不能放行。']);
+        }
+        if ((int) $inspection->submitted_by === (int) $releasedBy) {
+            throw ValidationException::withMessages(['released_by' => '提交人不能放行自己提交的 OQC。']);
+        }
+        if ($inspection->release_status === 'released') {
+            throw ValidationException::withMessages(['inspection' => '这张 OQC 已经放行，不能重复放行。']);
+        }
+
+        $inspection->update([
+            'release_status' => 'released',
+            'released_by' => $releasedBy,
+            'released_at' => now(),
+            'release_remark' => $remark,
+        ]);
+
+        return $inspection->fresh();
     }
 
     /** 模板项的"标准"展示文本：区间优先。 */

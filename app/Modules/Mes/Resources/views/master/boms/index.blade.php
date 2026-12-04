@@ -4,6 +4,9 @@
 @section('sub', '单层 BOM · 产品由哪些料组成、用量与单件成本')
 
 @section('content')
+    @php
+        $canManage = auth('mes')->user()?->can('engineering.bom.manage') ?? false;
+    @endphp
     <div class="mes-kpis">
         <div class="mes-kpi">
             <div class="lbl">BOM 总数</div>
@@ -39,7 +42,9 @@
                 <button class="btn btn-sm btn-outline-secondary">筛选</button>
                 <a href="{{ route('mes.master.boms.index') }}" class="btn btn-sm btn-link">重置</a>
             </form>
+            @if ($canManage)
             <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#bomModal" onclick="fillBom(null)">+ 新建 BOM</button>
+            @endif
         </div>
 
         <table class="mes-table">
@@ -80,9 +85,11 @@
                     </td>
                     <td>
                         <a class="btn btn-sm btn-outline-primary py-0 px-2" href="{{ route('mes.master.boms.show', $r['bom']) }}">明细</a>
+                        @if ($canManage)
                         <button class="btn btn-sm btn-outline-secondary py-0 px-2"
                                 data-bs-toggle="modal" data-bs-target="#bomModal"
                                 onclick='fillBom(@json($r["bom"]))'>编辑</button>
+                        @endif
                     </td>
                 </tr>
             @empty

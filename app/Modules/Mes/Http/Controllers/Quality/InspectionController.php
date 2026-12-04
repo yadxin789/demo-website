@@ -8,12 +8,15 @@ use App\Modules\Mes\Http\Controllers\Controller;
 use App\Modules\Mes\Models\AuditLog;
 use App\Modules\Mes\Models\Defect;
 use App\Modules\Mes\Models\Inspection;
+use App\Modules\Mes\Models\InspectionTemplate;
+use App\Modules\Mes\Models\WorkOrder;
 use App\Modules\Mes\Services\InspectionService;
 use App\Modules\Mes\Services\OrgScope;
 use App\Modules\Mes\Services\SamplingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -73,6 +76,49 @@ class InspectionController extends Controller
         ]);
     }
 
+    /**
+     * 开 OQC 检验单：OQC 检验员在工单详情发起，沿用当前启用的 OQC 模板。
+     * 一张工单只开一张 OQC，避免重复放行口径。
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'work_order_id' => ['required', 'integer', Rule::exists('mes.work_orders', 'id')],
+            'template_id' => ['nullable', 'integer', Rule::exists('mes.inspection_templates', 'id')],
+        ], [], ['work_order_id' => '工单', 'template_id' => '检验模板']);
+
+        $order = WorkOrder::query()->findOrFail($data['work_order_id']);
+
+        if (Inspection::query()->where('work_order_id', $order->id)->where('type', 'OQC')->exists()) {
+            return back()->withErrors(['inspection' => '这张工单已经开过 OQC 检验单，直接去检验单页处理。']);
+        }
+
+        $template = isset($data['template_id'])
+            ? InspectionTemplate::query()->whereKey($data['template_id'])->where('type', 'OQC')->where('is_active', true)->first()
+            : InspectionTemplate::query()->where('type', 'OQC')->where('is_active', true)->orderBy('id')->first();
+
+        if (! $template) {
+            return back()->withErrors(['inspection' => '没有启用的 OQC 检验模板，先在检验模板页配置。']);
+        }
+
+        $inspection = Inspection::query()->create([
+            'inspection_no' => $this->service->nextInspectionNo(),
+            'work_order_id' => $order->id,
+            'template_id' => $template->id,
+            'type' => 'OQC',
+            'result' => null,
+        ]);
+
+        AuditLog::record('inspection.create', "创建 OQC 检验单：{$inspection->inspection_no}", [
+            'inspection_id' => $inspection->id,
+            'work_order_id' => $order->id,
+            'template_id' => $template->id,
+        ]);
+
+        return redirect()->route('mes.quality.inspections.show', $inspection)
+            ->with('status', "已开 OQC 检验单 {$inspection->inspection_no}，按模板录入实测值后提交。");
+    }
+
     public function show(Inspection $inspection): View
     {
         $inspection->load([
@@ -80,6 +126,7 @@ class InspectionController extends Controller
             'operation:id,op_no,op_name',
             'template:id,code,name,type,items',
             'inspector:id,name',
+            'releasedBy:id,name',
             'results',
         ]);
 
@@ -150,5 +197,25 @@ class InspectionController extends Controller
         return redirect()
             ->route('mes.quality.inspections.show', $inspection)
             ->with($result['overall'] === 'pass' ? 'status' : 'error', $msg);
+    }
+
+    /** OQC 复核放行：检验员提交，QE 放行 */
+    public function release(Request $request, Inspection $inspection): RedirectResponse
+    {
+        $data = $request->validate([
+            'release_remark' => ['nullable', 'string', 'max:255'],
+        ], [], ['release_remark' => '放行备注']);
+
+        $this->service->release($inspection, (int) auth('mes')->id(), $data['release_remark'] ?? null);
+
+        AuditLog::record('inspection.release', "OQC 放行：{$inspection->inspection_no}", [
+            'inspection_id' => $inspection->id,
+            'work_order_id' => $inspection->work_order_id,
+            'released_by' => (int) auth('mes')->id(),
+        ]);
+
+        return redirect()
+            ->route('mes.quality.inspections.show', $inspection)
+            ->with('status', "OQC {$inspection->inspection_no} 已复核放行，工单可以入库。");
     }
 }
