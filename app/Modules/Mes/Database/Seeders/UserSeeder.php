@@ -16,14 +16,14 @@ use Illuminate\Support\Facades\DB;
 /**
  * MES 演示账号：18 个新岗位账号 + 2 个历史账号（qc / eq）。
  *
- * 登录名 = username；密码 123456 仅用于演示 Seeder。
+ * 用户名 = 中文姓名；密码 123456 仅用于演示 Seeder。
  * 历史 qc/eq 保留数据，映射到当前岗位角色并默认启用。
  */
 class UserSeeder extends Seeder
 {
-    /** 登录名 => [姓名, 邮箱, 工号, 部门, 岗位 code, 角色, 工位] */
+    /** 内部标识 => [中文姓名, 邮箱, 工号, 部门, 岗位 code, 角色, 工位] */
     private const USERS = [
-        'admin' => ['admin', 'admin@mes.demo', 'JG-0001', '信息部', 'SYS_ADMIN', 'admin', null],
+        'admin' => ['王建国', 'admin@mes.demo', 'JG-0001', '信息部', 'SYS_ADMIN', 'admin', null],
         'pm' => ['赵强', 'pm@mes.demo', 'JG-0002', '生产中心', 'PROD_MGR', 'production_manager', null],
         'plan' => ['周敏', 'plan@mes.demo', 'JG-0003', '计划部', 'PLANNER', 'planner', null],
         'mc' => ['孙倩', 'mc@mes.demo', 'JG-0004', '计划部', 'MATERIAL_PLANNER', 'material_planner', null],
@@ -74,8 +74,8 @@ class UserSeeder extends Seeder
             $user = User::query()->updateOrCreate(
                 ['email' => $email],
                 [
-                    'name' => $login === 'admin' ? 'admin' : $displayName,
-                    'username' => $login,
+                    'name' => $displayName,
+                    'username' => $displayName,
                     'employee_no' => $employeeNo,
                     'team' => $department,
                     'department_id' => $departmentIds[$department] ?? null,
@@ -97,14 +97,15 @@ class UserSeeder extends Seeder
 
         // 旧账号保留历史数据；演示环境要求全部启用，并映射到当前岗位角色，避免遗留角色名。
         foreach ([
-            'qc@mes.demo' => ['李婷', 'inspector'],
-            'eq@mes.demo' => ['王磊', 'equipment_engineer'],
+            'qc@mes.demo' => ['李娜', 'inspector'],
+            'eq@mes.demo' => ['王涛', 'equipment_engineer'],
         ] as $email => [$name, $role]) {
             $legacy = User::query()->where('email', $email)->first();
 
             if ($legacy) {
                 $legacy->update([
                     'name' => $name,
+                    'username' => $name,
                     'status' => 'active',
                     'primary_role' => $role,
                 ]);

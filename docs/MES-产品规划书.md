@@ -307,15 +307,33 @@ app\Modules\Mes\
 `{域}.{对象}.{动作}`，例：`work_order.create`、`quality.inspection.submit`、`master.material.manage`。
 每个角色只授予必需权限，**演示时切换角色能看到菜单变化**——这是"演示权限体系"的卖点。
 
-### 5.3 五个演示账号（密码统一 `123456`）
+### 5.3 演示账号（密码统一 `123456`）
 
-| 账号 | 角色 | 演示场景 |
-|---|---|---|
-| `admin@mes.demo` | 管理员 | 全功能走查 |
-| `planner@mes.demo` | 计划员 | 创建工单、排产 |
-| `supervisor@mes.demo` | 车间主管 | 派工、看板 |
-| `operator@mes.demo` | 操作工 | 报工（手机端体验） |
-| `qc@mes.demo` | 质检员 | 检验判定 |
+用户名即中文姓名，也可使用邮箱登录。
+
+| 用户名 | 邮箱 | 角色 | 演示场景 |
+|---|---|---|---|
+| 王建国 | `admin@mes.demo` | 系统管理员 | 全功能走查、账号管理 |
+| 赵强 | `pm@mes.demo` | 生产经理 | 生产/质量/成本看板 |
+| 周敏 | `plan@mes.demo` | 生产计划员 | 创建工单、排产 |
+| 孙倩 | `mc@mes.demo` | 物控/齐套员 | 缺料与齐套 |
+| 陈刚 | `lead@mes.demo` | 班组长 | 派工、报工、交接 |
+| 刘洋 | `op1@mes.demo` | 操作员 | 我的任务、报工 |
+| 何静 | `op2@mes.demo` | 操作员 | 我的任务、报工 |
+| 吴刚 | `wh@mes.demo` | 仓管 | 领料、入库 |
+| 林峰 | `pe@mes.demo` | PE 工艺工程师 | 工艺、ECN |
+| 王磊 | `me@mes.demo` | ME 设备工程师 | 设备、可靠性 |
+| 郑凯 | `mt@mes.demo` | 维修技术员 | 维修工单 |
+| 高雅 | `qm@mes.demo` | 质量经理 | MRB、召回 |
+| 徐蕾 | `qe@mes.demo` | QE 质量工程师 | SPC、质量工程 |
+| 李婷 | `iqc@mes.demo` | 检验员 | IQC 来料检验 |
+| 周航 | `ipqc@mes.demo` | 检验员 | IPQC 过程检验 |
+| 马晓 | `oqc@mes.demo` | 检验员 | OQC 出货检验 |
+| 许文 | `dcc@mes.demo` | DCC 文控 | 文档受控 |
+| 范宁 | `cal@mes.demo` | 计量/校准员 | 校准 |
+| 李娜 | `qc@mes.demo` | 检验员 | 历史 QC 账号 |
+| 王涛 | `eq@mes.demo` | ME 设备工程师 | 历史 EQ 账号 |
+
 
 ---
 

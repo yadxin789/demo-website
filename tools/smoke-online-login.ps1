@@ -19,7 +19,7 @@ $cases = @(
     @{ p = 'shop'; f = 'username'; a = 'admin@shop.demo'; n = '/shop/dashboard'; t = 'POS' },
     @{ p = 'shop'; f = 'username'; a = 'admin';           n = '/shop/dashboard'; t = 'POS' },
     @{ p = 'mes';  f = 'account';  a = 'admin@mes.demo';  n = '/mes/dashboard'; t = '工作台' },
-    @{ p = 'mes';  f = 'account';  a = 'admin';           n = '/mes/dashboard'; t = '工作台' },
+    @{ p = 'mes';  f = 'account';  a = '王建国';           n = '/mes/dashboard'; t = '工作台' },
     @{ p = 'hr';   f = 'account';  a = 'admin@hr.demo';   n = '/hr/dashboard';  t = '人力' },
     @{ p = 'hr';   f = 'account';  a = 'admin';           n = '/hr/dashboard';  t = '人力' }
 )

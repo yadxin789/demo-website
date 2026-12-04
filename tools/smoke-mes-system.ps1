@@ -19,7 +19,7 @@ function Remove-Smoke($sess) {
 
 $login = Invoke-WebRequest -Uri "$base/mes/login" -WebSession $s -UseBasicParsing
 Invoke-WebRequest -Uri "$base/mes/login" -Method Post -WebSession $s -UseBasicParsing -Body @{
-    _token = (Tok $login.Content); account = 'admin'; password = '123456'
+    _token = (Tok $login.Content); account = 'admin@mes.demo'; password = '123456'
 } | Out-Null
 
 foreach ($p in @('/mes/system/departments', '/mes/system/positions', '/mes/system/users', '/mes/system/users/create')) {
@@ -57,6 +57,10 @@ $active = [int][regex]::Match($usersPage.Content, '(?s)启用中.*?<div class="n
 $disabled = [int][regex]::Match($usersPage.Content, '(?s)已停用.*?<div class="num">(\d+)</div>').Groups[1].Value
 Write-Output ("账号状态：启用中={0}，已停用={1}" -f $active, $disabled)
 if ($disabled -ne 0) { throw '演示账号应全部启用，但仍有停用账号' }
+
+$mismatch = [int](php -r '$p=new PDO("sqlite:E:/demo-website/database/mes.sqlite"); echo $p->query("select count(*) from users where username is null or length(username)=0 or username <> name")->fetchColumn();')
+if ($mismatch -ne 0) { throw "仍有 $mismatch 个演示账号的用户名与姓名不一致" }
+Write-Output '演示账号用户名=中文姓名 OK'
 
 $create = Invoke-WebRequest -Uri "$base/mes/system/users/create" -WebSession $s -UseBasicParsing
 $post = Invoke-WebRequest -Uri "$base/mes/system/users" -Method Post -WebSession $s -UseBasicParsing -Body @{

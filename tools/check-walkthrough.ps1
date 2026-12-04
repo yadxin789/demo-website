@@ -24,7 +24,7 @@ $products = @(
     @{ Code = 'erp';  Field = 'account';  Account = 'admin';         Home = 'erp/home';        Name = '电子制造 ERP'; CardWord = '供应链' },
     @{ Code = 'pm';   Field = 'username'; Account = 'admin';         Home = 'pm/dashboard';    Name = '研发项目管理'; CardWord = '项目' },
     @{ Code = 'shop'; Field = 'username'; Account = 'admin';         Home = 'shop/dashboard';  Name = '百货零售 ERP'; CardWord = 'POS' },
-    @{ Code = 'mes';  Field = 'account';  Account = 'admin';         Home = 'mes/dashboard';   Name = '智能制造 MES'; CardWord = '车间' },
+    @{ Code = 'mes';  Field = 'account';  Account = 'admin@mes.demo'; Home = 'mes/dashboard';   Name = '智能制造 MES'; CardWord = '车间' },
     @{ Code = 'hr';   Field = 'account';  Account = 'admin@hr.demo'; Home = 'hr/dashboard';    Name = '人事管理 HR'; CardWord = '考勤' }
 )
 

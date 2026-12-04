@@ -21,7 +21,7 @@ function Probe($session, $path, $needle) {
 }
 
 # ---- MES：用户名登录 + 邮箱登录 ----
-$s1, $c1, $u1 = Login 'mes' 'account' 'admin' '123456'
+$s1, $c1, $u1 = Login 'mes' 'account' '王建国' '123456'
 Write-Output ("MES 用户名登录 {0} → {1}" -f $c1, $u1)
 foreach ($p in @(@('/mes/system/departments', '部门数'), @('/mes/system/positions', '岗位数'), @('/mes/system/users', '账号列表'), @('/mes/system/roles', '角色'), @('/mes/dashboard', '工作台'))) {
     Write-Output (Probe $s1 $p[0] $p[1])

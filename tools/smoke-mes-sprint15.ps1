@@ -28,30 +28,31 @@ function Get-Page($session, [string]$path) {
     return Invoke-WebRequest "$Base$path" -WebSession $session -MaximumRedirection 0 -SkipHttpErrorCheck
 }
 
-# 15 角色默认落点
+# 15 角色默认落点；账号统一用邮箱，避免中文用户名变更影响冒烟
 $expected = [ordered]@{
-    'pm'   = '/mes/workbench/pm'
-    'plan' = '/mes/workbench/plan'
-    'mc'   = '/mes/workbench/material'
-    'lead' = '/mes/workbench/leader'
-    'op1'  = '/mes/my-tasks'
-    'wh'   = '/mes/workbench/warehouse'
-    'pe'   = '/mes/workbench/engineering'
-    'me'   = '/mes/workbench/equipment'
-    'mt'   = '/mes/workbench/maintenance'
-    'qm'   = '/mes/workbench/quality'
-    'qe'   = '/mes/workbench/quality'
-    'oqc'  = '/mes/workbench/inspection'
-    'dcc'  = '/mes/workbench/document'
-    'cal'  = '/mes/workbench/calibration'
+    'pm'   = @('/mes/workbench/pm', 'pm@mes.demo')
+    'plan' = @('/mes/workbench/plan', 'plan@mes.demo')
+    'mc'   = @('/mes/workbench/material', 'mc@mes.demo')
+    'lead' = @('/mes/workbench/leader', 'lead@mes.demo')
+    'op1'  = @('/mes/my-tasks', 'op1@mes.demo')
+    'wh'   = @('/mes/workbench/warehouse', 'wh@mes.demo')
+    'pe'   = @('/mes/workbench/engineering', 'pe@mes.demo')
+    'me'   = @('/mes/workbench/equipment', 'me@mes.demo')
+    'mt'   = @('/mes/workbench/maintenance', 'mt@mes.demo')
+    'qm'   = @('/mes/workbench/quality', 'qm@mes.demo')
+    'qe'   = @('/mes/workbench/quality', 'qe@mes.demo')
+    'oqc'  = @('/mes/workbench/inspection', 'oqc@mes.demo')
+    'dcc'  = @('/mes/workbench/document', 'dcc@mes.demo')
+    'cal'  = @('/mes/workbench/calibration', 'cal@mes.demo')
 }
 
 $sessions = @{}
 foreach ($account in $expected.Keys) {
-    $login = Login $account
+    $path = $expected[$account][0]
+    $login = Login $expected[$account][1]
     $sessions[$account] = $login.Session
     $final = $login.Response.BaseResponse.RequestMessage.RequestUri.AbsolutePath
-    Check "$account 默认落点" ($login.Response.StatusCode -eq 200 -and $final -eq $expected[$account]) "status=$($login.Response.StatusCode) path=$final"
+    Check "$account 默认落点" ($login.Response.StatusCode -eq 200 -and $final -eq $path) "status=$($login.Response.StatusCode) path=$final"
 }
 
 # 跨范围：班组长范围是深圳一厂一号车间/SMT 线；工单 1 在范围，工单 12 在惠州二厂
@@ -65,7 +66,7 @@ $myTasks = Get-Page $sessions['lead'] '/mes/my-tasks'
 Check '班组长多角色进入我的任务' ($myTasks.StatusCode -eq 200) "status=$($myTasks.StatusCode)"
 
 # 代理：管理员能看到代理记录
-$admin = Login 'admin'
+$admin = Login 'admin@mes.demo'
 $delegations = Get-Page $admin.Session '/mes/system/delegations'
 Check '管理员代理管理页' ($delegations.StatusCode -eq 200 -and $delegations.Content.Contains('代理记录')) "status=$($delegations.StatusCode)"
 
