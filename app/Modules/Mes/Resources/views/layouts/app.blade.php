@@ -56,6 +56,9 @@
     $canShift = $perm('shift.view');
     $currentShiftName = app(\App\Modules\Mes\Services\ShiftService::class)->currentShift()?->name ?? '非排班时间';
     $orgScope = app(\App\Modules\Mes\Services\OrgScope::class);
+    $isOperator = $me?->primaryRoleName() === 'operator';
+    $roleNames = $me?->getRoleNames() ?? collect();
+    $activeDelegations = app(\App\Modules\Mes\Services\DelegationService::class)->activeFor($me);
 
     $canOutput = $perm('report.output');
     $canYield = $perm('report.yield');
@@ -105,9 +108,12 @@
 
         <nav class="mes-nav">
             @unless ($isAdmin)
-                <a class="{{ request()->routeIs('mes.dashboard') ? 'on' : '' }}" href="{{ route('mes.dashboard') }}">
-                    <i class="fa-solid fa-gauge-high"></i> 工作台
-                </a>
+                {{-- 操作员首屏就是我的任务，不再重复放“工作台”，菜单控制在 6 项以内 --}}
+                @if ($me?->primaryRoleName() !== 'operator')
+                    <a class="{{ request()->routeIs('mes.dashboard') ? 'on' : '' }}" href="{{ route('mes.dashboard') }}">
+                        <i class="fa-solid fa-gauge-high"></i> 工作台
+                    </a>
+                @endif
 
                 @if ($showFloor)
                     <div class="grp">现场作业</div>
@@ -154,7 +160,7 @@
                             <i class="fa-solid fa-calendar-days"></i> 排产计划
                         </a>
                     @endif
-                    @if ($canReportLog)
+                    @if (! $isOperator && $canReportLog)
                         <a class="{{ request()->routeIs('mes.reports.index') ? 'on' : '' }}" href="{{ route('mes.reports.index') }}">
                             <i class="fa-solid fa-clock-rotate-left"></i> 报工记录
                         </a>
@@ -184,12 +190,12 @@
                             <i class="fa-solid fa-book-open"></i> 工艺文件 SOP
                         </a>
                     @endif
-                    @if ($canDoc)
+                    @if (! $isOperator && $canDoc)
                         <a class="{{ request()->routeIs('mes.documents.*') ? 'on' : '' }}" href="{{ route('mes.documents.index') }}">
                             <i class="fa-solid fa-file-shield"></i> 文档受控
                         </a>
                     @endif
-                    @if ($canKanban)
+                    @if (! $isOperator && $canKanban)
                         <a class="{{ request()->routeIs('mes.kanban') ? 'on' : '' }}" href="{{ route('mes.kanban') }}">
                             <i class="fa-solid fa-tv"></i> 车间看板
                         </a>
@@ -227,7 +233,7 @@
                     </a>
                 @endif
 
-                @if ($canMaster)
+                @if (! $isOperator && $canMaster)
                     <div class="grp">生产主数据</div>
                     <a class="{{ request()->routeIs('mes.master.materials.*') ? 'on' : '' }}" href="{{ route('mes.master.materials.index') }}">
                         <i class="fa-solid fa-boxes-stacked"></i> 物料
@@ -249,24 +255,24 @@
                     </a>
                 @endif
 
-                @if ($canTooling)
+                @if (! $isOperator && $canTooling)
                     <div class="grp">工装与量具</div>
                     <a class="{{ request()->routeIs('mes.master.toolings.*') ? 'on' : '' }}" href="{{ route('mes.master.toolings.index') }}">
                         <i class="fa-solid fa-screwdriver-wrench"></i> 工装量具
                     </a>
                 @endif
 
-                @if ($canSkill)
+                @if (! $isOperator && $canSkill)
                     <div class="grp">人员资质</div>
                     <a class="{{ request()->routeIs('mes.master.skills.*') ? 'on' : '' }}" href="{{ route('mes.master.skills.index') }}">
                         <i class="fa-solid fa-user-graduate"></i> 技能矩阵
                     </a>
                 @endif
 
-                @if ($canQuality || $canEquip || $canEnergy)
+                @if (! $isOperator && ($canQuality || $canEquip || $canEnergy))
                     <div class="grp">质量与设备</div>
                 @endif
-                @if ($canQuality)
+                @if (! $isOperator && $canQuality)
                     <a class="{{ request()->routeIs('mes.quality.inspections.*') ? 'on' : '' }}" href="{{ route('mes.quality.inspections.index') }}">
                         <i class="fa-solid fa-clipboard-check"></i> 检验单
                     </a>
@@ -289,7 +295,7 @@
                         <i class="fa-solid fa-users-rectangle"></i> MRB 评审
                     </a>
                 @endif
-                @if ($canEquip)
+                @if (! $isOperator && $canEquip)
                     <a class="{{ request()->routeIs('mes.equipment.*') ? 'on' : '' }}" href="{{ route('mes.equipment.index') }}">
                         <i class="fa-solid fa-screwdriver-wrench"></i> 设备
                     </a>
@@ -303,7 +309,7 @@
                         <i class="fa-solid fa-calendar-check"></i> 保养计划
                     </a>
                 @endif
-                @if ($canEnergy)
+                @if (! $isOperator && $canEnergy)
                     <a class="{{ request()->routeIs('mes.energy.*') ? 'on' : '' }}" href="{{ route('mes.energy.index') }}">
                         <i class="fa-solid fa-bolt"></i> 能源与环境
                     </a>
@@ -318,9 +324,11 @@
             @endunless
 
             <div class="grp">共享功能</div>
-            <a class="{{ request()->routeIs('mes.shared.chat') || request()->routeIs('mes.office.chat.*') ? 'on' : '' }}" href="{{ route('mes.shared.chat') }}">
-                <i class="fa-solid fa-comments"></i> 站内聊天
-            </a>
+            @if (! $isOperator)
+                <a class="{{ request()->routeIs('mes.shared.chat') || request()->routeIs('mes.office.chat.*') ? 'on' : '' }}" href="{{ route('mes.shared.chat') }}">
+                    <i class="fa-solid fa-comments"></i> 站内聊天
+                </a>
+            @endif
             @php($mesUnread = \App\Modules\Mes\Http\Controllers\OfficeController::unreadCount())
             <a class="{{ request()->routeIs('mes.office.notifications*') ? 'on' : '' }}" href="{{ route('mes.office.notifications') }}">
                 <i class="fa-regular fa-bell"></i> 消息通知
@@ -331,19 +339,24 @@
             <a class="{{ request()->routeIs('mes.ai.chat') || request()->routeIs('mes.ai.notice') ? 'on' : '' }}" href="{{ route('mes.ai.welcome') }}">
                 <i class="fa-solid fa-robot"></i> AI 助手
             </a>
-            @if ($canAi)
+            @if (! $isOperator && $canAi)
                 <a class="{{ request()->routeIs('mes.ai.assist.*') ? 'on' : '' }}" href="{{ route('mes.ai.assist.index') }}">
                     <i class="fa-solid fa-wand-magic-sparkles"></i> AI 辅助中心
                 </a>
             @endif
-            <a class="{{ request()->routeIs('mes.wecom.guide') ? 'on' : '' }}" href="{{ route('mes.wecom.guide') }}">
-                <i class="fa-brands fa-weixin"></i> 企业微信
-            </a>
+            @if (! $isOperator)
+                <a class="{{ request()->routeIs('mes.wecom.guide') ? 'on' : '' }}" href="{{ route('mes.wecom.guide') }}">
+                    <i class="fa-brands fa-weixin"></i> 企业微信
+                </a>
+            @endif
 
             @if ($isAdmin)
                 <div class="grp">后台管理 · 账号与组织</div>
                 <a class="{{ request()->routeIs('mes.system.users.*') ? 'on' : '' }}" href="{{ route('mes.system.users.index') }}">
                     <i class="fa-solid fa-users"></i> 用户管理
+                </a>
+                <a class="{{ request()->routeIs('mes.system.delegations.*') ? 'on' : '' }}" href="{{ route('mes.system.delegations.index') }}">
+                    <i class="fa-solid fa-user-clock"></i> 代理管理
                 </a>
                 <a class="{{ request()->routeIs('mes.system.positions.*') ? 'on' : '' }}" href="{{ route('mes.system.positions.index') }}">
                     <i class="fa-solid fa-id-badge"></i> 岗位管理
@@ -408,6 +421,12 @@
                     </a>
                 @endif
                 <span class="d-none d-md-inline">当前班次：<b>{{ $currentShiftName }}</b></span>
+                @if ($roleNames->count() > 1)
+                    <span class="badge text-bg-primary" title="附加角色">+{{ $roleNames->count() - 1 }} 角色</span>
+                @endif
+                @foreach ($activeDelegations as $delegation)
+                    <span class="badge text-bg-warning" title="{{ $delegation->reason }}">代 {{ $delegation->role_name }}</span>
+                @endforeach
                 <div class="dropdown user-menu">
                     <button class="mes-user-toggle dropdown-toggle d-flex align-items-center gap-2"
                             type="button" id="mesUserMenu" data-bs-toggle="dropdown"

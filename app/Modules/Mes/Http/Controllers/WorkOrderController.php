@@ -10,6 +10,7 @@ use App\Modules\Mes\Models\AuditLog;
 use App\Modules\Mes\Models\Shift;
 use App\Modules\Mes\Models\WorkOrder;
 use App\Modules\Mes\Models\WorkOrderOperation;
+use App\Modules\Mes\Services\DataScope;
 use App\Modules\Mes\Services\OrgScope;
 use App\Modules\Mes\Services\ReportService;
 use App\Modules\Mes\Services\SkillService;
@@ -33,6 +34,7 @@ class WorkOrderController extends Controller
         private readonly ReportService $reporter,
         private readonly SkillService $skills,
         private readonly OrgScope $scope,
+        private readonly DataScope $dataScope,
     ) {
     }
 
@@ -89,6 +91,8 @@ class WorkOrderController extends Controller
 
     public function show(WorkOrder $workOrder): View
     {
+        $this->dataScope->assertWorkOrder($workOrder);
+
         $workOrder->load([
             'product:id,code,name,unit,category,spec',
             'bom.lines.material:id,code,name,unit,std_cost,stock_qty',
@@ -157,6 +161,8 @@ class WorkOrderController extends Controller
 
     public function update(WorkOrderRequest $request, WorkOrder $workOrder): RedirectResponse
     {
+        $this->dataScope->assertWorkOrder($workOrder);
+
         if (in_array($workOrder->status, ['completed', 'closed'], true)) {
             return back()->with('error', '已完工的工单不再改数量，需要返工请新建一张返工单。');
         }
@@ -179,6 +185,8 @@ class WorkOrderController extends Controller
 
     public function release(WorkOrder $workOrder): RedirectResponse
     {
+        $this->dataScope->assertWorkOrder($workOrder);
+
         $result = $this->service->release($workOrder);
 
         if ($result['ok']) {
@@ -195,6 +203,7 @@ class WorkOrderController extends Controller
 
     public function dispatch(Request $request, WorkOrder $workOrder, WorkOrderOperation $operation): RedirectResponse
     {
+        $this->dataScope->assertWorkOrder($workOrder);
         abort_unless($operation->work_order_id === $workOrder->id, 404);
 
         $request->validate([
@@ -215,6 +224,8 @@ class WorkOrderController extends Controller
 
     public function dispatchAll(WorkOrder $workOrder): RedirectResponse
     {
+        $this->dataScope->assertWorkOrder($workOrder);
+
         if (! in_array($workOrder->status, self::OPEN, true)) {
             return back()->with('error', '先下达工单，才能派工。');
         }
@@ -237,6 +248,7 @@ class WorkOrderController extends Controller
     /** 工序报工（M3） */
     public function report(ProductionReportRequest $request, WorkOrder $workOrder, WorkOrderOperation $operation): RedirectResponse
     {
+        $this->dataScope->assertWorkOrder($workOrder);
         abort_unless($operation->work_order_id === $workOrder->id, 404);
 
         $data = $request->validated();

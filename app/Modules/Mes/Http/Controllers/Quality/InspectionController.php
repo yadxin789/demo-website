@@ -10,6 +10,7 @@ use App\Modules\Mes\Models\Defect;
 use App\Modules\Mes\Models\Inspection;
 use App\Modules\Mes\Models\InspectionTemplate;
 use App\Modules\Mes\Models\WorkOrder;
+use App\Modules\Mes\Services\DataScope;
 use App\Modules\Mes\Services\InspectionService;
 use App\Modules\Mes\Services\OrgScope;
 use App\Modules\Mes\Services\SamplingService;
@@ -32,6 +33,7 @@ class InspectionController extends Controller
         private readonly InspectionService $service,
         private readonly SamplingService $sampling,
         private readonly OrgScope $scope,
+        private readonly DataScope $dataScope,
     ) {
     }
 
@@ -88,6 +90,7 @@ class InspectionController extends Controller
         ], [], ['work_order_id' => '工单', 'template_id' => '检验模板']);
 
         $order = WorkOrder::query()->findOrFail($data['work_order_id']);
+        $this->dataScope->assertWorkOrder($order);
 
         if (Inspection::query()->where('work_order_id', $order->id)->where('type', 'OQC')->exists()) {
             return back()->withErrors(['inspection' => '这张工单已经开过 OQC 检验单，直接去检验单页处理。']);
@@ -121,6 +124,8 @@ class InspectionController extends Controller
 
     public function show(Inspection $inspection): View
     {
+        $this->dataScope->assertInspection($inspection);
+
         $inspection->load([
             'workOrder.product:id,code,name,unit',
             'operation:id,op_no,op_name',
@@ -147,6 +152,8 @@ class InspectionController extends Controller
 
     public function submit(Request $request, Inspection $inspection): RedirectResponse
     {
+        $this->dataScope->assertInspection($inspection);
+
         $actuals = [];
         foreach ((array) $request->input('actual', []) as $idx => $value) {
             $actuals[(int) $idx] = (string) $value;
@@ -202,6 +209,8 @@ class InspectionController extends Controller
     /** OQC 复核放行：检验员提交，QE 放行 */
     public function release(Request $request, Inspection $inspection): RedirectResponse
     {
+        $this->dataScope->assertInspection($inspection);
+
         $data = $request->validate([
             'release_remark' => ['nullable', 'string', 'max:255'],
         ], [], ['release_remark' => '放行备注']);

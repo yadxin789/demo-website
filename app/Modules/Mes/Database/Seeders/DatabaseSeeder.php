@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             RoleSeeder::class,
             OrgSeeder::class,
             UserSeeder::class,
+            DelegationSeeder::class,
             MasterSeeder::class,
             DemoSeeder::class,
             OqcBackfillSeeder::class,

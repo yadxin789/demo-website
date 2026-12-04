@@ -44,7 +44,7 @@ class UserSeeder extends Seeder
     ];
 
     /** 现场角色挂到 SMT 车间 A1 线；其余只挂工厂 */
-    private const SHOP_FLOOR = ['lead', 'op1', 'op2', 'pe'];
+    private const SHOP_FLOOR = ['lead', 'op1', 'op2'];
 
     public function run(): void
     {
@@ -60,9 +60,12 @@ class UserSeeder extends Seeder
 
     private function seedUsers(): void
     {
-        $factoryId = Factory::query()->where('code', 'SZ')->value('id');
-        $workshopId = Workshop::query()->where('code', 'SMT-A')->value('id');
-        $lineId = ProductionLine::query()->where('code', 'SMT-A1')->value('id');
+        $factoryId = Factory::query()->where('code', 'FAC-SZ')->value('id')
+            ?? Factory::query()->where('code', 'SZ')->value('id');
+        $workshopId = Workshop::query()->where('code', 'WS-SZ-01')->value('id')
+            ?? Workshop::query()->where('code', 'SMT-A')->value('id');
+        $lineId = ProductionLine::query()->where('code', 'LN-SMT')->value('id')
+            ?? ProductionLine::query()->where('code', 'SMT-A1')->value('id');
         $departmentIds = Department::query()->pluck('id', 'name');
         $positionIds = Position::query()->pluck('id', 'code');
 
@@ -87,7 +90,9 @@ class UserSeeder extends Seeder
                 ]
             );
 
-            $user->syncRoles([$role]);
+            // 多角色示例：班组长同时具备操作员角色，可顶岗报工；其余账号保持单角色
+            $extraRoles = ['lead' => ['operator']][$login] ?? [];
+            $user->syncRoles(array_values(array_unique(array_merge([$role], $extraRoles))));
         }
 
         // 旧演示账号：保留历史数据，停用登录

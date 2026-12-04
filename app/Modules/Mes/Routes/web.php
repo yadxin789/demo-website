@@ -67,11 +67,13 @@ use App\Modules\Mes\Http\Controllers\Reports\OeeController;
 use App\Modules\Mes\Http\Controllers\Reports\OutputController;
 use App\Modules\Mes\Http\Controllers\Reports\YieldController;
 use App\Modules\Mes\Http\Controllers\System\DepartmentController as SystemDepartmentController;
+use App\Modules\Mes\Http\Controllers\System\DelegationController as SystemDelegationController;
 use App\Modules\Mes\Http\Controllers\System\NotificationController as SystemNotificationController;
 use App\Modules\Mes\Http\Controllers\System\PositionController as SystemPositionController;
 use App\Modules\Mes\Http\Controllers\System\RoleController as SystemRoleController;
 use App\Modules\Mes\Http\Controllers\System\UserController as SystemUserController;
 use App\Modules\Mes\Http\Controllers\WorkOrderController;
+use App\Modules\Mes\Http\Controllers\WorkbenchController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['web', 'module:mes', 'product.only:mes'])
@@ -91,6 +93,10 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
 
             // 工作台：管理员由控制器重定向到后台首页
             Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+            // 岗位工作台（Sprint 1.5）：每个主角色一个首屏
+            Route::get('workbench/{workspace}', [WorkbenchController::class, 'show'])
+                ->where('workspace', '[a-z\-]+')->name('workbench.show');
 
             // 个人资料 / 修改密码（顶栏下拉）
             Route::get('profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -648,6 +654,11 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                         ->whereNumber('user')->name('users.update');
                     Route::delete('users/{user}', [SystemUserController::class, 'destroy'])
                         ->whereNumber('user')->name('users.destroy');
+
+                    Route::get('delegations', [SystemDelegationController::class, 'index'])->name('delegations.index');
+                    Route::post('delegations', [SystemDelegationController::class, 'store'])->name('delegations.store');
+                    Route::delete('delegations/{delegation}', [SystemDelegationController::class, 'revoke'])
+                        ->whereNumber('delegation')->name('delegations.revoke');
                 });
 
                 Route::middleware('mes.permission:system.org')->group(function () {

@@ -98,11 +98,18 @@ class OrgSeeder extends Seeder
             );
         }
 
-        // 组织层级：工厂 / 车间 / 产线
-        $factory = Factory::query()->updateOrCreate(
-            ['code' => 'SZ'],
-            ['name' => '深圳工厂', 'status' => 'active', 'sort' => 10]
-        );
+        // 组织层级：优先复用既有 FAC-SZ（历史工单挂在该厂），避免再造一个空工厂
+        $factory = Factory::query()->where('code', 'FAC-SZ')->first()
+            ?? Factory::query()->where('code', 'SZ')->first();
+
+        if ($factory) {
+            $factory->update(['name' => '深圳一厂', 'status' => 'active']);
+        } else {
+            $factory = Factory::query()->create([
+                'code' => 'FAC-SZ', 'name' => '深圳一厂', 'status' => 'active', 'sort' => 10,
+            ]);
+        }
+
         $workshop = Workshop::query()->updateOrCreate(
             ['code' => 'SMT-A'],
             ['factory_id' => $factory->id, 'name' => 'SMT 车间', 'status' => 'active', 'sort' => 10]

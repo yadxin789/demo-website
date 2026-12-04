@@ -148,6 +148,8 @@ class OrgScope
 
     public function applyWorkOrders(Builder $query): Builder
     {
+        $query = app(DataScope::class)->applyWorkOrders($query);
+
         $current = $this->current();
         if ($current === null) {
             return $query;
@@ -169,6 +171,8 @@ class OrgScope
 
     public function applyInspections(Builder $query): Builder
     {
+        $query = app(DataScope::class)->applyInspections($query);
+
         $current = $this->current();
         if ($current === null) {
             return $query;
@@ -198,16 +202,16 @@ class OrgScope
 
     public function factories()
     {
-        return Factory::query()->with(['workshops.lines'])->orderBy('sort')->orderBy('id')->get();
+        return Factory::query()->where('status', 'active')->with(['workshops.lines'])->orderBy('sort')->orderBy('id')->get();
     }
 
     public function workshops()
     {
-        return Workshop::query()->with('factory:id,code,name')->orderBy('factory_id')->orderBy('sort')->orderBy('id')->get();
+        return Workshop::query()->where('status', 'active')->with('factory:id,code,name')->orderBy('factory_id')->orderBy('sort')->orderBy('id')->get();
     }
 
     public function lines()
     {
-        return ProductionLine::query()->with('workshop:id,code,name')->orderBy('workshop_id')->orderBy('sort')->orderBy('id')->get();
+        return ProductionLine::query()->where('status', 'active')->with('workshop:id,code,name')->orderBy('workshop_id')->orderBy('sort')->orderBy('id')->get();
     }
 }

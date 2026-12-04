@@ -1,0 +1,94 @@
+param([string]$Base = 'http://127.0.0.1:8201')
+
+$ErrorActionPreference = 'Stop'
+$script:pass = 0
+$script:fail = 0
+
+function Check([string]$name, [bool]$ok, [string]$actual) {
+    if ($ok) {
+        $script:pass++
+        Write-Host ("{0,-44} OK   {1}" -f $name, $actual)
+    } else {
+        $script:fail++
+        Write-Host ("{0,-44} FAIL {1}" -f $name, $actual)
+    }
+}
+
+function Login([string]$account) {
+    $session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+    $page = Invoke-WebRequest "$Base/mes/login" -WebSession $session -UseBasicParsing
+    $token = [regex]::Match($page.Content, 'name="_token" value="([^"]+)"').Groups[1].Value
+    $resp = Invoke-WebRequest "$Base/mes/login" -Method Post -WebSession $session `
+        -Body @{ _token = $token; account = $account; password = '123456' } `
+        -MaximumRedirection 5 -SkipHttpErrorCheck
+    return @{ Session = $session; Response = $resp }
+}
+
+function Get-Page($session, [string]$path) {
+    return Invoke-WebRequest "$Base$path" -WebSession $session -MaximumRedirection 0 -SkipHttpErrorCheck
+}
+
+# 15 角色默认落点
+$expected = [ordered]@{
+    'pm'   = '/mes/workbench/pm'
+    'plan' = '/mes/workbench/plan'
+    'mc'   = '/mes/workbench/material'
+    'lead' = '/mes/workbench/leader'
+    'op1'  = '/mes/my-tasks'
+    'wh'   = '/mes/workbench/warehouse'
+    'pe'   = '/mes/workbench/engineering'
+    'me'   = '/mes/workbench/equipment'
+    'mt'   = '/mes/workbench/maintenance'
+    'qm'   = '/mes/workbench/quality'
+    'qe'   = '/mes/workbench/quality'
+    'oqc'  = '/mes/workbench/inspection'
+    'dcc'  = '/mes/workbench/document'
+    'cal'  = '/mes/workbench/calibration'
+}
+
+$sessions = @{}
+foreach ($account in $expected.Keys) {
+    $login = Login $account
+    $sessions[$account] = $login.Session
+    $final = $login.Response.BaseResponse.RequestMessage.RequestUri.AbsolutePath
+    Check "$account 默认落点" ($login.Response.StatusCode -eq 200 -and $final -eq $expected[$account]) "status=$($login.Response.StatusCode) path=$final"
+}
+
+# 跨范围：班组长范围是深圳一厂一号车间/SMT 线；工单 1 在范围，工单 12 在惠州二厂
+$wo1 = Get-Page $sessions['lead'] '/mes/work-orders/1'
+$wo12 = Get-Page $sessions['lead'] '/mes/work-orders/12'
+Check '班组长本范围工单 1' ($wo1.StatusCode -eq 200) "status=$($wo1.StatusCode)"
+Check '班组长跨工厂工单 12 被拒' ($wo12.StatusCode -eq 403) "status=$($wo12.StatusCode)"
+
+# 多角色：班组长同时具备 operator，可打开我的任务
+$myTasks = Get-Page $sessions['lead'] '/mes/my-tasks'
+Check '班组长多角色进入我的任务' ($myTasks.StatusCode -eq 200) "status=$($myTasks.StatusCode)"
+
+# 代理：管理员能看到代理记录
+$admin = Login 'admin'
+$delegations = Get-Page $admin.Session '/mes/system/delegations'
+Check '管理员代理管理页' ($delegations.StatusCode -eq 200 -and $delegations.Content.Contains('代理记录')) "status=$($delegations.StatusCode)"
+
+# 菜单/顶栏：班组长页面显示多角色标记
+$leadPage = Get-Page $sessions['lead'] '/mes/workbench/leader'
+Check '顶栏显示多角色标记' ($leadPage.Content.Contains('+1 角色')) "found=$($leadPage.Content.Contains('+1 角色'))"
+
+# 菜单上限：操作员 ≤6，其他角色 ≤20
+$op1Page = Get-Page $sessions['op1'] '/mes/my-tasks'
+$op1Nav = [regex]::Match($op1Page.Content, '(?s)<nav class="mes-nav">(.*?)</nav>').Groups[1].Value
+$op1Count = ([regex]::Matches($op1Nav, '<a class=')).Count
+Check '操作员菜单不超过 6 项' ($op1Count -le 6) "count=$op1Count"
+
+$adminNavPage = Get-Page $admin.Session '/mes/system/users'
+$adminNav = [regex]::Match($adminNavPage.Content, '(?s)<nav class="mes-nav">(.*?)</nav>').Groups[1].Value
+$adminCount = ([regex]::Matches($adminNav, '<a class=')).Count
+Check '管理员菜单不超过 20 项' ($adminCount -le 20) "count=$adminCount"
+
+Write-Host ''
+if ($script:fail -eq 0) {
+    Write-Host "Sprint 1.5 冒烟全部通过（$script:pass 项）"
+    exit 0
+}
+
+Write-Host "Sprint 1.5 冒烟失败 $script:fail 项 / 共 $($script:pass + $script:fail) 项"
+exit 1

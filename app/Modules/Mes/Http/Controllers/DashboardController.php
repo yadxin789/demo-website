@@ -9,6 +9,7 @@ use App\Modules\Mes\Models\Equipment;
 use App\Modules\Mes\Models\Inspection;
 use App\Modules\Mes\Models\ProductionReport;
 use App\Modules\Mes\Models\WorkOrder;
+use App\Modules\Mes\Services\DataScope;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
 
@@ -32,44 +33,62 @@ class DashboardController extends Controller
             return redirect()->route('mes.system.users.index');
         }
 
-        // 15 角色默认落点（P0）：没有专属工作台前，先落到本岗位主页面
+        // 15 角色默认落点（Sprint 1.5）：主角色进入各自岗位工作台
         $landing = match ($user?->primaryRoleName()) {
+            'production_manager' => 'mes.workbench.show:pm',
+            'planner' => 'mes.workbench.show:plan',
+            'material_planner' => 'mes.workbench.show:material',
+            'leader' => 'mes.workbench.show:leader',
             'operator' => 'mes.my-tasks.index',
-            'inspector' => 'mes.quality.inspections.index',
-            'warehouse' => 'mes.receipts.index',
-            'document_controller' => 'mes.documents.index',
-            'calibration_tech', 'equipment_engineer' => 'mes.equipment.index',
-            'maintenance_tech' => 'mes.maintenance.orders',
-            'process_engineer' => 'mes.master.boms.index',
-            'material_planner' => 'mes.issues.index',
-            'planner' => 'mes.aps.index',
-            'quality_manager', 'quality_engineer' => 'mes.quality.inspections.index',
+            'warehouse' => 'mes.workbench.show:warehouse',
+            'process_engineer' => 'mes.workbench.show:engineering',
+            'equipment_engineer' => 'mes.workbench.show:equipment',
+            'maintenance_tech' => 'mes.workbench.show:maintenance',
+            'quality_manager', 'quality_engineer' => 'mes.workbench.show:quality',
+            'inspector' => 'mes.workbench.show:inspection',
+            'document_controller' => 'mes.workbench.show:document',
+            'calibration_tech' => 'mes.workbench.show:calibration',
             default => null,
         };
 
-        if ($landing !== null && Route::has($landing) && ! request()->boolean('stay')) {
-            return redirect()->route($landing);
+        if ($landing !== null && ! request()->boolean('stay')) {
+            [$name, $workspace] = str_contains($landing, ':') ? explode(':', $landing, 2) : [$landing, null];
+            if (Route::has($name)) {
+                return $workspace === null
+                    ? redirect()->route($name)
+                    : redirect()->route($name, ['workspace' => $workspace]);
+            }
         }
 
         $today = now()->startOfDay();
+        $dataScope = app(DataScope::class);
 
-        $inProgress = WorkOrder::query()->whereIn('status', ['released', 'in_progress'])->count();
-        $todayOk = (float) ProductionReport::query()->where('reported_at', '>=', $today)->sum('ok_qty');
-        $todayNg = (float) ProductionReport::query()->where('reported_at', '>=', $today)->sum('defect_qty');
+        $inProgress = $dataScope->applyWorkOrders(WorkOrder::query())
+            ->whereIn('status', ['released', 'in_progress'])->count();
+        $todayOk = (float) ProductionReport::query()
+            ->where('reported_at', '>=', $today)
+            ->whereHas('workOrder', fn ($q) => $dataScope->applyWorkOrders($q))
+            ->sum('ok_qty');
+        $todayNg = (float) ProductionReport::query()
+            ->where('reported_at', '>=', $today)
+            ->whereHas('workOrder', fn ($q) => $dataScope->applyWorkOrders($q))
+            ->sum('defect_qty');
         $yield = ($todayOk + $todayNg) > 0 ? round($todayOk / ($todayOk + $todayNg) * 100, 1) : 0.0;
 
-        $openDefects = Defect::query()->where('status', 'open')->count();
+        $openDefects = Defect::query()->where('status', 'open')
+            ->whereHas('workOrder', fn ($q) => $dataScope->applyWorkOrders($q))
+            ->count();
         $equipIssues = Equipment::query()->whereIn('status', ['repairing', 'scrapped'])->count();
 
         // 质检待办：还没判定的检验单，按工单交期排
-        $pendingInspections = Inspection::query()
+        $pendingInspections = $dataScope->applyInspections(Inspection::query())
             ->with(['workOrder:id,order_no,plan_end,product_material_id', 'workOrder.product:id,name', 'template:id,code,name'])
             ->whereNull('result')
             ->orderByDesc('id')
             ->limit(8)
             ->get();
 
-        $orders = WorkOrder::query()
+        $orders = $dataScope->applyWorkOrders(WorkOrder::query())
             ->with('product')
             ->orderByRaw("case status when 'in_progress' then 0 when 'released' then 1 when 'draft' then 2 else 3 end")
             ->orderBy('plan_end')
