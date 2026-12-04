@@ -7,6 +7,7 @@ namespace App\Modules\Mes\Http\Controllers;
 use App\Modules\Mes\Models\FinishedReceipt;
 use App\Modules\Mes\Models\WorkOrder;
 use App\Modules\Mes\Services\CompletionService;
+use App\Modules\Mes\Services\DataScope;
 use App\Modules\Mes\Services\MesScanService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ class FinishedReceiptController extends Controller
     public function __construct(
         private readonly CompletionService $service,
         private readonly MesScanService $scan,
+        private readonly DataScope $dataScope,
     ) {
     }
 
@@ -30,6 +32,7 @@ class FinishedReceiptController extends Controller
         $q = trim((string) $request->query('q', ''));
 
         $receipts = FinishedReceipt::query()
+            ->whereHas('workOrder', fn ($wo) => $this->dataScope->applyWorkOrders($wo))
             ->with(['workOrder:id,order_no,status', 'material:id,code,name,unit', 'receiver:id,name'])
             ->when($q !== '', function ($query) use ($q) {
                 $query->where(function ($w) use ($q) {
@@ -43,7 +46,7 @@ class FinishedReceiptController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $openOrders = WorkOrder::query()
+        $openOrders = $this->dataScope->applyWorkOrders(WorkOrder::query())
             ->with('product:id,code,name,unit')
             ->whereIn('status', ['released', 'in_progress', 'completed'])
             ->orderByRaw("case status when 'in_progress' then 0 when 'released' then 1 else 2 end")
@@ -68,6 +71,8 @@ class FinishedReceiptController extends Controller
         }
 
         $openOrders = $openOrders->get();
+        $receiptBase = fn () => FinishedReceipt::query()
+            ->whereHas('workOrder', fn ($wo) => $this->dataScope->applyWorkOrders($wo));
 
         return view('mes::receipts.index', [
             'receipts' => $receipts,
@@ -78,15 +83,17 @@ class FinishedReceiptController extends Controller
             'scanLotNo' => $scanLotNo,
             'scanOrderId' => $scanOrderId,
             'stat' => [
-                'today_qty' => (float) FinishedReceipt::query()->whereDate('received_at', now()->toDateString())->sum('qty'),
-                'month_qty' => (float) FinishedReceipt::query()->whereMonth('received_at', now()->month)->whereYear('received_at', now()->year)->sum('qty'),
-                'lots' => FinishedReceipt::query()->distinct('lot_no')->count('lot_no'),
+                'today_qty' => (float) $receiptBase()->whereDate('received_at', now()->toDateString())->sum('qty'),
+                'month_qty' => (float) $receiptBase()->whereMonth('received_at', now()->month)->whereYear('received_at', now()->year)->sum('qty'),
+                'lots' => $receiptBase()->distinct('lot_no')->count('lot_no'),
             ],
         ]);
     }
 
     public function store(Request $request, WorkOrder $workOrder): RedirectResponse
     {
+        $this->dataScope->assertWorkOrder($workOrder);
+
         $data = $request->validate([
             'qty' => ['required', 'numeric', 'min:0.001', 'max:999999'],
             'warehouse' => ['nullable', 'string', 'max:32'],
@@ -103,6 +110,8 @@ class FinishedReceiptController extends Controller
 
     public function close(WorkOrder $workOrder): RedirectResponse
     {
+        $this->dataScope->assertWorkOrder($workOrder);
+
         $result = $this->service->close($workOrder);
 
         return redirect()
