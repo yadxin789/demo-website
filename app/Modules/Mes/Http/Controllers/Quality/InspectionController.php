@@ -10,6 +10,7 @@ use App\Modules\Mes\Models\Defect;
 use App\Modules\Mes\Models\Inspection;
 use App\Modules\Mes\Models\InspectionTemplate;
 use App\Modules\Mes\Models\WorkOrder;
+use App\Modules\Mes\Services\CompletionService;
 use App\Modules\Mes\Services\DataScope;
 use App\Modules\Mes\Services\InspectionService;
 use App\Modules\Mes\Services\OrgScope;
@@ -34,6 +35,7 @@ class InspectionController extends Controller
         private readonly SamplingService $sampling,
         private readonly OrgScope $scope,
         private readonly DataScope $dataScope,
+        private readonly CompletionService $completion,
     ) {
     }
 
@@ -80,20 +82,23 @@ class InspectionController extends Controller
 
     /**
      * 开 OQC 检验单：OQC 检验员在工单详情发起，沿用当前启用的 OQC 模板。
-     * 一张工单只开一张 OQC，避免重复放行口径。
+     * 批次级：一张工单可分多批完工，每批一张 OQC；同一批次不能重复开单。
      */
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
             'work_order_id' => ['required', 'integer', Rule::exists('mes.work_orders', 'id')],
             'template_id' => ['nullable', 'integer', Rule::exists('mes.inspection_templates', 'id')],
-        ], [], ['work_order_id' => '工单', 'template_id' => '检验模板']);
+            'lot_no' => ['nullable', 'string', 'max:64'],
+        ], [], ['work_order_id' => '工单', 'template_id' => '检验模板', 'lot_no' => '批次号']);
 
         $order = WorkOrder::query()->findOrFail($data['work_order_id']);
         $this->dataScope->assertWorkOrder($order);
 
-        if (Inspection::query()->where('work_order_id', $order->id)->where('type', 'OQC')->exists()) {
-            return back()->withErrors(['inspection' => '这张工单已经开过 OQC 检验单，直接去检验单页处理。']);
+        $lotNo = trim((string) ($data['lot_no'] ?? '')) ?: $this->completion->nextLotNo();
+
+        if (Inspection::query()->where('lot_no', $lotNo)->where('type', 'OQC')->exists()) {
+            return back()->withErrors(['inspection' => "批次 {$lotNo} 已经开过 OQC 检验单，不能重复使用批次号。"]);
         }
 
         $template = isset($data['template_id'])
@@ -109,17 +114,19 @@ class InspectionController extends Controller
             'work_order_id' => $order->id,
             'template_id' => $template->id,
             'type' => 'OQC',
+            'lot_no' => $lotNo,
             'result' => null,
         ]);
 
-        AuditLog::record('inspection.create', "创建 OQC 检验单：{$inspection->inspection_no}", [
+        AuditLog::record('inspection.create', "创建 OQC 检验单：{$inspection->inspection_no}（批次 {$lotNo}）", [
             'inspection_id' => $inspection->id,
             'work_order_id' => $order->id,
             'template_id' => $template->id,
+            'lot_no' => $lotNo,
         ]);
 
         return redirect()->route('mes.quality.inspections.show', $inspection)
-            ->with('status', "已开 OQC 检验单 {$inspection->inspection_no}，按模板录入实测值后提交。");
+            ->with('status', "已开 OQC 检验单 {$inspection->inspection_no}（批次 {$lotNo}），按模板录入实测值后提交。");
     }
 
     public function show(Inspection $inspection): View

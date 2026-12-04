@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Inspection extends BaseModel
 {
     protected $fillable = [
-        'inspection_no', 'work_order_id', 'operation_id', 'template_id', 'type', 'result',
+        'inspection_no', 'work_order_id', 'operation_id', 'template_id', 'type', 'lot_no', 'result',
         'release_status', 'inspector_id', 'submitted_by', 'released_by', 'released_at', 'release_remark',
         'inspected_at', 'remark',
         'sampling_aql', 'lot_qty', 'sample_size', 'accept_no', 'reject_no', 'sample_defects',

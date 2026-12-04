@@ -17,6 +17,9 @@
             @if ($inspection->operation)
                 · 工序 {{ $inspection->operation->op_no }} {{ $inspection->operation->op_name }}
             @endif
+            @if ($inspection->lot_no)
+                · 批次 <span style="font-family:ui-monospace,Consolas,monospace">{{ $inspection->lot_no }}</span>
+            @endif
             · 模板 <span style="font-family:ui-monospace,Consolas,monospace">{{ $inspection->template?->code }}</span>
         </div>
         <div style="display:flex; gap:8px; align-items:center">

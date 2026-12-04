@@ -71,6 +71,13 @@ class FinishedReceiptController extends Controller
         }
 
         $openOrders = $openOrders->get();
+        $openOrders->load(['inspections' => fn ($query) => $query
+            ->where('type', 'OQC')
+            ->where('result', 'pass')
+            ->where('release_status', 'released')
+            ->whereNotNull('released_at')
+            ->whereNotNull('lot_no')
+            ->orderBy('id')]);
         $receiptBase = fn () => FinishedReceipt::query()
             ->whereHas('workOrder', fn ($wo) => $this->dataScope->applyWorkOrders($wo));
 
@@ -97,7 +104,7 @@ class FinishedReceiptController extends Controller
         $data = $request->validate([
             'qty' => ['required', 'numeric', 'min:0.001', 'max:999999'],
             'warehouse' => ['nullable', 'string', 'max:32'],
-            'lot_no' => ['nullable', 'string', 'max:32'],
+            'lot_no' => ['nullable', 'string', 'max:64'],
             'remark' => ['nullable', 'string', 'max:200'],
         ], [], ['qty' => '入库数量', 'warehouse' => '入库仓', 'lot_no' => '批次号', 'remark' => '备注']);
 

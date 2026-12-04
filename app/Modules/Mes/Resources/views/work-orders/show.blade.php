@@ -88,15 +88,25 @@
             @php
                 $receivedQty = (float) \App\Modules\Mes\Models\FinishedReceipt::query()->where('work_order_id', $order->id)->sum('qty');
                 $remainQty = max(0, round((float) $order->plan_qty - $receivedQty, 3));
+                $releasedLots = $order->inspections
+                    ->filter(fn ($i) => $i->type === 'OQC' && $i->result === 'pass' && $i->release_status === 'released' && $i->released_at && $i->lot_no)
+                    ->pluck('lot_no')->filter()->unique()->values();
             @endphp
-            @if (in_array($order->status, ['released', 'in_progress'], true) && $remainQty > 0)
+            @if (in_array($order->status, ['released', 'in_progress'], true) && $remainQty > 0 && $releasedLots->isNotEmpty())
                 <form method="post" action="{{ route('mes.work-orders.receipts.store', $order) }}" style="display:flex; gap:6px">
                     @csrf
                     <input type="number" step="0.001" min="0.001" max="{{ $remainQty }}" name="qty" value="{{ $remainQty }}"
                            class="form-control form-control-sm" style="width:110px" title="最多还能入库 {{ $remainQty }}">
-                    <input type="text" name="lot_no" class="form-control form-control-sm" style="width:130px" placeholder="批次号（可空）">
+                    <input type="text" name="lot_no" list="order-released-lots" value="{{ $releasedLots->count() === 1 ? $releasedLots->first() : '' }}" class="form-control form-control-sm" style="width:150px" placeholder="{{ $releasedLots->count() > 1 ? '请选择已放行批次' : '批次（已放行）' }}">
+                    <datalist id="order-released-lots">
+                        @foreach ($releasedLots as $releasedLot)
+                            <option value="{{ $releasedLot }}"></option>
+                        @endforeach
+                    </datalist>
                     <button class="btn btn-sm btn-primary">完工入库</button>
                 </form>
+            @elseif (in_array($order->status, ['released', 'in_progress'], true) && $remainQty > 0)
+                <span class="mini" style="align-self:center; color:#b45309">完工入库需先有 OQC 批次检验合格并放行</span>
             @endif
             @if ($order->status === 'completed')
                 <form method="post" action="{{ route('mes.work-orders.close', $order) }}">
@@ -265,15 +275,17 @@
             <div style="margin-top:16px; font-weight:600; margin-bottom:8px; display:flex; align-items:center; gap:10px">
                 检验
                 @php
-                    $oqc = $order->inspections->firstWhere('type', 'OQC');
+                    $oqc = $order->inspections->where('type', 'OQC')->sortByDesc('id')->first();
                 @endphp
                 @if ($oqc)
-                    <a class="btn btn-sm btn-outline-primary py-0 px-2" href="{{ route('mes.quality.inspections.show', $oqc) }}">查看 OQC 单</a>
-                @elseif (in_array($order->status, ['released', 'in_progress'], true) && auth('mes')->user()?->can('quality.inspection.execute'))
-                    <form method="post" action="{{ route('mes.quality.inspections.store') }}" style="display:inline">
+                    <a class="btn btn-sm btn-outline-primary py-0 px-2" href="{{ route('mes.quality.inspections.show', $oqc) }}">查看最近 OQC 单</a>
+                @endif
+                @if (in_array($order->status, ['released', 'in_progress'], true) && auth('mes')->user()?->can('quality.inspection.execute'))
+                    <form method="post" action="{{ route('mes.quality.inspections.store') }}" style="display:inline-flex; gap:6px; align-items:center">
                         @csrf
                         <input type="hidden" name="work_order_id" value="{{ $order->id }}">
-                        <button class="btn btn-sm btn-outline-primary py-0 px-2" onclick="return confirm('按当前 OQC 模板开一张检验单？')">开 OQC 检验</button>
+                        <input name="lot_no" class="form-control form-control-sm py-0" style="width:190px" maxlength="64" placeholder="批次号（留空自动生成）">
+                        <button class="btn btn-sm btn-outline-primary py-0 px-2" onclick="return confirm('按当前 OQC 模板为这个批次开一张检验单？')">开 OQC 检验</button>
                     </form>
                 @endif
             </div>
@@ -286,6 +298,9 @@
                             {{ ['pass' => '合格', 'fail' => '不合格', 'pending' => '待判定'][$ins->result] ?? $ins->result }}
                         </span>
                         <span style="margin-left:6px">{{ $ins->template?->name ?? '检验' }}</span>
+                        @if ($ins->type === 'OQC' && $ins->lot_no)
+                            <span style="color:#8a97a8; margin-left:6px">批次 {{ $ins->lot_no }}</span>
+                        @endif
                         <span style="color:#8a97a8; margin-left:6px">{{ $ins->inspected_at?->format('m-d H:i') }}</span>
                     </div>
                 @endforeach

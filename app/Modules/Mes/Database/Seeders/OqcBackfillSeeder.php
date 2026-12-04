@@ -37,5 +37,24 @@ class OqcBackfillSeeder extends Seeder
                     ])->save();
                 }
             });
+
+        // Sprint 1.5：历史 OQC 没有批次号，按检验单号补一个稳定批次，保证批次级门禁可继续演示。
+        Inspection::query()
+            ->where('type', 'OQC')
+            ->where(function ($query): void {
+                $query->whereNull('lot_no')->orWhere('lot_no', '');
+            })
+            ->orderBy('id')
+            ->chunkById(200, function ($inspections): void {
+                foreach ($inspections as $inspection) {
+                    $lotNo = 'LOT-' . $inspection->inspection_no;
+
+                    if (Inspection::query()->where('lot_no', $lotNo)->whereKeyNot($inspection->id)->exists()) {
+                        $lotNo = 'LOT-' . $inspection->inspection_no . '-' . $inspection->id;
+                    }
+
+                    $inspection->forceFill(['lot_no' => $lotNo])->save();
+                }
+            });
     }
 }

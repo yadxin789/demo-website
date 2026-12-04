@@ -40,19 +40,51 @@ class CompletionService
             return ['ok' => false, 'message' => '这张单还没下达或已经完工，不能入库。', 'receipt' => null];
         }
 
-        // OQC 放行硬门禁：工单级，必须有 result=pass 且 QE 已放行的 OQC 检验单
-        $released = Inspection::query()
+        // 同一批次可能有历史检验记录，以最新一张 OQC 为准，避免旧的 pass 记录绕过后续不合格判定。
+        $latestOqc = Inspection::query()
             ->where('work_order_id', $order->id)
             ->where('type', 'OQC')
-            ->where('result', 'pass')
-            ->where('release_status', 'released')
-            ->whereNotNull('released_at')
-            ->exists();
+            ->whereNotNull('lot_no')
+            ->orderByDesc('id')
+            ->get()
+            ->unique('lot_no');
 
-        if (! $released) {
+        $releasedLots = $latestOqc
+            ->filter(fn (Inspection $inspection) => $inspection->result === 'pass'
+                && $inspection->release_status === 'released'
+                && $inspection->released_at !== null)
+            ->pluck('lot_no')
+            ->map(fn ($lot) => (string) $lot)
+            ->values();
+
+        $requestedLot = trim((string) ($data['lot_no'] ?? ''));
+
+        if ($requestedLot === '') {
+            if ($releasedLots->isEmpty()) {
+                return [
+                    'ok' => false,
+                    'message' => 'OQC 未放行：这张工单还没有任何已放行的 OQC 批次，不能入库。',
+                    'receipt' => null,
+                ];
+            }
+
+            if ($releasedLots->count() > 1) {
+                return [
+                    'ok' => false,
+                    'message' => '这张工单有多个已放行批次，请指定要入库的批次号：' . $releasedLots->implode('、') . '。',
+                    'receipt' => null,
+                ];
+            }
+
+            $requestedLot = $releasedLots->first();
+        }
+
+        if (! $releasedLots->contains($requestedLot)) {
+            $available = $releasedLots->isEmpty() ? '无' : $releasedLots->implode('、');
+
             return [
                 'ok' => false,
-                'message' => 'OQC 未放行：需要 OQC 检验合格并由 QE 复核放行后才能入库。',
+                'message' => "批次 {$requestedLot} 的 OQC 未放行：该批次需要 OQC 检验合格并由 QE 复核放行后才能入库。已放行批次：{$available}。",
                 'receipt' => null,
             ];
         }
@@ -67,7 +99,7 @@ class CompletionService
             return ['ok' => false, 'message' => "最多还能入库 {$remain}，别超过计划量。", 'receipt' => null];
         }
 
-        $lotNo = trim((string) ($data['lot_no'] ?? '')) ?: $this->nextLotNo();
+        $lotNo = $requestedLot;
 
         $receipt = DB::connection('mes')->transaction(function () use ($order, $qty, $lotNo, $data, $userId) {
             $receipt = FinishedReceipt::query()->create([
@@ -174,7 +206,10 @@ class CompletionService
     public function nextLotNo(): string
     {
         $prefix = 'LOT-' . now()->format('Ymd') . '-';
-        $last = Lot::query()->where('lot_no', 'like', $prefix . '%')->orderByDesc('lot_no')->value('lot_no');
+        $lastLot = Lot::query()->where('lot_no', 'like', $prefix . '%')->orderByDesc('lot_no')->value('lot_no');
+        // OQC 先建批次、入库后建 lot；序号要同时看两边，避免空批次号连续开单时撞号。
+        $lastInspection = Inspection::query()->where('lot_no', 'like', $prefix . '%')->orderByDesc('lot_no')->value('lot_no');
+        $last = collect([$lastLot, $lastInspection])->filter()->sortDesc()->first();
         $seq = $last ? ((int) substr((string) $last, -3)) + 1 : 1;
 
         return $prefix . str_pad((string) $seq, 3, '0', STR_PAD_LEFT);

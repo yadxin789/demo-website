@@ -77,6 +77,9 @@
                 <tr>
                     <td style="font-family:ui-monospace,Consolas,monospace">
                         <a href="{{ route('mes.quality.inspections.show', $ins) }}" style="color:#16233f">{{ $ins->inspection_no }}</a>
+                        @if ($ins->type === 'OQC' && $ins->lot_no)
+                            <div style="color:#8a97a8; font-size:12px">批次 {{ $ins->lot_no }}</div>
+                        @endif
                     </td>
                     <td>
                         <a href="{{ route('mes.work-orders.show', $ins->work_order_id) }}" style="color:#16233f">{{ $ins->workOrder?->order_no }}</a>

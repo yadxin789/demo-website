@@ -78,11 +78,13 @@ try {
     check('非申请人审批通过', $otherApprove === null, (string) $otherApprove);
     check('审批写入会签记录', $ecn->fresh()->reviews()->where('decision', 'approved')->count() === 1);
 
-    // 2) OQC 双人放行
+    // 2) OQC 双人放行（批次级：检验单绑定批次）
+    $lotNo = 'LOT-P0-TEST-' . date('His');
     $inspection = Inspection::query()->create([
         'inspection_no' => 'QC-P0-TEST-' . date('His'),
         'work_order_id' => 4,
         'type' => 'OQC',
+        'lot_no' => $lotNo,
         'result' => 'pass',
         'release_status' => 'submitted',
         'inspector_id' => 18,
@@ -98,13 +100,33 @@ try {
     $blocked = app(CompletionService::class)->receive($order, ['qty' => 1, 'warehouse' => '成品库'], 1);
     check('OQC 未放行时入库被拦截', $blocked['ok'] === false && str_contains($blocked['message'], 'OQC 未放行'), $blocked['message']);
 
-    // 4) QE 放行 → 入库放行
+    // 4) QE 放行 → 指定批次可入库，未放行批次仍被拦截
     $released = app(InspectionService::class)->release($inspection->fresh(), 15);
     check('QE 放行 OQC 成功', $released->release_status === 'released' && $released->released_by === 15);
     check('放行时间已写入', $released->released_at !== null);
 
-    $passed = app(CompletionService::class)->receive($order->fresh(), ['qty' => 1, 'warehouse' => '成品库'], 1);
-    check('OQC 放行后入库成功', $passed['ok'] === true, $passed['message']);
+    $wrongLot = app(CompletionService::class)->receive($order->fresh(), ['qty' => 1, 'lot_no' => 'LOT-NOT-RELEASED', 'warehouse' => '成品库'], 1);
+    check('未放行批次入库被拦截', $wrongLot['ok'] === false && str_contains($wrongLot['message'], 'OQC 未放行'), $wrongLot['message']);
+
+    Inspection::query()->create([
+        'inspection_no' => 'QC-P0-TEST2-' . date('His'),
+        'work_order_id' => 4,
+        'type' => 'OQC',
+        'lot_no' => $lotNo . '-B',
+        'result' => 'pass',
+        'release_status' => 'released',
+        'inspector_id' => 18,
+        'submitted_by' => 18,
+        'released_by' => 15,
+        'released_at' => now(),
+        'inspected_at' => now(),
+    ]);
+
+    $ambiguous = app(CompletionService::class)->receive($order->fresh(), ['qty' => 1, 'warehouse' => '成品库'], 1);
+    check('多批次未指定批次被拦截', $ambiguous['ok'] === false && str_contains($ambiguous['message'], '多个已放行批次'), $ambiguous['message']);
+
+    $passed = app(CompletionService::class)->receive($order->fresh(), ['qty' => 1, 'lot_no' => $lotNo, 'warehouse' => '成品库'], 1);
+    check('OQC 放行后按批次入库成功', $passed['ok'] === true, $passed['message']);
 } finally {
     DB::connection('mes')->rollBack();
 }

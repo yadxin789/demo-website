@@ -111,6 +111,7 @@
             @forelse ($openOrders as $o)
                 @php($received = (float) \App\Modules\Mes\Models\FinishedReceipt::query()->where('work_order_id', $o->id)->sum('qty'))
                 @php($remain = max(0, round((float) $o->plan_qty - $received, 3)))
+                @php($releasedLots = $o->inspections->pluck('lot_no')->filter()->unique()->values())
                 <tr data-order-id="{{ $o->id }}">
                     <td><a href="{{ route('mes.work-orders.show', $o) }}">{{ $o->order_no }}</a></td>
                     <td>{{ $o->product?->code }} {{ $o->product?->name }}</td>
@@ -119,15 +120,22 @@
                     <td class="num">{{ rtrim(rtrim(number_format($remain, 3), '0'), '.') }}</td>
                     <td><span class="mes-badge b-{{ $o->status }}">{{ $o->status }}</span></td>
                     <td>
-                        @if ($remain > 0)
+                        @if ($remain <= 0)
+                            <span class="mini">已入满，去工单详情关单</span>
+                        @elseif ($releasedLots->isEmpty())
+                            <span class="mini" style="color:#b45309">待 OQC 批次检验合格并放行</span>
+                        @else
                             <form method="post" action="{{ route('mes.work-orders.receipts.store', $o) }}" style="display:flex; gap:6px">
                                 @csrf
                                 <input type="number" step="0.001" min="0.001" max="{{ $remain }}" name="qty" value="{{ $remain }}" class="form-control form-control-sm" style="width:96px">
-                                <input type="text" name="lot_no" class="form-control form-control-sm" style="width:120px" placeholder="批次（自动）">
+                                <input type="text" name="lot_no" list="released-lots-{{ $o->id }}" value="{{ $releasedLots->count() === 1 ? $releasedLots->first() : '' }}" class="form-control form-control-sm" style="width:150px" placeholder="{{ $releasedLots->count() > 1 ? '请选择已放行批次' : '批次（已放行）' }}">
+                                <datalist id="released-lots-{{ $o->id }}">
+                                    @foreach ($releasedLots as $releasedLot)
+                                        <option value="{{ $releasedLot }}"></option>
+                                    @endforeach
+                                </datalist>
                                 <button class="btn btn-sm btn-primary">入库</button>
                             </form>
-                        @else
-                            <span class="mini">已入满，去工单详情关单</span>
                         @endif
                     </td>
                 </tr>
