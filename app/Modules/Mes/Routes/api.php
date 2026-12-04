@@ -38,6 +38,7 @@ Route::middleware(['module:mes', 'throttle:120,1'])
             Route::get('document-control', [IntegrationApiController::class, 'documentControl'])
                 ->name('document-control.index');
             Route::get('recalls', [IntegrationApiController::class, 'recalls'])->name('recalls.index');
+            Route::get('ai-insights', [IntegrationApiController::class, 'aiInsights'])->name('ai-insights.index');
         });
 
         Route::middleware('integration.auth:write')->group(function () {

@@ -47,6 +47,7 @@ class AuditLogController extends Controller
         AuditLog::ACTION_DOC_VERSION => '文档受控版本',
         AuditLog::ACTION_DOC_SIGN => '文档电子签名',
         AuditLog::ACTION_RECALL_DRILL => '召回演练',
+        AuditLog::ACTION_AI_INSIGHT => 'AI 辅助分析',
     ];
 
     public function index(Request $request): View

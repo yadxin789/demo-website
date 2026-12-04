@@ -44,6 +44,7 @@ class AuditLog extends Model
     public const ACTION_DOC_VERSION = 'document_version';
     public const ACTION_DOC_SIGN = 'document_signature';
     public const ACTION_RECALL_DRILL = 'recall_drill';
+    public const ACTION_AI_INSIGHT = 'ai_insight';
 
     public $timestamps = false;
 

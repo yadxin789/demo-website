@@ -33,8 +33,11 @@
                         <div class="fw-semibold">{{ $selected->title ?? '新的会话' }}</div>
                         <div class="text-muted small">模型：{{ $provider?->model ?? '未配置' }}</div>
                     </div>
-                    @if ($selected)
-                        <div class="d-flex gap-2">
+                    <div class="d-flex gap-2">
+                        @if (auth('mes')->user()?->can('ai.view'))
+                            <a class="btn btn-sm btn-outline-primary" href="{{ route('mes.ai.assist.index') }}">AI 辅助中心</a>
+                        @endif
+                        @if ($selected)
                             <form method="post" action="{{ route('mes.ai.conversations.clear', ['conversation' => $selected->id]) }}">
                                 @csrf
                                 <button class="btn btn-sm btn-outline-secondary" type="submit">清空</button>
@@ -43,8 +46,8 @@
                                 @csrf @method('delete')
                                 <button class="btn btn-sm btn-outline-danger" type="submit">删除</button>
                             </form>
-                        </div>
-                    @endif
+                        @endif
+                    </div>
                 </div>
 
                 <div id="aiBody" style="max-height:420px;overflow:auto;background:#fbfcfe;padding:12px;border:1px solid #eef0f3;border-radius:8px">

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Mes\Http\Controllers\Api;
 
 use App\Modules\Mes\Http\Controllers\Controller;
+use App\Modules\Mes\Models\AiInsight;
 use App\Modules\Mes\Models\DocumentSignature;
 use App\Modules\Mes\Models\DocumentVersion;
 use App\Modules\Mes\Models\EnergyMeter;
@@ -60,6 +61,7 @@ class IntegrationApiController extends Controller
                 'document_versions' => DocumentVersion::query()->count(),
                 'document_signatures' => DocumentSignature::query()->count(),
                 'recall_drills' => RecallDrill::query()->count(),
+                'ai_insights' => AiInsight::query()->count(),
             ],
         ]);
     }
@@ -316,6 +318,49 @@ class IntegrationApiController extends Controller
             'meta' => [
                 'count' => count($drills),
                 'note' => '召回演练只读视图：影响范围在发起时固化为快照；系统无出库/客户数据，数量口径为完工入库记录。',
+            ],
+        ]);
+    }
+
+    public function aiInsights(Request $request): JsonResponse
+    {
+        $limit = max(1, min(200, (int) $request->query('limit', 50)));
+        $type = (string) $request->query('type', '');
+        $query = AiInsight::query();
+        if ($type !== '' && array_key_exists($type, AiInsight::TYPES)) {
+            $query->where('type', $type);
+        }
+
+        $rows = $query->latest('generated_at')->limit($limit)->get()->map(fn (AiInsight $i) => [
+            'insight_no' => $i->insight_no,
+            'type' => $i->type,
+            'type_label' => $i->typeLabel(),
+            'title' => $i->title,
+            'risk_level' => $i->risk_level,
+            'risk_label' => $i->riskLabel(),
+            'score' => $i->score !== null ? (float) $i->score : null,
+            'summary' => $i->summary,
+            'source_count' => $i->source_count,
+            'model' => $i->model,
+            'generated_by' => $i->generated_by,
+            'generated_at' => $i->generated_at?->toIso8601String(),
+            'acked_by' => $i->acked_by,
+            'acked_at' => $i->acked_at?->toIso8601String(),
+        ])->values()->all();
+
+        return response()->json([
+            'ok' => true,
+            'data' => [
+                'counts' => [
+                    'total' => AiInsight::query()->count(),
+                    'unacked' => AiInsight::query()->whereNull('acked_at')->count(),
+                    'high' => AiInsight::query()->whereNull('acked_at')->whereIn('risk_level', ['high', 'critical'])->count(),
+                ],
+                'insights' => $rows,
+            ],
+            'meta' => [
+                'count' => count($rows),
+                'note' => 'AI 辅助只读视图：规则化分析与知识检索结果，不自动改工单、设备或质检结论；视觉结果仅为预检。',
             ],
         ]);
     }

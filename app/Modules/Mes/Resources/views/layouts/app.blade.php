@@ -51,6 +51,7 @@
     $canCost = $perm('cost.view');
     $canDoc = $perm('document.view');
     $canImport = $perm('import.run');
+    $canAi = $perm('ai.view');
     $canOrg = $perm('org.view');
     $canShift = $perm('shift.view');
     $currentShiftName = app(\App\Modules\Mes\Services\ShiftService::class)->currentShift()?->name ?? '非排班时间';
@@ -330,6 +331,11 @@
             <a class="{{ request()->routeIs('mes.ai.chat') || request()->routeIs('mes.ai.notice') ? 'on' : '' }}" href="{{ route('mes.ai.welcome') }}">
                 <i class="fa-solid fa-robot"></i> AI 助手
             </a>
+            @if ($canAi)
+                <a class="{{ request()->routeIs('mes.ai.assist.*') ? 'on' : '' }}" href="{{ route('mes.ai.assist.index') }}">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> AI 辅助中心
+                </a>
+            @endif
             <a class="{{ request()->routeIs('mes.wecom.guide') ? 'on' : '' }}" href="{{ route('mes.wecom.guide') }}">
                 <i class="fa-brands fa-weixin"></i> 企业微信
             </a>

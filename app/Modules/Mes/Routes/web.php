@@ -20,6 +20,7 @@ use App\Modules\Mes\Http\Controllers\DashboardController;
 use App\Modules\Mes\Http\Controllers\DocumentController;
 use App\Modules\Mes\Http\Controllers\EnergyController;
 use App\Modules\Mes\Http\Controllers\AiController;
+use App\Modules\Mes\Http\Controllers\AiAssistController;
 use App\Modules\Mes\Http\Controllers\OfficeController;
 use App\Modules\Mes\Http\Controllers\WecomController;
 use App\Modules\Mes\Http\Controllers\EquipmentController;
@@ -227,6 +228,27 @@ Route::middleware(['web', 'module:mes', 'product.only:mes'])
                     Route::post('recalls/{drill}/close', [RecallController::class, 'close'])
                         ->whereNumber('drill')->name('recalls.close');
                 });
+            });
+
+            // AI 辅助中心（P2-06）
+            Route::middleware('mes.permission:ai.view')->group(function () {
+                Route::get('ai/assist', [AiAssistController::class, 'index'])->name('ai.assist.index');
+                Route::get('ai/assist/vision', [AiAssistController::class, 'visionForm'])
+                    ->middleware('mes.permission:ai.vision')->name('ai.assist.vision');
+                Route::post('ai/assist/vision', [AiAssistController::class, 'vision'])
+                    ->middleware('mes.permission:ai.vision')->name('ai.assist.vision.store');
+                Route::post('ai/assist/knowledge', [AiAssistController::class, 'ask'])
+                    ->middleware('mes.permission:ai.knowledge')->name('ai.assist.knowledge');
+                Route::post('ai/assist/schedule', [AiAssistController::class, 'runSchedule'])
+                    ->middleware('mes.permission:ai.schedule')->name('ai.assist.schedule');
+                Route::post('ai/assist/anomaly', [AiAssistController::class, 'runAnomaly'])
+                    ->middleware('mes.permission:ai.anomaly')->name('ai.assist.anomaly');
+                Route::get('ai/assist/{insight}', [AiAssistController::class, 'show'])
+                    ->whereNumber('insight')->name('ai.assist.show');
+                Route::get('ai/assist/{insight}/image/{which}', [AiAssistController::class, 'image'])
+                    ->whereNumber('insight')->whereIn('which', ['check', 'reference'])->name('ai.assist.image');
+                Route::post('ai/assist/{insight}/ack', [AiAssistController::class, 'acknowledge'])
+                    ->whereNumber('insight')->name('ai.assist.ack');
             });
 
             // 工艺文件 SOP

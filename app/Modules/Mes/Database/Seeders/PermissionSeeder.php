@@ -88,6 +88,13 @@ class PermissionSeeder extends Seeder
         'recall.view' => '查看召回演练与影响范围清单',
         'recall.manage' => '发起与关闭召回演练',
 
+        // AI 辅助（P2）
+        'ai.view' => '查看 AI 辅助分析中心与历史结论',
+        'ai.schedule' => '生成排产建议',
+        'ai.anomaly' => '生成设备/质量/交付异常预测',
+        'ai.knowledge' => '使用知识问答检索 SOP 与实时数据',
+        'ai.vision' => '上传图片做视觉质检预检',
+
         // 报表（按岗位相关统计拆分）
         'report.output' => '产量趋势报表',
         'report.yield' => '良率分析报表',
