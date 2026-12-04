@@ -22,13 +22,13 @@ class DelegationSeeder extends Seeder
         $service = app(DelegationService::class);
 
         $examples = [
-            ['plan', 'mc', 'planner', 7, '计划员出差，物控代排产'],
-            ['wh', 'lead', 'warehouse', 3, '仓管请假，班组长代收料'],
+            ['plan@mes.demo', 'mc@mes.demo', 'planner', 7, '计划员出差，物控代排产'],
+            ['wh@mes.demo', 'lead@mes.demo', 'warehouse', 3, '仓管请假，班组长代收料'],
         ];
 
-        foreach ($examples as [$from, $to, $role, $days, $reason]) {
-            $delegator = User::query()->where('username', $from)->first();
-            $delegatee = User::query()->where('username', $to)->first();
+        foreach ($examples as [$fromEmail, $toEmail, $role, $days, $reason]) {
+            $delegator = User::query()->where('email', $fromEmail)->first();
+            $delegatee = User::query()->where('email', $toEmail)->first();
 
             if (! $delegator || ! $delegatee) {
                 continue;
