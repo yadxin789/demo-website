@@ -476,6 +476,12 @@
 .rw-status--draft { background: #f8fafc; color: #64748b; }
 .rw-status--completed { background: #f0fdf4; color: #15803d; }
 .rw-status--cancelled { background: #fef2f2; color: #b91c1c; }
+.rw-status--primary { background: #eff6ff; color: #1d4ed8; }
+.rw-status--success { background: #f0fdf4; color: #15803d; }
+.rw-status--warning { background: #fffbeb; color: #b45309; }
+.rw-status--danger { background: #fef2f2; color: #b91c1c; }
+.rw-status--info { background: #ecfeff; color: #0e7490; }
+.rw-status--secondary { background: #f8fafc; color: #64748b; }
 
 .rw-empty {
     display: flex;

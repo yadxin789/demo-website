@@ -4,7 +4,7 @@
 @section('sub', $sub)
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('assets/mes/workbench-role.css') }}?v=20261207">
+    <link rel="stylesheet" href="{{ asset('assets/mes/workbench-role.css') }}?v=20261207b">
 @endpush
 
 @section('content')
@@ -13,6 +13,7 @@
         $trend = $insights['trend'] ?? ['labels' => [], 'series' => [], 'unit' => '单', 'summary' => '暂无趋势数据'];
         $breakdown = $insights['breakdown'] ?? ['items' => [], 'total' => 0, 'unit' => '单', 'note' => ''];
         $actions = $insights['actions'] ?? [];
+        $table = $insights['table'] ?? null;
         $hasTrend = ! empty($trend['series']);
         $statusLabels = [
             'draft' => '草稿', 'released' => '已下达', 'in_progress' => '生产中',
@@ -160,39 +161,85 @@
         </div>
 
         <div class="rw-card rw-table-card">
-            <div class="rw-card-head">
-                <div>
-                    <h2>{{ $insights['table_title'] ?? '我的工单' }}</h2>
-                    <p>最多显示当前数据范围内最需要关注的 8 张工单。</p>
+            @if ($table)
+                @php $columns = $table['columns'] ?? []; @endphp
+                <div class="rw-card-head">
+                    <div>
+                        <h2>{{ $table['title'] }}</h2>
+                        <p>{{ $table['subtitle'] }}</p>
+                    </div>
+                    <a class="rw-head-link" href="{{ $table['link'] }}">{{ $table['link_label'] ?? '查看全部' }} <i class="fa-solid fa-arrow-right"></i></a>
                 </div>
-                <a class="rw-head-link" href="{{ route('mes.work-orders.index') }}">全部工单 <i class="fa-solid fa-arrow-right"></i></a>
-            </div>
-            <div class="table-responsive">
-                <table class="table table-sm align-middle mb-0">
-                    <thead>
-                    <tr>
-                        <th>工单</th>
-                        <th>产品</th>
-                        <th>状态</th>
-                        <th>计划量</th>
-                        <th>交期</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    @forelse ($orders as $order)
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
                         <tr>
-                            <td><a class="rw-order-link" href="{{ route('mes.work-orders.show', $order) }}">{{ $order->order_no }}</a></td>
-                            <td>{{ $order->product?->name ?? '—' }}</td>
-                            <td><span class="rw-status rw-status--{{ $order->status }}">{{ $statusLabels[$order->status] ?? $order->status }}</span></td>
-                            <td>{{ rtrim(rtrim(number_format((float) $order->plan_qty, 2, '.', ''), '0'), '.') }}</td>
-                            <td>{{ $order->plan_end ?? '—' }}</td>
+                            @foreach ($columns as $column)
+                                <th>{{ $column['label'] }}</th>
+                            @endforeach
                         </tr>
-                    @empty
-                        <tr><td colspan="5" class="text-center text-muted py-4">当前数据范围内没有工单。</td></tr>
-                    @endforelse
-                    </tbody>
-                </table>
-            </div>
+                        </thead>
+                        <tbody>
+                        @forelse ($table['rows'] as $row)
+                            <tr>
+                                @foreach ($columns as $column)
+                                    @php
+                                        $key = $column['key'];
+                                        $type = $column['type'] ?? 'text';
+                                        $value = $row[$key] ?? '—';
+                                    @endphp
+                                    <td>
+                                        @if ($type === 'link')
+                                            <a class="rw-order-link" href="{{ $row[$key.'_url'] ?? '#' }}">{{ $value }}</a>
+                                        @elseif ($type === 'badge')
+                                            <span class="rw-status rw-status--{{ $row[$key.'_tone'] ?? 'secondary' }}">{{ $value }}</span>
+                                        @else
+                                            {{ $value }}
+                                        @endif
+                                    </td>
+                                @endforeach
+                            </tr>
+                        @empty
+                            <tr><td colspan="{{ count($columns) }}" class="text-center text-muted py-4">当前数据范围内没有需要处理的记录。</td></tr>
+                        @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            @else
+                <div class="rw-card-head">
+                    <div>
+                        <h2>{{ $insights['table_title'] ?? '我的工单' }}</h2>
+                        <p>最多显示当前数据范围内最需要关注的 8 张工单。</p>
+                    </div>
+                    <a class="rw-head-link" href="{{ route('mes.work-orders.index') }}">全部工单 <i class="fa-solid fa-arrow-right"></i></a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>工单</th>
+                            <th>产品</th>
+                            <th>状态</th>
+                            <th>计划量</th>
+                            <th>交期</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @forelse ($orders as $order)
+                            <tr>
+                                <td><a class="rw-order-link" href="{{ route('mes.work-orders.show', $order) }}">{{ $order->order_no }}</a></td>
+                                <td>{{ $order->product?->name ?? '—' }}</td>
+                                <td><span class="rw-status rw-status--{{ $order->status }}">{{ $statusLabels[$order->status] ?? $order->status }}</span></td>
+                                <td>{{ rtrim(rtrim(number_format((float) $order->plan_qty, 2, '.', ''), '0'), '.') }}</td>
+                                <td>{{ $order->plan_end ?? '—' }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="5" class="text-center text-muted py-4">当前数据范围内没有工单。</td></tr>
+                        @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            @endif
         </div>
     </div>
 @endsection

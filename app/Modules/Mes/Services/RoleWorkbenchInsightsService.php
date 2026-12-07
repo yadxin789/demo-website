@@ -58,6 +58,7 @@ class RoleWorkbenchInsightsService
     private const ECN_STATUS = [
         'draft' => '草稿',
         'reviewing' => '评审中',
+        'approved' => '已审批',
         'applied' => '已生效',
         'rejected' => '已驳回',
     ];
@@ -113,6 +114,8 @@ class RoleWorkbenchInsightsService
             'calibration' => $this->calibration($start),
             default => $this->fallback(),
         };
+
+        $payload['table'] = $this->tableFor($workspace);
 
         return $payload + ['asOf' => now()->format('Y-m-d H:i')];
     }
@@ -807,6 +810,615 @@ class RoleWorkbenchInsightsService
         ];
     }
 
+    private function tableFor(string $workspace): ?array
+    {
+        return match ($workspace) {
+            'plan' => $this->planTable(),
+            'material' => $this->materialTable(),
+            'leader' => $this->leaderTable(),
+            'warehouse' => $this->warehouseTable(),
+            'engineering' => $this->engineeringTable(),
+            'equipment' => $this->equipmentTable(),
+            'maintenance' => $this->maintenanceTable(),
+            'quality' => $this->qualityTable(),
+            'inspection' => $this->inspectionTable(),
+            'document' => $this->documentTable(),
+            'calibration' => $this->calibrationTable(),
+            default => null,
+        };
+    }
+
+    private function planTable(): array
+    {
+        $orders = $this->org->applyWorkOrders(WorkOrder::query())
+            ->whereIn('status', ['draft', 'released', 'in_progress'])
+            ->with('product')
+            ->orderByRaw('case when plan_end is null then 1 else 0 end')
+            ->orderBy('plan_end')
+            ->limit(8)
+            ->get();
+
+        $rows = $orders->map(fn (WorkOrder $o): array => [
+            'no' => $o->order_no,
+            'no_url' => route('mes.work-orders.show', $o),
+            'product' => $o->product?->name ?? '—',
+            'status' => self::WO_STATUS[$o->status] ?? $o->status,
+            'status_tone' => match ($o->status) {
+                'draft' => 'secondary', 'released' => 'primary',
+                'in_progress' => 'info', 'completed' => 'success',
+                'cancelled' => 'danger', default => 'secondary',
+            },
+            'due' => $this->fmt($o->plan_end),
+            'progress' => $o->progress.'%',
+        ])->all();
+
+        return $this->table(
+            '重点工单',
+            '按计划完工日与交期风险排序，最多显示 8 张。',
+            [
+                ['key' => 'no', 'label' => '工单', 'type' => 'link'],
+                ['key' => 'product', 'label' => '产品'],
+                ['key' => 'status', 'label' => '状态', 'type' => 'badge'],
+                ['key' => 'due', 'label' => '计划完工'],
+                ['key' => 'progress', 'label' => '完成进度'],
+            ],
+            $rows,
+            'mes.work-orders.index',
+            '全部工单'
+        );
+    }
+
+    private function materialTable(): array
+    {
+        $issues = MaterialIssue::query()
+            ->whereIn('status', ['draft', 'partial'])
+            ->withCount('lines')
+            ->with('workOrder')
+            ->orderBy('created_at')
+            ->limit(8)
+            ->get();
+
+        if ($issues->isEmpty()) {
+            $shortages = Material::query()
+                ->whereColumn('stock_qty', '<', 'safety_stock')
+                ->orderByRaw('(safety_stock - stock_qty) DESC')
+                ->limit(8)
+                ->get();
+            $rows = $shortages->map(fn (Material $m): array => [
+                'no' => $m->name,
+                'no_url' => route('mes.master.materials.index'),
+                'code' => $m->code,
+                'stock' => $this->qty($m->stock_qty).' '.$m->unit,
+                'safety' => $this->qty($m->safety_stock).' '.$m->unit,
+                'gap' => $this->qty(max(0, (float) $m->safety_stock - (float) $m->stock_qty)).' '.$m->unit,
+            ])->all();
+
+            return $this->table(
+                '库存缺口 Top8',
+                '当前没有待发料单，改为显示低于安全库存的物料。',
+                [
+                    ['key' => 'no', 'label' => '物料', 'type' => 'link'],
+                    ['key' => 'code', 'label' => '物料编码'],
+                    ['key' => 'stock', 'label' => '现有库存'],
+                    ['key' => 'safety', 'label' => '安全库存'],
+                    ['key' => 'gap', 'label' => '缺口'],
+                ],
+                $rows,
+                'mes.master.materials.index',
+                '全部物料'
+            );
+        }
+
+        $rows = $issues->map(fn (MaterialIssue $issue): array => [
+            'no' => $issue->issue_no,
+            'no_url' => route('mes.issues.show', $issue),
+            'order' => $issue->workOrder?->order_no ?? '—',
+            'status' => $issue->status === 'partial' ? '部分发料' : '待发料',
+            'status_tone' => $issue->status === 'partial' ? 'warning' : 'danger',
+            'lines' => $issue->lines_count.' 行',
+            'date' => $this->fmt($issue->created_at, 'm-d H:i'),
+        ])->all();
+
+        return $this->table(
+            '待发料清单',
+            '按创建时间排序，优先处理未发和部分发料的领料单。',
+            [
+                ['key' => 'no', 'label' => '领料单', 'type' => 'link'],
+                ['key' => 'order', 'label' => '关联工单'],
+                ['key' => 'status', 'label' => '状态', 'type' => 'badge'],
+                ['key' => 'lines', 'label' => '明细行'],
+                ['key' => 'date', 'label' => '创建时间'],
+            ],
+            $rows,
+            'mes.issues.index',
+            '全部领料单'
+        );
+    }
+
+    private function leaderTable(): array
+    {
+        $ops = WorkOrderOperation::query()
+            ->whereHas('workOrder', fn (Builder $q) => $this->org->applyWorkOrders($q))
+            ->whereIn('status', ['pending', 'dispatched', 'in_progress'])
+            ->with(['workOrder', 'workCenter'])
+            ->orderByRaw("case status when 'pending' then 1 when 'dispatched' then 2 else 3 end")
+            ->orderBy('id')
+            ->limit(8)
+            ->get();
+
+        $rows = $ops->map(fn (WorkOrderOperation $op): array => [
+            'no' => $op->workOrder?->order_no ?? '—',
+            'no_url' => $op->workOrder ? route('mes.work-orders.show', $op->workOrder) : route('mes.work-orders.index'),
+            'op' => $op->op_no.' '.$op->op_name,
+            'center' => $op->workCenter?->name ?? '—',
+            'status' => self::OP_STATUS[$op->status] ?? $op->status,
+            'status_tone' => match ($op->status) {
+                'pending' => 'danger', 'dispatched' => 'warning',
+                'in_progress' => 'primary', 'done' => 'success', default => 'secondary',
+            },
+            'qty' => $this->qty($op->plan_qty).' / '.$this->qty($op->done_qty),
+        ])->all();
+
+        return $this->table(
+            '待派工/在制工序',
+            '按待派、已派、加工中排序，优先处理未指定人员的工序。',
+            [
+                ['key' => 'no', 'label' => '工单', 'type' => 'link'],
+                ['key' => 'op', 'label' => '工序'],
+                ['key' => 'center', 'label' => '工作中心'],
+                ['key' => 'status', 'label' => '状态', 'type' => 'badge'],
+                ['key' => 'qty', 'label' => '计划 / 完成'],
+            ],
+            $rows,
+            'mes.work-orders.index',
+            '全部工单'
+        );
+    }
+
+    private function warehouseTable(): array
+    {
+        $issueRows = MaterialIssue::query()
+            ->whereIn('status', ['draft', 'partial'])
+            ->withCount('lines')
+            ->with('workOrder')
+            ->latest('created_at')
+            ->limit(5)
+            ->get()
+            ->map(fn (MaterialIssue $issue): array => [
+                'no' => $issue->issue_no,
+                'no_url' => route('mes.issues.show', $issue),
+                'type' => '领料出库',
+                'type_tone' => 'primary',
+                'order' => $issue->workOrder?->order_no ?? '—',
+                'status' => $issue->status === 'partial' ? '部分发料' : '待发料',
+                'status_tone' => 'warning',
+                'qty' => $issue->lines_count.' 行',
+                'date' => $this->fmt($issue->created_at, 'm-d H:i'),
+                'sort_at' => $issue->created_at?->timestamp ?? 0,
+            ]);
+
+        $receiptRows = FinishedReceipt::query()
+            ->where('received_at', '>=', now()->startOfDay())
+            ->with('workOrder')
+            ->latest('received_at')
+            ->limit(5)
+            ->get()
+            ->map(fn (FinishedReceipt $receipt): array => [
+                'no' => $receipt->receipt_no,
+                'no_url' => route('mes.receipts.index'),
+                'type' => '成品入库',
+                'type_tone' => 'success',
+                'order' => $receipt->workOrder?->order_no ?? '—',
+                'status' => '已入库',
+                'status_tone' => 'success',
+                'qty' => $this->qty($receipt->qty),
+                'date' => $this->fmt($receipt->received_at, 'm-d H:i'),
+                'sort_at' => $receipt->received_at?->timestamp ?? 0,
+            ]);
+
+        $rows = $issueRows->concat($receiptRows)->sortByDesc('sort_at')->take(8)->values()->all();
+
+        return $this->table(
+            '今日仓库作业',
+            '合并待发料单与今日成品入库，按发生时间倒序。',
+            [
+                ['key' => 'no', 'label' => '单号', 'type' => 'link'],
+                ['key' => 'type', 'label' => '类型', 'type' => 'badge'],
+                ['key' => 'order', 'label' => '关联工单'],
+                ['key' => 'status', 'label' => '状态', 'type' => 'badge'],
+                ['key' => 'qty', 'label' => '数量 / 行'],
+                ['key' => 'date', 'label' => '时间'],
+            ],
+            $rows,
+            'mes.receipts.index',
+            '成品入库单'
+        );
+    }
+
+    private function engineeringTable(): array
+    {
+        $ecns = Ecn::query()
+            ->whereIn('status', ['draft', 'reviewing', 'approved'])
+            ->with('product')
+            ->orderByRaw("case status when 'draft' then 1 when 'reviewing' then 2 when 'approved' then 3 else 4 end")
+            ->latest('created_at')
+            ->limit(8)
+            ->get();
+
+        $rows = $ecns->map(fn (Ecn $ecn): array => [
+            'no' => $ecn->ecn_no,
+            'no_url' => route('mes.master.ecns.show', $ecn),
+            'title' => $ecn->title,
+            'type' => Ecn::TYPES[$ecn->type] ?? $ecn->type,
+            'status' => self::ECN_STATUS[$ecn->status] ?? $ecn->status,
+            'status_tone' => match ($ecn->status) {
+                'draft' => 'secondary', 'reviewing' => 'warning',
+                'approved' => 'info', 'applied' => 'success', 'rejected' => 'danger', default => 'secondary',
+            },
+            'date' => $this->fmt($ecn->created_at, 'm-d'),
+        ])->all();
+
+        return $this->table(
+            '待处理 ECN',
+            '草稿、评审中、已审批优先；生效变更可作为追溯参考。',
+            [
+                ['key' => 'no', 'label' => 'ECN', 'type' => 'link'],
+                ['key' => 'title', 'label' => '变更标题'],
+                ['key' => 'type', 'label' => '变更类型'],
+                ['key' => 'status', 'label' => '状态', 'type' => 'badge'],
+                ['key' => 'date', 'label' => '创建'],
+            ],
+            $rows,
+            'mes.master.ecns.index',
+            '全部 ECN'
+        );
+    }
+
+    private function equipmentTable(): array
+    {
+        $equipment = $this->org->applyEquipments(Equipment::query())
+            ->whereIn('status', ['repairing', 'scrapped'])
+            ->with('workCenter')
+            ->orderByRaw("case status when 'repairing' then 1 else 2 end")
+            ->limit(8)
+            ->get();
+
+        $rows = $equipment->map(fn (Equipment $e): array => [
+            'no' => $e->name,
+            'no_url' => route('mes.equipment.show', $e),
+            'code' => $e->code,
+            'status' => self::EQ_STATUS[$e->status] ?? $e->status,
+            'status_tone' => match ($e->status) {
+                'repairing' => 'danger', 'scrapped' => 'secondary',
+                'running' => 'success', 'idle' => 'warning', default => 'secondary',
+            },
+            'center' => $e->workCenter?->name ?? '—',
+            'check' => $this->fmt($e->last_check_at, 'm-d'),
+        ])->all();
+
+        return $this->table(
+            '异常设备清单',
+            '只显示维修中或已报废设备，按状态与设备编码排序。',
+            [
+                ['key' => 'no', 'label' => '设备', 'type' => 'link'],
+                ['key' => 'code', 'label' => '设备编号'],
+                ['key' => 'status', 'label' => '状态', 'type' => 'badge'],
+                ['key' => 'center', 'label' => '工作中心'],
+                ['key' => 'check', 'label' => '最近点检'],
+            ],
+            $rows,
+            'mes.equipment.index',
+            '全部设备'
+        );
+    }
+
+    private function maintenanceTable(): array
+    {
+        $orders = MaintenanceOrder::query()
+            ->whereIn('status', ['pending', 'in_progress'])
+            ->with(['equipment', 'assignee'])
+            ->orderBy('due_at')
+            ->limit(8)
+            ->get();
+
+        $rows = $orders->map(fn (MaintenanceOrder $order): array => [
+            'no' => $order->order_no,
+            'no_url' => route('mes.maintenance.orders'),
+            'equipment' => $order->equipment?->name ?? '—',
+            'equipment_url' => $order->equipment ? route('mes.equipment.show', $order->equipment) : route('mes.equipment.index'),
+            'type' => $order->type === 'cm' ? '故障维修' : '计划保养',
+            'status' => self::MRO_STATUS[$order->status] ?? $order->status,
+            'status_tone' => match ($order->status) {
+                'pending' => 'warning', 'in_progress' => 'primary',
+                'done' => 'success', default => 'secondary',
+            },
+            'assignee' => $order->assignee?->name ?? '未派工',
+            'due' => $this->fmt($order->due_at),
+        ])->all();
+
+        return $this->table(
+            '待接单/维修中工单',
+            '按到期日排序，优先处理未接单和维修中工单。',
+            [
+                ['key' => 'no', 'label' => '工单', 'type' => 'link'],
+                ['key' => 'equipment', 'label' => '设备', 'type' => 'link'],
+                ['key' => 'type', 'label' => '类型'],
+                ['key' => 'status', 'label' => '状态', 'type' => 'badge'],
+                ['key' => 'assignee', 'label' => '责任人'],
+                ['key' => 'due', 'label' => '到期'],
+            ],
+            $rows,
+            'mes.maintenance.orders',
+            '全部维修工单'
+        );
+    }
+
+    private function qualityTable(): array
+    {
+        $rows = [];
+
+        MrbReview::query()
+            ->whereIn('status', ['draft', 'pending', 'open'])
+            ->with('quarantine')
+            ->latest('created_at')
+            ->limit(2)
+            ->get()
+            ->each(function (MrbReview $mrb) use (&$rows): void {
+                $rows[] = [
+                    'type' => 'MRB 评审',
+                    'type_tone' => 'danger',
+                    'no' => $mrb->review_no,
+                    'no_url' => route('mes.quality.mrb.index'),
+                    'related' => $mrb->quarantine?->quarantine_no ?? '—',
+                    'status' => '待评审',
+                    'status_tone' => 'danger',
+                    'date' => $this->fmt($mrb->meeting_at ?? $mrb->created_at, 'm-d H:i'),
+                ];
+            });
+
+        Quarantine::query()
+            ->where('status', 'quarantined')
+            ->with('workOrder')
+            ->latest('quarantined_at')
+            ->limit(3)
+            ->get()
+            ->each(function (Quarantine $q) use (&$rows): void {
+                $rows[] = [
+                    'type' => '隔离批次',
+                    'type_tone' => 'warning',
+                    'no' => $q->quarantine_no,
+                    'no_url' => route('mes.quality.quarantines.show', $q),
+                    'related' => $q->workOrder?->order_no ?? $q->lot_no ?? '—',
+                    'status' => $q->statusLabel(),
+                    'status_tone' => 'warning',
+                    'date' => $this->fmt($q->quarantined_at, 'm-d H:i'),
+                ];
+            });
+
+        SpcAlarm::query()
+            ->where('status', 'open')
+            ->latest('created_at')
+            ->limit(3)
+            ->get()
+            ->each(function (SpcAlarm $alarm) use (&$rows): void {
+                $rows[] = [
+                    'type' => 'SPC 告警',
+                    'type_tone' => 'danger',
+                    'no' => $alarm->inspection_no,
+                    'no_url' => route('mes.quality.spc.index'),
+                    'related' => $alarm->item_name.' '.$alarm->value,
+                    'status' => '未关闭',
+                    'status_tone' => 'danger',
+                    'date' => $this->fmt($alarm->created_at, 'm-d H:i'),
+                ];
+            });
+
+        $this->org->applyInspections(Inspection::query())
+            ->whereNull('result')
+            ->with('workOrder')
+            ->oldest('created_at')
+            ->limit(4)
+            ->get()
+            ->each(function (Inspection $i) use (&$rows): void {
+                $rows[] = [
+                    'type' => '待判定检验',
+                    'type_tone' => 'warning',
+                    'no' => $i->inspection_no,
+                    'no_url' => route('mes.quality.inspections.show', $i),
+                    'related' => $i->workOrder?->order_no ?? $i->lot_no ?? '—',
+                    'status' => '待判定',
+                    'status_tone' => 'warning',
+                    'date' => $this->fmt($i->created_at, 'm-d H:i'),
+                ];
+            });
+
+        return $this->table(
+            '质量待处理清单',
+            '按 MRB、隔离、SPC、待判定检验排序，最多显示 8 条。',
+            [
+                ['key' => 'type', 'label' => '类型', 'type' => 'badge'],
+                ['key' => 'no', 'label' => '单号', 'type' => 'link'],
+                ['key' => 'related', 'label' => '关联对象'],
+                ['key' => 'status', 'label' => '状态', 'type' => 'badge'],
+                ['key' => 'date', 'label' => '时间'],
+            ],
+            $rows,
+            'mes.quality.inspections.index',
+            '全部检验单'
+        );
+    }
+
+    private function inspectionTable(): array
+    {
+        $pending = $this->org->applyInspections(Inspection::query())
+            ->whereNull('result')
+            ->with('workOrder')
+            ->oldest('created_at')
+            ->limit(8)
+            ->get();
+
+        $inspections = $pending->isNotEmpty()
+            ? $pending
+            : $this->org->applyInspections(Inspection::query())
+                ->with('workOrder')
+                ->latest('inspected_at')
+                ->limit(8)
+                ->get();
+
+        $rows = $inspections->map(fn (Inspection $i): array => [
+            'no' => $i->inspection_no,
+            'no_url' => route('mes.quality.inspections.show', $i),
+            'type' => $i->type,
+            'order' => $i->workOrder?->order_no ?? '—',
+            'status' => match ($i->result) {
+                'pass' => '合格', 'fail' => '不合格', default => '待判定',
+            },
+            'status_tone' => match ($i->result) {
+                'pass' => 'success', 'fail' => 'danger', default => 'warning',
+            },
+            'date' => $this->fmt($i->inspected_at ?? $i->created_at, 'm-d H:i'),
+        ])->all();
+
+        return $this->table(
+            $pending->isNotEmpty() ? '待判定检验单' : '最近检验单',
+            $pending->isNotEmpty() ? '按创建时间排序，先录入待判定检验结果。' : '当前没有待判定检验，显示最近完成的检验记录。',
+            [
+                ['key' => 'no', 'label' => '检验单', 'type' => 'link'],
+                ['key' => 'type', 'label' => '类型'],
+                ['key' => 'order', 'label' => '关联工单'],
+                ['key' => 'status', 'label' => '结果', 'type' => 'badge'],
+                ['key' => 'date', 'label' => '检验时间'],
+            ],
+            $rows,
+            'mes.quality.inspections.index',
+            '全部检验单'
+        );
+    }
+
+    private function documentTable(): array
+    {
+        $rows = [];
+
+        DocumentVersion::query()
+            ->where('status', 'pending')
+            ->with('sop')
+            ->oldest('submitted_at')
+            ->limit(4)
+            ->get()
+            ->each(function (DocumentVersion $v) use (&$rows): void {
+                $rows[] = [
+                    'no' => $v->sop?->code ?? 'SOP-'.$v->sop_document_id,
+                    'no_url' => route('mes.documents.show', $v->sop_document_id),
+                    'version' => $v->version_no,
+                    'title' => $v->title,
+                    'status' => '待审批',
+                    'status_tone' => 'warning',
+                    'date' => $this->fmt($v->submitted_at, 'm-d'),
+                    'todo' => '审批发布',
+                ];
+            });
+
+        $take = max(0, 8 - count($rows));
+        if ($take > 0) {
+            DocumentVersion::query()
+                ->where('status', 'effective')
+                ->whereDoesntHave('signatures', fn (Builder $q) => $q->where('action', 'acknowledge'))
+                ->with('sop')
+                ->orderBy('effective_on')
+                ->limit($take)
+                ->get()
+                ->each(function (DocumentVersion $v) use (&$rows): void {
+                    $rows[] = [
+                        'no' => $v->sop?->code ?? 'SOP-'.$v->sop_document_id,
+                        'no_url' => route('mes.documents.show', $v->sop_document_id),
+                        'version' => $v->version_no,
+                        'title' => $v->title,
+                        'status' => '待阅读',
+                        'status_tone' => 'danger',
+                        'date' => $this->fmt($v->effective_on, 'm-d'),
+                        'todo' => '催阅读',
+                    ];
+                });
+        }
+
+        return $this->table(
+            '待审批/待阅读文档',
+            '待审批版本优先，其后是尚未完成阅读确认的生效版本。',
+            [
+                ['key' => 'no', 'label' => '文档', 'type' => 'link'],
+                ['key' => 'version', 'label' => '版本'],
+                ['key' => 'title', 'label' => '标题'],
+                ['key' => 'status', 'label' => '状态', 'type' => 'badge'],
+                ['key' => 'date', 'label' => '提交/生效'],
+                ['key' => 'todo', 'label' => '待办'],
+            ],
+            $rows,
+            'mes.documents.index',
+            '全部文档'
+        );
+    }
+
+    private function calibrationTable(): array
+    {
+        $toolings = Tooling::query()
+            ->where('category', 'gauge')
+            ->orderByRaw('case when next_calibration_at is null then 1 else 0 end')
+            ->orderBy('next_calibration_at')
+            ->limit(8)
+            ->get();
+        $today = now()->startOfDay();
+
+        $rows = $toolings->map(function (Tooling $t) use ($today): array {
+            $days = $t->next_calibration_at !== null
+                ? (int) $today->diffInDays($t->next_calibration_at->copy()->startOfDay(), false)
+                : null;
+
+            return [
+                'no' => $t->name,
+                'no_url' => route('mes.master.toolings.show', $t),
+                'code' => $t->code,
+                'status' => $t->status === 'expired' ? '已过期' : ($t->next_calibration_at === null ? '未排期' : '在用'),
+                'status_tone' => $t->status === 'expired' ? 'danger' : ($t->next_calibration_at === null ? 'warning' : 'success'),
+                'due' => $this->fmt($t->next_calibration_at),
+                'remaining' => $days === null ? '未排期' : ($days < 0 ? '已过期 '.abs($days).' 天' : ($days === 0 ? '今天' : $days.' 天')),
+            ];
+        })->all();
+
+        return $this->table(
+            '量具校准清单',
+            '按下次校准日排序，未排期量具排最后；先处理已过期。',
+            [
+                ['key' => 'no', 'label' => '量具', 'type' => 'link'],
+                ['key' => 'code', 'label' => '编号'],
+                ['key' => 'status', 'label' => '状态', 'type' => 'badge'],
+                ['key' => 'due', 'label' => '下次校准'],
+                ['key' => 'remaining', 'label' => '剩余'],
+            ],
+            $rows,
+            'mes.master.toolings.index',
+            '全部量具'
+        );
+    }
+
+    private function table(
+        string $title,
+        string $subtitle,
+        array $columns,
+        array $rows,
+        string $linkRoute,
+        string $linkLabel,
+        array $linkParams = []
+    ): array {
+        return [
+            'title' => $title,
+            'subtitle' => $subtitle,
+            'columns' => $columns,
+            'rows' => array_slice($rows, 0, 8),
+            'link' => route($linkRoute, $linkParams),
+            'link_label' => $linkLabel,
+        ];
+    }
+
     /** @param array<int, array<string, mixed>> $series */
     private function trend(array $labels, array $series, string $unit, string $summary): array
     {
@@ -958,6 +1570,15 @@ class RoleWorkbenchInsightsService
             'breakdownTitle', 'breakdownSub',
             'actionSub', 'notes'
         );
+    }
+
+    private function fmt(mixed $value, string $format = 'Y-m-d'): string
+    {
+        if ($value instanceof \DateTimeInterface) {
+            return $value->format($format);
+        }
+
+        return $value !== null && $value !== '' ? (string) $value : '—';
     }
 
     private function qty(mixed $value): string

@@ -41,24 +41,24 @@ function Expect-Contains($label, $body, $needle) {
 $admin = New-Session 'admin@admin.com'
 
 $workspaces = @(
-    @{ key = 'plan';        title = '计划工作台' },
-    @{ key = 'material';    title = '物控工作台' },
-    @{ key = 'leader';      title = '班组长工作台' },
-    @{ key = 'warehouse';   title = '仓管工作台' },
-    @{ key = 'engineering'; title = '工艺工作台' },
-    @{ key = 'equipment';   title = '设备工作台' },
-    @{ key = 'maintenance'; title = '维修工作台' },
-    @{ key = 'quality';     title = '质量工作台' },
-    @{ key = 'inspection';  title = '检验工作台' },
-    @{ key = 'document';    title = '文控工作台' },
-    @{ key = 'calibration'; title = '计量工作台' }
+    @{ key = 'plan';        title = '计划工作台';   table = '重点工单' },
+    @{ key = 'material';    title = '物控工作台';   table = '待发料清单' },
+    @{ key = 'leader';      title = '班组长工作台'; table = '待派工/在制工序' },
+    @{ key = 'warehouse';   title = '仓管工作台';   table = '今日仓库作业' },
+    @{ key = 'engineering'; title = '工艺工作台';   table = '待处理 ECN' },
+    @{ key = 'equipment';   title = '设备工作台';   table = '异常设备清单' },
+    @{ key = 'maintenance'; title = '维修工作台';   table = '待接单/维修中工单' },
+    @{ key = 'quality';     title = '质量工作台';   table = '质量待处理清单' },
+    @{ key = 'inspection';  title = '检验工作台';   table = '待判定检验单' },
+    @{ key = 'document';    title = '文控工作台';   table = '待审批/待阅读文档' },
+    @{ key = 'calibration'; title = '计量工作台';   table = '量具校准清单' }
 )
 
 foreach ($ws in $workspaces) {
     $page = Access $admin "/mes/workbench/$($ws.key)"
     Expect "$($ws.title) HTTP" $page.status 200
     foreach ($needle in @(
-        $ws.title, 'rw-page', 'rw-kpi-grid', 'rw-actions', '今日行动',
+        $ws.title, $ws.table, 'rw-page', 'rw-kpi-grid', 'rw-actions', '今日行动',
         '这张图怎么看', 'id="roleTrend"', 'assets/mes/workbench-role.css',
         'assets/mes/vendor/chartjs/chart.umd.min.js'
     )) {
