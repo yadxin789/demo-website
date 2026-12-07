@@ -66,6 +66,11 @@ foreach ($ws in $workspaces) {
     }
     $hasError = $page.body.Contains('Whoops') -or $page.body.Contains('SQLSTATE')
     Expect "$($ws.title) 无异常页" $hasError $false
+
+    if ($ws.key -eq 'maintenance') {
+        $rowLinks = ([regex]::Matches($page.body, 'class="rw-order-link"')).Count
+        Expect '维修工作台 表格有维修工单' ($rowLinks -gt 0) $true
+    }
 }
 
 $css = Access $admin '/assets/mes/workbench-role.css'

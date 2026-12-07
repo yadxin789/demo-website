@@ -9,6 +9,8 @@ use App\Modules\Mes\Models\Defect;
 use App\Modules\Mes\Models\Equipment;
 use App\Modules\Mes\Models\FinishedReceipt;
 use App\Modules\Mes\Models\Inspection;
+use App\Modules\Mes\Models\MaintenanceOrder;
+use App\Modules\Mes\Models\MaintenancePlan;
 use App\Modules\Mes\Models\Material;
 use App\Modules\Mes\Models\MaterialIssue;
 use App\Modules\Mes\Models\MrbReview;
@@ -42,6 +44,7 @@ class WorkbenchDemoSeeder extends Seeder
             $this->spreadInspectionDates();
             $this->seedAndon();
             $this->seedRepairs();
+            $this->seedMaintenanceDemo();
             $this->seedRoleWorkbenchData();
         } finally {
             DB::setDefaultConnection($original);
@@ -279,6 +282,62 @@ class WorkbenchDemoSeeder extends Seeder
      * - 补成品入库，避免“今日入库 / 入库 vs 出库”全为 0；
      * - 补隔离、MRB、SPC，避免质量工作台四张卡只有待检有数。
      */
+    /** 维修工作台：生产演示库里补保养计划和维修工单，避免页面全空。 */
+    private function seedMaintenanceDemo(): void
+    {
+        $equipment = Equipment::query()->orderBy('id')->limit(4)->get();
+        if ($equipment->count() < 4) {
+            return;
+        }
+
+        $today = now()->startOfDay();
+        $plans = [];
+        foreach ($equipment->take(3)->values() as $i => $eq) {
+            $plan = MaintenancePlan::query()
+                ->where('equipment_id', $eq->id)
+                ->orderBy('id')
+                ->first();
+
+            if ($plan === null) {
+                $plan = MaintenancePlan::query()->create([
+                    'code' => 'MP-DEMO-'.str_pad((string) ($i + 1), 3, '0', STR_PAD_LEFT),
+                    'name' => $eq->name.' 月度保养',
+                    'equipment_id' => $eq->id,
+                    'cycle_days' => 30,
+                    'standard_minutes' => 60,
+                    'last_done_at' => $today->copy()->subDays(28 - $i * 3),
+                    'next_due_at' => $today->copy()->addDays([-2, 3, 12][$i]),
+                    'is_active' => true,
+                ]);
+            }
+
+            $plans[] = $plan;
+        }
+
+        foreach ([
+            ['MO-2026-9003', 0, 'pending', -1],
+            ['MO-2026-9004', 1, 'in_progress', -2],
+            ['MO-2026-9005', 2, 'pending', 14],
+            ['MO-2026-9006', 3, 'done', -6],
+        ] as $i => [$no, $equipmentIndex, $status, $dueOffset]) {
+            $plan = $plans[$equipmentIndex] ?? null;
+            MaintenanceOrder::query()->updateOrCreate(
+                ['order_no' => $no],
+                [
+                    'plan_id' => $plan?->id,
+                    'equipment_id' => $equipment[$equipmentIndex]->id,
+                    'type' => $i === 3 ? 'cm' : 'pm',
+                    'status' => $status,
+                    'due_at' => $today->copy()->addDays($dueOffset),
+                    'done_at' => $status === 'done' ? $today->copy()->subDays(6) : null,
+                    'assignee_id' => null,
+                    'cost_hours' => $status === 'done' ? 1.5 : 0,
+                    'remark' => '岗位工作台演示数据',
+                ]
+            );
+        }
+    }
+
     private function seedRoleWorkbenchData(): void
     {
         $this->spreadIssueDates();
