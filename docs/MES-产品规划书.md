@@ -334,6 +334,8 @@ app\Modules\Mes\
 | 李娜 | `lina@demo.com` | 检验员 | 历史 QC 账号 |
 | 王涛 | `wangtao@demo.com` | ME 设备工程师 | 历史 EQ 账号 |
 
+> 生产环境每天 00:00 执行 `demo:reset`，会用 `/var/lib/demo-baseline/mes.sqlite` 覆盖 MES 库。修改演示账号后必须同步刷新该基线，否则次日会被还原。
+
 
 ---
 
