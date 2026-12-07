@@ -5,10 +5,17 @@ declare(strict_types=1);
 namespace App\Modules\Mes\Database\Seeders;
 
 use App\Modules\Mes\Models\AndonCall;
+use App\Modules\Mes\Models\Defect;
 use App\Modules\Mes\Models\Equipment;
+use App\Modules\Mes\Models\FinishedReceipt;
 use App\Modules\Mes\Models\Inspection;
+use App\Modules\Mes\Models\Material;
+use App\Modules\Mes\Models\MaterialIssue;
+use App\Modules\Mes\Models\MrbReview;
 use App\Modules\Mes\Models\ProductionReport;
+use App\Modules\Mes\Models\Quarantine;
 use App\Modules\Mes\Models\Shift;
+use App\Modules\Mes\Models\SpcAlarm;
 use App\Modules\Mes\Models\User;
 use App\Modules\Mes\Models\WorkOrder;
 use Illuminate\Database\Seeder;
@@ -35,6 +42,7 @@ class WorkbenchDemoSeeder extends Seeder
             $this->spreadInspectionDates();
             $this->seedAndon();
             $this->seedRepairs();
+            $this->seedRoleWorkbenchData();
         } finally {
             DB::setDefaultConnection($original);
         }
@@ -263,5 +271,155 @@ class WorkbenchDemoSeeder extends Seeder
         }
 
         DB::connection('mes')->table('equipment_repairs')->insert($rows);
+    }
+
+    /**
+     * 其余岗位工作台的演示数据：
+     * - 把领料单日期铺开，避免物控/仓管趋势只有今天一根柱；
+     * - 补成品入库，避免“今日入库 / 入库 vs 出库”全为 0；
+     * - 补隔离、MRB、SPC，避免质量工作台四张卡只有待检有数。
+     */
+    private function seedRoleWorkbenchData(): void
+    {
+        $this->spreadIssueDates();
+        $this->seedFinishedReceipts();
+        $this->seedQualityFlow();
+    }
+
+    private function spreadIssueDates(): void
+    {
+        $today = now()->startOfDay();
+        foreach (MaterialIssue::query()->orderBy('id')->get() as $i => $issue) {
+            $at = $today->copy()->subDays(13 - ($i % 14))->setTime(9 + ($i % 5), 20);
+            $issuedAt = $issue->status === 'issued' ? $at->copy()->addMinutes(40) : null;
+
+            DB::connection('mes')->table('material_issues')->where('id', $issue->id)->update([
+                'created_at' => $issue->status === 'issued' ? $at : $today->copy()->setTime(9, 20),
+                'updated_at' => $at,
+                'issued_at' => $issuedAt,
+            ]);
+        }
+    }
+
+    private function seedFinishedReceipts(): void
+    {
+        if (FinishedReceipt::query()->exists()) {
+            return;
+        }
+
+        $today = now()->startOfDay();
+        $orders = WorkOrder::query()
+            ->whereIn('status', ['completed', 'in_progress'])
+            ->orderBy('id')
+            ->get();
+        if ($orders->isEmpty()) {
+            return;
+        }
+
+        $fallbackMaterial = Material::query()->value('id');
+        $receiver = User::query()->value('id');
+
+        for ($i = 0; $i < 8; $i++) {
+            $order = $orders[$i % $orders->count()];
+            $materialId = $order->product_material_id ?: $fallbackMaterial;
+            if ($materialId === null) {
+                continue;
+            }
+
+            FinishedReceipt::query()->updateOrCreate(
+                ['receipt_no' => sprintf('FR-DEMO-%04d', $i + 1)],
+                [
+                    'work_order_id' => $order->id,
+                    'material_id' => $materialId,
+                    'lot_no' => sprintf('LOT-DEMO-%04d', $i + 1),
+                    'qty' => 40 + $i * 8,
+                    'warehouse' => $i % 2 === 0 ? '成品库 A' : '成品库 B',
+                    'received_by' => $receiver,
+                    'received_at' => $today->copy()->subDays(7 - $i)->setTime(10 + ($i % 5), 15),
+                    'remark' => '岗位工作台演示入库',
+                ]
+            );
+        }
+    }
+
+    private function seedQualityFlow(): void
+    {
+        $qualityUser = User::query()
+            ->whereHas('roles', fn ($q) => $q->whereIn('name', ['quality_manager', 'quality_engineer']))
+            ->value('id') ?? User::query()->value('id');
+        $memberIds = User::query()->orderBy('id')->limit(3)->pluck('id')->all();
+
+        $defects = Defect::query()
+            ->with('workOrder:id,product_material_id')
+            ->orderBy('id')
+            ->limit(2)
+            ->get();
+        $inspection = Inspection::query()->orderBy('id')->first();
+
+        $quarantines = [];
+        foreach ($defects as $i => $defect) {
+            $quarantines[] = Quarantine::query()->updateOrCreate(
+                ['quarantine_no' => sprintf('Q-DEMO-%04d', $i + 1)],
+                [
+                    'source_type' => 'defect',
+                    'defect_id' => $defect->id,
+                    'inspection_id' => $inspection?->id,
+                    'lot_no' => sprintf('LOT-Q-DEMO-%04d', $i + 1),
+                    'work_order_id' => $defect->work_order_id,
+                    'material_id' => $defect->workOrder?->product_material_id,
+                    'qty' => 8 + $i * 4,
+                    'unit' => '件',
+                    'defect_code' => $defect->defect_code,
+                    'reason' => $i === 0 ? '外观不良待评审' : '尺寸超差待 MRB 评审',
+                    'location' => '隔离区 A-0'.($i + 1),
+                    'status' => $i === 0 ? 'quarantined' : 'reviewing',
+                    'created_by' => $qualityUser,
+                    'quarantined_at' => now()->subDays(2 - $i)->setTime(14, 10),
+                    'remark' => '岗位工作台演示隔离',
+                ]
+            );
+        }
+
+        $reviewQuarantine = $quarantines[1] ?? $quarantines[0] ?? null;
+        if ($reviewQuarantine !== null) {
+            MrbReview::query()->updateOrCreate(
+                ['review_no' => 'MRB-DEMO-0001'],
+                [
+                    'quarantine_id' => $reviewQuarantine->id,
+                    'chair_id' => $qualityUser,
+                    'member_ids' => $memberIds,
+                    'meeting_at' => now()->addDay()->setTime(10, 0),
+                    'conclusion' => null,
+                    'note' => '待质量、工艺、生产三方评审处置方式。',
+                    'status' => 'draft',
+                ]
+            );
+        }
+
+        if (SpcAlarm::query()->where('status', 'open')->exists()) {
+            return;
+        }
+
+        $inspections = Inspection::query()
+            ->whereNotNull('template_id')
+            ->orderByDesc('id')
+            ->limit(3)
+            ->get();
+        foreach ($inspections as $i => $inspection) {
+            SpcAlarm::query()->create([
+                'inspection_id' => $inspection->id,
+                'inspection_no' => $inspection->inspection_no,
+                'template_id' => $inspection->template_id,
+                'operation_id' => $inspection->operation_id,
+                'item_name' => ['焊点高度', '装配扭矩', '外径尺寸'][$i % 3],
+                'value' => [2.86, 1.72, 10.12][$i % 3],
+                'lsl' => [2.90, 1.80, 9.90][$i % 3],
+                'usl' => [3.20, 2.20, 10.10][$i % 3],
+                'rule' => 'spec',
+                'severity' => $i === 0 ? 'high' : 'medium',
+                'message' => '检验值超出规格限，请确认过程参数与测量系统。',
+                'status' => 'open',
+            ]);
+        }
     }
 }

@@ -21,6 +21,7 @@ use App\Modules\Mes\Models\WorkOrder;
 use App\Modules\Mes\Services\DataScope;
 use App\Modules\Mes\Services\OrgScope;
 use App\Modules\Mes\Services\ProductionManagerWorkbenchService;
+use App\Modules\Mes\Services\RoleWorkbenchInsightsService;
 use Illuminate\View\View;
 
 /**
@@ -87,7 +88,7 @@ class WorkbenchController extends Controller
         $openEcn = Ecn::query()->whereIn('status', ['draft', 'reviewing'])->count();
         $pendingDocs = DocumentVersion::query()->where('status', 'pending')->count();
         $openSpc = SpcAlarm::query()->where('status', 'open')->count();
-        $pendingMrb = MrbReview::query()->whereIn('status', ['pending', 'open'])->count();
+        $pendingMrb = MrbReview::query()->whereIn('status', ['draft', 'pending', 'open'])->count();
 
         $cards = match ($workspace) {
             'pm' => [
@@ -152,7 +153,7 @@ class WorkbenchController extends Controller
             ],
             'document' => [
                 $this->card('待审批文档', $pendingDocs, 'mes.documents.index', 'fa-file-circle-check', 'primary'),
-                $this->card('待阅读确认', \App\Modules\Mes\Models\DocumentSignature::query()->whereNull('signed_at')->count(), 'mes.documents.signatures', 'fa-signature', 'warning'),
+                $this->card('待阅读确认', DocumentVersion::query()->where('status', 'effective')->whereDoesntHave('signatures', fn ($q) => $q->where('action', 'acknowledge'))->count(), 'mes.documents.signatures', 'fa-signature', 'warning'),
                 $this->card('生效文档', DocumentVersion::query()->where('status', 'effective')->count(), 'mes.documents.index', 'fa-file-shield', 'success'),
                 $this->card('已作废', DocumentVersion::query()->where('status', 'obsolete')->count(), 'mes.documents.index', 'fa-box-archive', 'secondary'),
             ],
@@ -170,6 +171,7 @@ class WorkbenchController extends Controller
             'sub' => $sub,
             'cards' => $cards,
             'orders' => $orders,
+            'insights' => app(RoleWorkbenchInsightsService::class)->build($workspace),
             'scopeLabel' => $scope->label(),
             'roles' => $user->getRoleNames()->all(),
             'primaryRole' => $user->primaryRoleName(),
