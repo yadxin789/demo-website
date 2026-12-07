@@ -55,11 +55,15 @@ foreach ($account in $expected.Keys) {
     Check "$account 默认落点" ($login.Response.StatusCode -eq 200 -and $final -eq $path) "status=$($login.Response.StatusCode) path=$final"
 }
 
-# 跨范围：班组长范围是深圳一厂一号车间/SMT 线；工单 1 在范围，工单 12 在惠州二厂
-$wo1 = Get-Page $sessions['lead'] '/mes/work-orders/1'
-$wo12 = Get-Page $sessions['lead'] '/mes/work-orders/12'
-Check '班组长本范围工单 1' ($wo1.StatusCode -eq 200) "status=$($wo1.StatusCode)"
-Check '班组长跨工厂工单 12 被拒' ($wo12.StatusCode -eq 403) "status=$($wo12.StatusCode)"
+# 跨范围：班组长范围是深圳一厂一号车间/SMT 线；按工作中心动态取一张范围内、一张范围外工单
+$woInId = (& php -r '$p=new PDO("sqlite:E:/demo-website/database/mes.sqlite"); echo $p->query("select wo.id from work_orders wo join work_order_operations o on o.work_order_id=wo.id where o.work_center_id=1 and wo.factory_id=1 order by wo.id limit 1")->fetchColumn();').Trim()
+$woOutId = (& php -r '$p=new PDO("sqlite:E:/demo-website/database/mes.sqlite"); echo $p->query("select id from work_orders where factory_id<>1 order by id limit 1")->fetchColumn();').Trim()
+Check '动态找到班组长范围内工单' ($woInId -ne '') "id=$woInId"
+Check '动态找到班组长范围外工单' ($woOutId -ne '') "id=$woOutId"
+$woIn = Get-Page $sessions['lead'] "/mes/work-orders/$woInId"
+$woOut = Get-Page $sessions['lead'] "/mes/work-orders/$woOutId"
+Check "班组长本范围工单 $woInId" ($woIn.StatusCode -eq 200) "status=$($woIn.StatusCode)"
+Check "班组长跨范围工单 $woOutId 被拒" ($woOut.StatusCode -eq 403) "status=$($woOut.StatusCode)"
 
 # 多角色：班组长同时具备 operator，可打开我的任务
 $myTasks = Get-Page $sessions['lead'] '/mes/my-tasks'

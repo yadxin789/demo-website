@@ -23,6 +23,7 @@ class DatabaseSeeder extends Seeder
             DelegationSeeder::class,
             MasterSeeder::class,
             DemoSeeder::class,
+            WorkbenchDemoSeeder::class,
             OqcBackfillSeeder::class,
         ]);
     }

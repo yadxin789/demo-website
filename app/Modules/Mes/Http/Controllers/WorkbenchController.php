@@ -20,6 +20,7 @@ use App\Modules\Mes\Models\Tooling;
 use App\Modules\Mes\Models\WorkOrder;
 use App\Modules\Mes\Services\DataScope;
 use App\Modules\Mes\Services\OrgScope;
+use App\Modules\Mes\Services\ProductionManagerWorkbenchService;
 use Illuminate\View\View;
 
 /**
@@ -57,6 +58,21 @@ class WorkbenchController extends Controller
 
         $data = app(DataScope::class);
         $scope = app(OrgScope::class);
+
+        // 生产经理工作台：3+2+1 的专用首屏，不再复用通用四卡+工单表模板
+        if ($workspace === 'pm') {
+            return view('mes::workbench.pm', array_merge(
+                app(ProductionManagerWorkbenchService::class)->build(),
+                [
+                    'workspace' => $workspace,
+                    'title' => $title,
+                    'sub' => $sub,
+                    'scopeLabel' => $scope->label(),
+                    'roles' => $user->getRoleNames()->all(),
+                    'primaryRole' => $user->primaryRoleName(),
+                ]
+            ));
+        }
 
         $orders = $data->applyWorkOrders(WorkOrder::query())
             ->with('product:id,code,name')

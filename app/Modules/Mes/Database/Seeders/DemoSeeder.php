@@ -77,6 +77,9 @@ class DemoSeeder extends Seeder
         $db = \DB::connection('mes');
 
         foreach ([
+            'mrb_reviews',
+            'quarantines',
+            'spc_alarms',
             'inspection_results',
             'defects',
             'inspections',
@@ -84,6 +87,10 @@ class DemoSeeder extends Seeder
             'material_issue_lines',
             'material_issues',
             'aps_schedules',
+            'finished_receipts',
+            'lots',
+            'work_order_cost_entries',
+            'andon_calls',
             'equipment_checks',
             'equipment_repairs',
             'work_order_operations',
@@ -190,14 +197,14 @@ class DemoSeeder extends Seeder
 
         // 5 张报修：2 张未闭环（对应两台维修中设备），其余已修复或关单
         $repairs = [
-            ['EQ-SMT-01', '吸嘴真空不足，抛料率偏高', 'fixed', 45],
-            ['EQ-ASM-02', '气压偏低，压装不到位', 'handling', 120],
-            ['EQ-SMT-03', '刮刀磨损，印刷厚度不均', 'handling', 0],
-            ['EQ-THT-01', '预热区加热管损坏，整机停机', 'closed', 320],
-            ['EQ-TST-02', '测试治具接触不良，误判率高', 'fixed', 60],
+            ['EQ-SMT-01', '吸嘴真空不足，抛料率偏高', 'fixed', 45, 'MECH'],
+            ['EQ-ASM-02', '气压偏低，压装不到位', 'handling', 120, 'PNEU'],
+            ['EQ-SMT-03', '刮刀磨损，印刷厚度不均', 'handling', 0, 'TOOL'],
+            ['EQ-THT-01', '预热区加热管损坏，整机停机', 'closed', 320, 'ELEC'],
+            ['EQ-TST-02', '测试治具接触不良，误判率高', 'fixed', 60, 'TOOL'],
         ];
 
-        foreach ($repairs as [$code, $desc, $repairStatus, $down]) {
+        foreach ($repairs as [$code, $desc, $repairStatus, $down, $reason]) {
             $eq = Equipment::query()->where('code', $code)->first();
             if (! $eq) {
                 continue;
@@ -208,11 +215,15 @@ class DemoSeeder extends Seeder
             EquipmentRepair::query()->create([
                 'equipment_id' => $eq->id,
                 'fault_desc' => $desc,
+                'downtime_reason' => $reason,
                 'reported_by' => $admin?->id,
                 'handler_id' => $eqUser?->id,
                 'down_minutes' => $down,
+                'downtime_start' => now()->subHours(2),
+                'downtime_end' => $down > 0 ? now()->subMinutes(30) : null,
                 'status' => $repairStatus,
                 'fixed_at' => $closed ? now()->subDays(1) : null,
+                'source' => 'demo',
             ]);
         }
     }
@@ -256,11 +267,12 @@ class DemoSeeder extends Seeder
                 'product_material_id' => $product->id,
                 'bom_id' => $bom?->id,
                 'routing_id' => $routing?->id,
+                'factory_id' => ($seq % 8 === 0 ? 2 : 1),
                 'plan_qty' => $planQty,
                 'done_qty' => $doneQty,
                 'defect_qty' => $defectQty,
                 'status' => $status,
-                'plan_start' => now()->subDays(6 - ($seq % 5))->toDateString(),
+                'plan_start' => now()->subDays(13 - ($seq % 5))->toDateString(),
                 'plan_end' => now()->addDays(2 + ($seq % 6))->toDateString(),
                 'priority' => 1 + ($seq % 5),
                 'customer' => ['苏州华勤', '昆山立讯', '无锡先导', '宁波均胜'][$seq % 4],
