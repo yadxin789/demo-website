@@ -116,7 +116,7 @@ return [
             'transaction_mode' => 'DEFERRED',
         ],
 
-        // 门户线索库：只存 leads，不读任何产品库（HC-14）
+        // 门户兼容库：仅用于清理旧版 leads 表；本站不保存访客留言或预约信息。
         'portal' => [
             'driver' => 'sqlite',
             'database' => database_path(env('PORTAL_DB_DATABASE', 'portal.sqlite')),

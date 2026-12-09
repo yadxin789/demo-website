@@ -16,7 +16,7 @@ use Throwable;
  * 五个演示系统各自一个 SQLite 库，复位方式是把"基线快照"整库覆盖回去：
  * 客户在演示环境新增 / 修改 / 删除的数据全部消失，账号与业务样例回到出厂状态。
  *
- * 不在复位范围：portal.sqlite（官网线索库，属于真实客户留言，绝不能被清）。
+ * 不在复位范围：portal.sqlite。本站为个人设计展示，不保存访客留言或预约信息。
  *
  * 用法：
  *   php artisan demo:reset                 # 交互确认
@@ -32,7 +32,7 @@ class DemoResetCommand extends Command
         {--dry-run : 只打印将要执行的动作，不改文件}
         {--no-backup : 不把当前库备份到 storage/app/demo-reset-backup}';
 
-    protected $description = '把五个演示系统的库恢复到基线快照（门户线索库保留）';
+    protected $description = '把五个演示系统的库恢复到基线快照（门户库不参与复位）';
 
     /** 五个演示系统；portal 故意不在其中 */
     private const CODES = ['erp', 'pm', 'shop', 'mes', 'hr'];

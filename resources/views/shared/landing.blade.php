@@ -4,7 +4,6 @@
 @php
     $code = $product['code'];
     $theme = $product['theme'] ?? ['primary' => '#0d6efd', 'accent' => '#0b5ed7'];
-    $contact = config('portal.contact');
     $account = $product['demo_account'] ?? ['email' => 'admin', 'password' => '123456'];
     $features = array_slice($product['features'] ?? [], 0, 8);
     $stats = $meta['stats'] ?? [];
@@ -30,7 +29,7 @@
             <span>{{ $product['label'] }}</span>
         </div>
         <nav class="l-header-nav">
-            <a href="{{ route('portal.home') }}">← 全部产品</a>
+            <a href="{{ route('portal.home') }}">← 全部项目</a>
             <a class="l-cta" href="{{ route($code . '.login') }}">进入演示登录</a>
         </nav>
     </div>
@@ -121,13 +120,7 @@
     <div class="l-wrap l-footer-inner">
         <span>{{ $product['company'] }} · 演示环境</span>
         <span class="l-footer-meta">
-            <a href="{{ route('portal.home') }}">← 返回产品列表</a>
-            @if (! empty($contact['email']))
-                <span>邮箱 {{ $contact['email'] }}</span>
-            @endif
-            @if (! empty($contact['wechat']))
-                <span>微信 {{ $contact['wechat'] }}</span>
-            @endif
+            <a href="{{ route('portal.home') }}">← 返回项目列表</a>
             <span>{{ config('portal.icp') }}</span>
         </span>
     </div>

@@ -101,8 +101,8 @@ fi
 log "安装 Composer 依赖（--no-dev，生产优化）"
 "$COMPOSER_BIN" install --no-dev --optimize-autoloader --no-interaction --no-progress
 
-# ---- 2. 六库迁移（五产品 + 门户）----
-log "迁移 portal 库（leads 线索表，app/Core/Database/Migrations）"
+# ---- 2. 迁移（五产品 + 门户兼容库清理旧线索表）----
+log "迁移 portal 兼容库（清理旧版线索表，app/Core/Database/Migrations）"
 "$PHP_BIN" artisan migrate \
   --database=portal \
   --path="app/Core/Database/Migrations" \
