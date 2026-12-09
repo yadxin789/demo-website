@@ -51,7 +51,7 @@ return [
             ],
             'shots' => [],
             'demo_account' => [
-                'email' => 'admin',
+                'login' => 'admin@erp.demo',
                 'password' => '123456',
                 'note' => '演示环境统一密码 123456',
             ],
@@ -91,7 +91,7 @@ return [
             ],
             'shots' => [],
             'demo_account' => [
-                'email' => 'admin',
+                'login' => 'admin@pm.demo',
                 'password' => '123456',
                 'note' => '演示环境统一密码 123456',
             ],
@@ -131,7 +131,7 @@ return [
             ],
             'shots' => [],
             'demo_account' => [
-                'email' => 'admin',
+                'login' => 'admin@shop.demo',
                 'password' => '123456',
                 'note' => '演示环境统一密码 123456',
             ],
@@ -175,7 +175,7 @@ return [
             ],
             'shots' => [],
             'demo_account' => [
-                'email' => 'admin',
+                'login' => 'admin@admin.com',
                 'password' => '123456',
                 'note' => '演示环境统一密码 123456',
             ],
@@ -219,7 +219,7 @@ return [
             ],
             'shots' => [],
             'demo_account' => [
-                'email' => 'admin@hr.demo',
+                'login' => 'admin@hr.demo',
                 'password' => '123456',
                 'note' => '演示环境统一密码 123456',
             ],

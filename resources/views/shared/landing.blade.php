@@ -4,7 +4,7 @@
 @php
     $code = $product['code'];
     $theme = $product['theme'] ?? ['primary' => '#0d6efd', 'accent' => '#0b5ed7'];
-    $account = $product['demo_account'] ?? ['email' => 'admin', 'password' => '123456'];
+    $account = $product['demo_account'] ?? ['login' => 'admin', 'password' => '123456'];
     $features = array_slice($product['features'] ?? [], 0, 8);
     $stats = $meta['stats'] ?? [];
     $fitYes = $meta['fit_yes'] ?? [];
@@ -105,7 +105,7 @@
                 <div class="l-account-head">演示账号（直接登录，不用注册）</div>
                 <div class="l-account-body">
                     <dl>
-                        <div><dt>账号</dt><dd>{{ $account['email'] }}</dd></div>
+                        <div><dt>账号</dt><dd>{{ $account['login'] }}</dd></div>
                         <div><dt>密码</dt><dd>{{ $account['password'] }}</dd></div>
                     </dl>
                     <span class="l-account-note">数据均为虚构，每天重置</span>

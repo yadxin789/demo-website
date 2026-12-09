@@ -63,7 +63,7 @@
         <section class="pv-section">
             <h3>演示账号</h3>
             <div class="pv-account">
-                <div><span>账号</span><b>{{ $p['demo_account']['email'] ?? 'admin' }}</b></div>
+                <div><span>账号</span><b>{{ $p['demo_account']['login'] ?? 'admin' }}</b></div>
                 <div><span>密码</span><b>123456</b></div>
             </div>
             <p class="pv-desc" style="margin-top:12px">
