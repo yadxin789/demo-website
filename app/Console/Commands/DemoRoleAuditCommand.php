@@ -22,9 +22,9 @@ use Illuminate\Support\Facades\DB;
  */
 class DemoRoleAuditCommand extends Command
 {
-    protected $signature = 'demo:role:audit {--product= : 只检查指定产品：erp,pm,shop,mes,hr}';
+    protected $signature = 'demo:role:audit {--product= : 只检查指定产品：erp,pm,shop,mes,hr,ec}';
 
-    protected $description = '巡检五套演示系统的启用账号是否都绑定了有效角色，输出裸奔账号清单';
+    protected $description = '巡检六套演示系统的启用账号是否都绑定了有效角色，输出裸奔账号清单';
 
     /**
      * 各产品角色体系口径。
@@ -63,6 +63,11 @@ class DemoRoleAuditCommand extends Command
             ],
             'hr' => [
                 'label' => '人事管理 HR',
+                'kind' => 'spatie',
+                'active' => fn ($q) => $q->where('status', 'active'),
+            ],
+            'ec' => [
+                'label' => '多平台电商统一管理 EC',
                 'kind' => 'spatie',
                 'active' => fn ($q) => $q->where('status', 'active'),
             ],

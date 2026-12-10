@@ -28,14 +28,14 @@ class DemoResetCommand extends Command
 {
     protected $signature = 'demo:reset
         {--force : 非交互执行（定时任务使用）}
-        {--only= : 只复位指定系统，逗号分隔：erp,pm,shop,mes,hr}
+        {--only= : 只复位指定系统，逗号分隔：erp,pm,shop,mes,hr,ec}
         {--dry-run : 只打印将要执行的动作，不改文件}
         {--no-backup : 不把当前库备份到 storage/app/demo-reset-backup}';
 
-    protected $description = '把五个演示系统的库恢复到基线快照（门户库不参与复位）';
+    protected $description = '把六个演示系统的库恢复到基线快照（门户库不参与复位）';
 
-    /** 五个演示系统；portal 故意不在其中 */
-    private const CODES = ['erp', 'pm', 'shop', 'mes', 'hr'];
+    /** 六个演示系统；portal 故意不在其中 */
+    private const CODES = ['erp', 'pm', 'shop', 'mes', 'hr', 'ec'];
 
     public function handle(): int
     {
@@ -89,7 +89,7 @@ class DemoResetCommand extends Command
             return self::SUCCESS;
         }
 
-        if (! $this->option('force') && ! $this->confirm('将覆盖五个演示库（客户新增/修改的数据会全部清除），继续？', false)) {
+        if (! $this->option('force') && ! $this->confirm('将覆盖六个演示库（客户新增/修改的数据会全部清除），继续？', false)) {
             $this->warn('已取消');
 
             return self::SUCCESS;

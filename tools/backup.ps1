@@ -31,7 +31,7 @@ $dbDir = Join-Path $dest 'database'
 New-Item -ItemType Directory -Path $dbDir -Force | Out-Null
 
 $php = 'C:\tools\php83\php.exe'
-$dbs = @('erp.sqlite', 'pm.sqlite', 'shop.sqlite', 'mes.sqlite', 'hr.sqlite', 'portal.sqlite')
+$dbs = @('erp.sqlite', 'pm.sqlite', 'shop.sqlite', 'mes.sqlite', 'hr.sqlite', 'ec.sqlite', 'portal.sqlite')
 
 foreach ($db in $dbs) {
     $src = Join-Path $root "database\$db"

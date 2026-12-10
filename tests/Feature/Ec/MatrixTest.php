@@ -1,0 +1,124 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Ec;
+
+use App\Modules\Ec\Database\Seeders\DatabaseSeeder;
+use App\Modules\Ec\Database\Seeders\DemoUserSeeder;
+use App\Modules\Ec\Database\Seeders\OrgDemoSeeder;
+use App\Modules\Ec\Database\Seeders\PermissionSeeder;
+use App\Modules\Ec\Database\Seeders\RoleSeeder;
+use App\Modules\Ec\Models\Position;
+use App\Modules\Ec\Models\User;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class MatrixTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        DB::setDefaultConnection('ec');
+
+        if (DB::connection('ec')->table('users')->count() === 0) {
+            $this->seed(DatabaseSeeder::class);
+        }
+    }
+
+    public function test_position_role_user_chain_is_one_to_one(): void
+    {
+        $positions = Position::all();
+        $this->assertCount(11, $positions);
+
+        foreach ($positions as $position) {
+            $this->assertSame($position->code, $position->role_code);
+            $this->assertTrue(Role::where('name', $position->role_code)->where('guard_name', 'ec')->exists());
+            $this->assertGreaterThanOrEqual(1, User::where('position_id', $position->id)->count());
+        }
+
+        foreach (User::all() as $user) {
+            $this->assertNotNull($user->position_id);
+            $this->assertSame(1, $user->roles->count());
+            $this->assertSame($user->position->role_code, $user->roles->first()->name);
+        }
+    }
+
+    public function test_every_permission_is_assigned_and_every_role_has_business_permission(): void
+    {
+        $permissionCount = Permission::where('guard_name', 'ec')->count();
+        $this->assertCount(32, PermissionSeeder::PERMISSIONS);
+        $this->assertSame($permissionCount, count(PermissionSeeder::PERMISSIONS));
+
+        $assigned = DB::connection('ec')->table('role_has_permissions')
+            ->join('permissions', 'permissions.id', '=', 'role_has_permissions.permission_id')
+            ->where('permissions.guard_name', 'ec')
+            ->pluck('permissions.name')
+            ->unique();
+
+        foreach (array_keys(PermissionSeeder::PERMISSIONS) as $permission) {
+            $this->assertTrue($assigned->contains($permission), "权限未授权任何岗位角色：{$permission}");
+        }
+
+        foreach (Role::where('guard_name', 'ec')->get() as $role) {
+            $business = $role->permissions->reject(fn ($p) => str_starts_with($p->name, 'shared.'));
+            $this->assertTrue($business->isNotEmpty(), "岗位角色没有业务页面：{$role->name}");
+        }
+    }
+
+    public function test_seeders_are_idempotent(): void
+    {
+        $before = [
+            User::count(),
+            Position::count(),
+            Role::where('guard_name', 'ec')->count(),
+            Permission::where('guard_name', 'ec')->count(),
+        ];
+
+        $this->seed(PermissionSeeder::class);
+        $this->seed(RoleSeeder::class);
+        $this->seed(OrgDemoSeeder::class);
+        $this->seed(DemoUserSeeder::class);
+
+        $after = [
+            User::count(),
+            Position::count(),
+            Role::where('guard_name', 'ec')->count(),
+            Permission::where('guard_name', 'ec')->count(),
+        ];
+
+        $this->assertSame($before, $after);
+    }
+
+    public function test_demo_users_reach_own_pages_and_are_blocked_from_other_duties(): void
+    {
+        $admin = User::where('username', 'admin')->firstOrFail();
+        $this->actingAs($admin, 'ec')->get(route('ec.console.home'))->assertOk();
+
+        $manager = User::where('username', 'manager')->firstOrFail();
+        $this->actingAs($manager, 'ec')->get(route('ec.order.index'))->assertOk();
+        $this->get(route('ec.aftersale.index'))->assertRedirect(route('ec.dashboard'));
+        $this->get(route('ec.finance.transactions'))->assertRedirect(route('ec.dashboard'));
+        $this->get(route('ec.customer.groups'))->assertRedirect(route('ec.dashboard'));
+
+        $analyst = User::where('username', 'analyst')->firstOrFail();
+        $this->actingAs($analyst, 'ec')->get(route('ec.order.index'))->assertOk();
+        $this->get(route('ec.integration.index'))->assertRedirect(route('ec.dashboard'));
+
+        $auditor = User::where('username', 'auditor')->firstOrFail();
+        $this->actingAs($auditor, 'ec')->get(route('ec.dashboard'))->assertRedirect(route('ec.dashboard'));
+    }
+
+    public function test_ec_guard_is_isolated_from_other_product_guards(): void
+    {
+        $user = User::where('username', 'admin')->firstOrFail();
+        $this->actingAs($user, 'ec');
+
+        $this->assertTrue(Auth::guard('ec')->check());
+        $this->assertTrue(Auth::guard('erp')->guest());
+        $this->assertTrue(Auth::guard('shop')->guest());
+    }
+}

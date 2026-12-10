@@ -1,4 +1,4 @@
-# 五产品账号交叉验证（S7-07）
+# 六产品账号交叉验证（S7-07）
 #
 # 目的：确认每个产品的登录校验只认自己库里的账号 —— 拿 A 产品的账号去登 B 产品必须失败。
 # 不做真实登录成功的对照（那由各产品自己的走查负责），只看"外来账号能否进入"。
@@ -23,7 +23,8 @@ $products = @(
     @{ Code = 'pm';   Field = 'username'; Protected = 'pm/dashboard';   Account = 'admin@hr.demo' },
     @{ Code = 'shop'; Field = 'username'; Protected = 'shop/dashboard'; Account = 'admin@hr.demo' },
     @{ Code = 'mes';  Field = 'account';  Protected = 'mes/dashboard';  Account = 'admin@hr.demo' },
-    @{ Code = 'hr';   Field = 'account';  Protected = 'hr/dashboard';   Account = 'admin@erp.demo' }
+    @{ Code = 'hr';   Field = 'account';  Protected = 'hr/dashboard';   Account = 'admin@erp.demo' },
+    @{ Code = 'ec';   Field = 'account';  Protected = 'ec/dashboard';   Account = 'admin@erp.demo' }
 )
 
 $temp = Join-Path $env:TEMP ('cross-' + [guid]::NewGuid().ToString('N').Substring(0, 8))

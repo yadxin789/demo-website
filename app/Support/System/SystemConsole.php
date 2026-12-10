@@ -73,6 +73,17 @@ class SystemConsole
                 ['label' => '消息通知', 'url' => '/hr/system/notifications', 'icon' => 'fa-bell'],
             ],
         ],
+        'ec' => [
+            'label' => '多平台电商统一管理',
+            'short' => 'EC',
+            'icon' => 'fa-store',
+            'url' => '/ec/admin',
+            'login' => '/ec/login',
+            'extras' => [
+                ['label' => '岗位权限矩阵', 'url' => '/ec/admin/roles', 'icon' => 'fa-key'],
+                ['label' => '操作审计', 'url' => '/ec/admin/ops', 'icon' => 'fa-clipboard-list'],
+            ],
+        ],
     ];
 
     public static function config(string $product): array

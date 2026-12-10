@@ -54,6 +54,11 @@ return [
             'provider' => 'hr_users',
         ],
 
+        'ec' => [
+            'driver' => 'session',
+            'provider' => 'ec_users',
+        ],
+
     ],
 
     'providers' => [
@@ -83,6 +88,11 @@ return [
             'model' => App\Modules\Hr\Models\User::class,
         ],
 
+        'ec_users' => [
+            'driver' => 'eloquent',
+            'model' => App\Modules\Ec\Models\User::class,
+        ],
+
     ],
 
     /*
@@ -96,6 +106,7 @@ return [
         'shop_users' => ['provider' => 'shop_users', 'table' => 'password_reset_tokens', 'expire' => 60, 'throttle' => 60],
         'mes_users' => ['provider' => 'mes_users', 'table' => 'password_reset_tokens', 'expire' => 60, 'throttle' => 60],
         'hr_users' => ['provider' => 'hr_users', 'table' => 'password_reset_tokens', 'expire' => 60, 'throttle' => 60],
+        'ec_users' => ['provider' => 'ec_users', 'table' => 'password_reset_tokens', 'expire' => 60, 'throttle' => 60],
 
     ],
 

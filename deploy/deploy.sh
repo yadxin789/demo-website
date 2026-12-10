@@ -22,9 +22,9 @@ WEB_USER="${WEB_USER:-www-data}"
 WEB_GROUP="${WEB_GROUP:-www-data}"
 FPM_SERVICE="${FPM_SERVICE:-php8.3-fpm}"
 
-# 五个产品：S5(MES)、S6(HR) 完成后全部参与部署
-PRODUCTS=(erp pm shop mes hr)
-declare -A TITLE=( [erp]=Erp [pm]=Pm [shop]=Shop [mes]=Mes [hr]=Hr )
+# 六个产品：ERP、PM、Shop、MES、HR、EC 多平台电商统一管理演示系统
+PRODUCTS=(erp pm shop mes hr ec)
+declare -A TITLE=( [erp]=Erp [pm]=Pm [shop]=Shop [mes]=Mes [hr]=Hr [ec]=Ec )
 
 MODE="${1:-deploy}"
 SUDO="$([ "$(id -u)" -eq 0 ] && echo "" || echo "sudo")"
@@ -54,8 +54,8 @@ if [ "$MODE" = "check" ]; then
   "$PHP_BIN" -v | head -1
   "$PHP_BIN" artisan --version
   echo
-  log "五个 SQLite 库"
-  for f in erp pm shop mes hr portal; do
+  log "六个产品 SQLite 库 + 门户兼容库"
+  for f in erp pm shop mes hr ec portal; do
     p="database/${f}.sqlite"
     if [ -f "$p" ]; then
       printf '  %-14s %8s B  %s\n' "$p" "$(stat -c%s "$p")" "$([ -r "$p" ] && echo readable || echo NOT-READABLE)"
@@ -77,8 +77,8 @@ if [ "$MODE" = "check" ]; then
   log "演示账号角色绑定巡检（无角色的启用账号会在此暴露）"
   "$PHP_BIN" artisan demo:role:audit || warn "存在未绑定角色的演示账号，请按规划书 §12.15 补齐"
   echo
-  log "门户与五产品登录页可达性"
-  for u in / /about /erp/login /pm/login /shop/login /mes/login /hr/login; do
+  log "门户与六产品登录页可达性"
+  for u in / /about /erp/login /pm/login /shop/login /mes/login /hr/login /ec/login; do
     code=$(curl -s -o /dev/null -w '%{http_code}' -m 8 "http://127.0.0.1${u}" || echo 'ERR')
     printf '  %-14s %s\n' "$u" "$code"
   done
@@ -143,6 +143,13 @@ log "重放 Shop 权限角色兜底（幂等，更新权限目录/角色授权/�
   --class="App\\Modules\\Shop\\Database\\Seeders\\RbacSeeder" \
   --database=shop --force --no-interaction || warn "Shop RbacSeeder 重放失败，请手动检查演示账号角色绑定"
 
+log "重放 EC 权限、岗位角色与演示账号兜底（幂等，避免旧库新门禁全 403）"
+for ecSeeder in PermissionSeeder RoleSeeder OrgDemoSeeder DemoUserSeeder; do
+  "$PHP_BIN" artisan db:seed \
+    --class="App\\Modules\\Ec\\Database\\Seeders\\${ecSeeder}" \
+    --database=ec --force --no-interaction || warn "EC ${ecSeeder} 重放失败，请手动检查演示账号角色绑定"
+done
+
 if [ "$MODE" = "demo" ]; then
   # Shop 的演示业务数据不在 DatabaseSeeder 里，且非幂等：仅当商品表为空时补灌
   cnt=$("$PHP_BIN" artisan tinker --execute="echo \App\Modules\Shop\Models\Product::count();" 2>/dev/null | tr -dc '0-9')
@@ -153,8 +160,16 @@ if [ "$MODE" = "demo" ]; then
   else
     warn "Shop 已有 ${cnt} 个商品，跳过演示数据（要重灌请先清库）"
   fi
+
+  ecCnt=$("$PHP_BIN" artisan tinker --execute="echo \Illuminate\Support\Facades\DB::connection('ec')->table('products')->count();" 2>/dev/null | tr -dc '0-9')
+  if [ -z "$ecCnt" ] || [ "$ecCnt" -eq 0 ]; then
+    log "补灌 EC 演示业务数据（平台店铺、商品 SKU、订单履约、售后、库存、客户财务与同步日志）"
+    "$PHP_BIN" artisan db:seed --class="App\\Modules\\Ec\\Database\\Seeders\\DemoDataSeeder" --database=ec --force --no-interaction
+  else
+    warn "EC 已有 ${ecCnt} 个商品，跳过演示数据（要重灌请先清库）"
+  fi
 else
-  warn "未补灌 Shop 业务数据；需要时执行 ./deploy/deploy.sh demo"
+  warn "未补灌 Shop / EC 业务数据；需要时执行 ./deploy/deploy.sh demo"
 fi
 
 # ---- 4. 存储与缓存 ----

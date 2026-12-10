@@ -11,13 +11,14 @@ param(
 
 Set-Location 'E:\demo-website'
 
-$fields = @{ erp = 'account'; pm = 'username'; shop = 'username'; mes = 'account'; hr = 'account' }
+$fields = @{ erp = 'account'; pm = 'username'; shop = 'username'; mes = 'account'; hr = 'account'; ec = 'account' }
 $admins = @{
     erp  = 'admin@erp.demo'
     pm   = 'admin@pm.demo'
     shop = 'admin@shop.demo'
     mes  = 'admin@admin.com'
     hr   = 'admin@hr.demo'
+    ec   = 'manager@ec.demo'
 }
 
 $routes = & $Php artisan route:list --json 2>$null | ConvertFrom-Json

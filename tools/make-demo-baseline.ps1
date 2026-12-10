@@ -1,7 +1,7 @@
 # 生成"演示数据基线快照"（S23）
 #
 # 用法：pwwsh tools\make-demo-baseline.ps1
-# 产物：database\demo-baseline\{erp,pm,shop,mes,hr}.sqlite —— 空库 → 全量迁移 → 种子，
+# 产物：database\demo-baseline\{erp,pm,shop,mes,hr,ec}.sqlite —— 空库 → 全量迁移 → 种子，
 #       与线上每日零点复位所用文件完全同源。portal 库不生成（官网线索要保留）。
 # 注意：本脚本不会碰 database\{erp,pm,...}.sqlite 现有库，只写 demo-baseline 子目录。
 
@@ -16,7 +16,8 @@ $targets = @(
     @{ Code = 'pm';   Path = 'app/Modules/Pm/Database/Migrations';   Seeder = 'App\Modules\Pm\Database\Seeders\DatabaseSeeder';   Extra = @() },
     @{ Code = 'shop'; Path = 'app/Modules/Shop/Database/Migrations'; Seeder = 'App\Modules\Shop\Database\Seeders\DatabaseSeeder'; Extra = @('App\Modules\Shop\Database\Seeders\DemoDataSeeder', 'App\Modules\Shop\Database\Seeders\AiSeeder') },
     @{ Code = 'mes';  Path = 'app/Modules/Mes/Database/Migrations';  Seeder = 'App\Modules\Mes\Database\Seeders\DatabaseSeeder';  Extra = @() },
-    @{ Code = 'hr';   Path = 'app/Modules/Hr/Database/Migrations';   Seeder = 'App\Modules\Hr\Database\Seeders\DatabaseSeeder';   Extra = @() }
+    @{ Code = 'hr';   Path = 'app/Modules/Hr/Database/Migrations';   Seeder = 'App\Modules\Hr\Database\Seeders\DatabaseSeeder';   Extra = @() },
+    @{ Code = 'ec';   Path = 'app/Modules/Ec/Database/Migrations';   Seeder = 'App\Modules\Ec\Database\Seeders\DatabaseSeeder';   Extra = @() }
 )
 
 New-Item -ItemType Directory -Path $outDir -Force | Out-Null
@@ -54,4 +55,4 @@ foreach ($t in $targets) {
     Remove-Item -Path ("env:" + $envKey)
 }
 
-Say '完成。上传前请确认 database\demo-baseline 下五个文件齐全。'
+Say '完成。上传前请确认 database\demo-baseline 下六个文件齐全。'

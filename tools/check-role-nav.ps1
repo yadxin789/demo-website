@@ -9,10 +9,10 @@ param(
 
 Set-Location 'E:\demo-website'
 
-$fields = @{ erp = 'account'; pm = 'username'; shop = 'username'; mes = 'account'; hr = 'account' }
-$landings = @{ erp = '/erp/home'; pm = '/pm/dashboard'; shop = '/shop/dashboard'; mes = '/mes/dashboard'; hr = '/hr/dashboard' }
+$fields = @{ erp = 'account'; pm = 'username'; shop = 'username'; mes = 'account'; hr = 'account'; ec = 'account' }
+$landings = @{ erp = '/erp/home'; pm = '/pm/dashboard'; shop = '/shop/dashboard'; mes = '/mes/dashboard'; hr = '/hr/dashboard'; ec = '/ec/dashboard' }
 
-$targets = if ($Product) { @($Product) } else { @('erp', 'pm', 'shop', 'mes', 'hr') }
+$targets = if ($Product) { @($Product) } else { @('erp', 'pm', 'shop', 'mes', 'hr', 'ec') }
 $total = 0
 $empty = @()
 

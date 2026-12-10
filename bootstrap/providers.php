@@ -14,4 +14,5 @@ return [
     App\Modules\Shop\Providers\ShopServiceProvider::class,
     App\Modules\Mes\Providers\MesServiceProvider::class,
     App\Modules\Hr\Providers\HrServiceProvider::class,
+    App\Modules\Ec\Providers\EcServiceProvider::class,
 ];

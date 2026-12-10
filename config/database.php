@@ -116,6 +116,17 @@ return [
             'transaction_mode' => 'DEFERRED',
         ],
 
+        'ec' => [
+            'driver' => 'sqlite',
+            'database' => database_path(env('EC_DB_DATABASE', 'ec.sqlite')),
+            'prefix' => '',
+            'foreign_key_constraints' => true,
+            'busy_timeout' => 5000,
+            'journal_mode' => 'WAL',
+            'synchronous' => 'NORMAL',
+            'transaction_mode' => 'DEFERRED',
+        ],
+
         // 门户兼容库：仅用于清理旧版 leads 表；本站不保存访客留言或预约信息。
         'portal' => [
             'driver' => 'sqlite',

@@ -5,8 +5,8 @@
 #          pwsh tools\check-http.ps1 -Port 8190
 #
 #  验收项：
-#    1) 门户首页 200 且有 5 张产品卡、/about 200
-#    2) 五产品登录页 200，登录成功后进入各自首页且 200
+#    1) 门户首页 200 且有 6 张产品卡、/about 200
+#    2) 六产品登录页 200，登录成功后进入各自首页且 200
 #    3) 每个产品按 route:list 自动抽样 6 条真实业务路由（已登录）全 200
 #    4) guard 交叉：登录 shop 后访问 /erp/home 必须落回 /erp/login（不串号）
 #    5) 五产品错误页命中各自品牌
@@ -63,7 +63,7 @@ Write-Output "[1] 门户与登录页"
 $pageHome = Invoke-WebRequest ($base + '/') -UseBasicParsing -SkipHttpErrorCheck -TimeoutSec 15
 if ($pageHome.StatusCode -eq 200) { Ok '门户 / 200' "len=$($pageHome.Content.Length)" } else { No '门户 /' "code=$($pageHome.StatusCode)" }
 $cardCount = ([regex]::Matches($pageHome.Content, 'class="p-card"')).Count
-if ($cardCount -eq 5) { Ok '门户 5 张产品卡' } else { No '门户产品卡数量' "count=$cardCount" }
+if ($cardCount -eq 6) { Ok '门户 6 张产品卡' } else { No '门户产品卡数量' "count=$cardCount" }
 $about = Invoke-WebRequest ($base + '/about') -UseBasicParsing -SkipHttpErrorCheck -TimeoutSec 15
 if ($about.StatusCode -eq 200 -and $about.Content.Contains('关于')) { Ok '/about 200' } else { No '/about' "code=$($about.StatusCode)" }
 
@@ -72,7 +72,8 @@ foreach ($p in @(@{n = 'erp'; lp = '/erp/login'; f = 'account'; a = 'admin'; dp 
                  @{n = 'pm'; lp = '/pm/login'; f = 'username'; a = 'admin'; dp = '/pm/dashboard' },
                  @{n = 'shop'; lp = '/shop/login'; f = 'username'; a = 'admin'; dp = '/shop/dashboard' },
                  @{n = 'mes'; lp = '/mes/login'; f = 'account'; a = 'admin@admin.com'; dp = '/mes/dashboard' },
-                 @{n = 'hr'; lp = '/hr/login'; f = 'account'; a = 'admin@hr.demo'; dp = '/hr/dashboard' })) {
+                 @{n = 'hr'; lp = '/hr/login'; f = 'account'; a = 'admin@hr.demo'; dp = '/hr/dashboard' },
+                 @{n = 'ec'; lp = '/ec/login'; f = 'account'; a = 'manager@ec.demo'; dp = '/ec/dashboard' })) {
     $lp = Invoke-WebRequest ($base + $p.lp) -UseBasicParsing -SkipHttpErrorCheck -TimeoutSec 15
     if ($lp.StatusCode -eq 200) { Ok ("{0} 登录页 200" -f $p.n) } else { No ("{0} 登录页" -f $p.n) "code=$($lp.StatusCode)" }
     $s = Login $p.n $p.lp $p.f $p.a $p.dp
@@ -81,7 +82,7 @@ foreach ($p in @(@{n = 'erp'; lp = '/erp/login'; f = 'account'; a = 'admin'; dp 
 
 Write-Output ""
 Write-Output "[2] 未登录拦截（应跟随重定向落到各自登录页）"
-foreach ($u in @('/erp/home', '/pm/dashboard', '/shop/dashboard', '/mes/dashboard', '/hr/dashboard')) {
+foreach ($u in @('/erp/home', '/pm/dashboard', '/shop/dashboard', '/mes/dashboard', '/hr/dashboard', '/ec/dashboard')) {
     $r = Invoke-WebRequest ($base + $u) -UseBasicParsing -SkipHttpErrorCheck -TimeoutSec 15 -MaximumRedirection 5
     $final = ''
     if ($r.BaseResponse) { $final = $r.BaseResponse.RequestMessage.RequestUri.AbsolutePath }
@@ -143,7 +144,7 @@ if ($sessions.ContainsKey('shop')) {
 Write-Output ""
 Write-Output "[5] 错误页品牌"
 # 这一步用 curl：Invoke-WebRequest 对 404 + 大 HTML 在 artisan serve 单进程下偶发挂死
-foreach ($x in @(@{u = '/erp/nope'; b = '恒创' }, @{u = '/pm/nope'; b = '智软' }, @{u = '/shop/nope'; b = '线下网点SHOP' }, @{u = '/mes/nope'; b = '精工' }, @{u = '/hr/nope'; b = '华瑞' }, @{u = '/nosuch'; b = '返回产品列表' })) {
+foreach ($x in @(@{u = '/erp/nope'; b = '恒创' }, @{u = '/pm/nope'; b = '智软' }, @{u = '/shop/nope'; b = '线下网点SHOP' }, @{u = '/mes/nope'; b = '精工' }, @{u = '/hr/nope'; b = '华瑞' }, @{u = '/ec/nope'; b = '多平台电商' }, @{u = '/nosuch'; b = '返回产品列表' })) {
     $f = Join-Path $env:TEMP ('http404-' + ($x.u -replace '/', '_') + '.html')
     $code = & curl.exe -s --max-time 20 -o $f -w '%{http_code}' ($base + $x.u)
     $body = ''
