@@ -142,12 +142,12 @@ EC 与 Shop 都有“商品、库存、订单、供应商/采购”概念，但�
 | EC-05 | 店铺列表 | `ec/shops` | 店铺名、所属平台、授权状态、负责人、最近同步、库存/订单概况 | `shop.view` |
 | EC-06 | 店铺新建/编辑 | `ec/shops/{id}/edit` | 店铺档案、联系方式、经营状态、备注 | `shop.manage` |
 | EC-07 | 店铺详情 | `ec/shops/{id}` | 店铺概况、订单/库存/售后摘要、凭证状态 | `shop.view` |
-| EC-08 | 店铺凭证 | `ec/shops/{id}/credentials` | App Key/Token 脱敏、过期时间、授权状态；不显示明文 | `shop.manage` |
+| EC-08 | 店铺凭证 | `ec/shops/{id}/credentials` | App Key/Token 脱敏、过期时间、授权状态；不显示明文 | `credential.view`、`credential.manage` |
 | EC-09 | 商品列表 | `ec/products` | SPU 列表、分类/品牌/平台/店铺筛选、上下架状态、库存与价格汇总 | `product.view` |
-| EC-10 | 商品新建/编辑 | `ec/products/{id}/edit` | 基本信息、品牌、分类、图片、规格说明 | `product.manage` |
+| EC-10 | 商品新建/编辑 | `ec/products/{id}/edit` | 基本信息、品牌、分类、图片、规格说明 | `product.master.manage` |
 | EC-11 | 商品详情 | `ec/products/{id}` | SPU、SKU 表、图片、平台映射、上架记录 | `product.view` |
-| EC-12 | SKU 管理 | `ec/products/{id}/skus` | SKU 编码、条码、规格、成本价、售价、重量、库存汇总 | `product.manage` |
-| EC-13 | 平台映射/上架记录 | `ec/products/{id}/listings` | 平台 SKU、链接、发布状态、发布时间、同步状态 | `product.publish` |
+| EC-12 | SKU 管理 | `ec/products/{id}/skus` | SKU 编码、条码、规格、成本价、售价、重量、库存汇总 | `product.master.manage` |
+| EC-13 | 平台映射/上架记录 | `ec/products/{id}/listings` | 平台 SKU、链接、发布状态、发布时间、同步状态 | `product.view`、`product.listing.manage`、`product.publish` |
 | EC-14 | 订单列表 | `ec/orders` | 平台单号、店铺、买家、金额、状态、下单时间、售后标记、异常标记 | `order.view` |
 | EC-15 | 订单详情 | `ec/orders/{id}` | 明细、收货地址、支付记录、状态时间线、备注、关联售后 | `order.view` |
 | EC-16 | 履约发货 | `ec/orders/{id}/fulfillment` | 仓库、商品数量、物流公司、运单号、发货操作与操作人 | `order.ship` |
@@ -156,10 +156,10 @@ EC 与 Shop 都有“商品、库存、订单、供应商/采购”概念，但�
 | EC-19 | 售后详情/处理 | `ec/after-sales/{id}` | 售后明细、凭证说明、审核通过/拒绝、退款/退货/换货进度 | `aftersale.process` |
 | EC-20 | 库存列表 | `ec/inventory` | SKU、仓库、可用/预留/在途/预警上下限、最近变动 | `inventory.view` |
 | EC-21 | 库存单据 | `ec/inventory/documents` | 入库、出库、调拨、盘点单据列表与状态 | `inventory.view` |
-| EC-22 | 库存单据详情 | `ec/inventory/documents/{id}` | 单据明细、流水、操作人、审核状态 | `inventory.manage` |
+| EC-22 | 库存单据详情 | `ec/inventory/documents/{id}` | 单据明细、流水、操作人、审核状态 | `inventory.document.manage` |
 | EC-23 | 仓库列表 | `ec/warehouses` | 仓库名、地址、负责人、库存 SKU 数、库存金额汇总 | `inventory.view` |
 | EC-24 | 库存预警 | `ec/inventory/warnings` | 低于安全库存、临期/滞销提示（演示静态阈值） | `inventory.view` |
-| EC-25 | 库存同步日志 | `ec/inventory/sync-logs` | 店铺/SKU、同步方向、数量、状态、时间、消息 | `inventory.sync` |
+| EC-25 | 库存同步日志 | `ec/inventory/sync-logs` | 店铺/SKU、同步方向、数量、状态、时间、消息 | `inventory.sync.view` |
 | EC-26 | 客户列表 | `ec/customers` | 昵称、会员分组、累计订单、累计金额、最近下单 | `customer.view` |
 | EC-27 | 客户分组 | `ec/customers/groups` | 分组名、人数、规则说明（演示静态标签） | `customer.manage` |
 | EC-28 | 财务流水 | `ec/finance/transactions` | 收支类型、店铺、订单/结算单号、金额、渠道、时间 | `finance.view` |
@@ -168,7 +168,7 @@ EC 与 Shop 都有“商品、库存、订单、供应商/采购”概念，但�
 | EC-31 | 销售报表 | `ec/reports/sales` | 按日/平台/店铺销售趋势与排行，Chart.js | `report.view` |
 | EC-32 | 商品与库存报表 | `ec/reports/products` | 商品销量排行、库存周转、滞销/预警 SKU | `report.view` |
 | EC-33 | 售后与时效报表 | `ec/reports/aftersale` | 售后率、退款金额、发货时效、异常订单占比 | `report.view` |
-| EC-34 | 同步任务与日志 | `ec/integration/sync` | 同步对象（订单/商品/库存）、触发方式、状态、耗时、日志明细 | `integration.view` |
+| EC-34 | 同步任务与日志 | `ec/integration/sync` | 同步对象（订单/商品/库存）、触发方式、状态、耗时、日志明细 | `integration.view`、`integration.sync` |
 
 系统管理类页面（用户、角色、部门、岗位、审计、通知、参数、备份）优先复用统一后台 `SystemConsoleController` 与共享视图；EC 只提供本库的数据适配，不另做一套系统管理皮肤。
 
@@ -193,10 +193,10 @@ EC 与 Shop 都有“商品、库存、订单、供应商/采购”概念，但�
 
 | 表 | 说明 |
 |---|---|
-| `users` | EC 演示用户：邮箱/用户名、密码、姓名、部门、岗位、状态、主角色、头像 |
-| `departments` | 部门：总部、平台运营、店铺运营、客服、仓储、财务、数据分析 |
-| `positions` | 岗位：主管、运营、客服、仓储专员、财务、分析员、审计只读等 |
-| `roles` / `permissions` / `model_has_roles` / `model_has_permissions` / `role_has_permissions` | Spatie 标准权限表，Guard `ec` |
+| `users` | EC 演示用户：邮箱/用户名、密码、姓名、部门外键、岗位外键、状态、头像；角色由岗位派生，不单独维护用户角色 |
+| `departments` | 10 个部门：信息部、运营中心、店铺运营部、商品部、集成运营部、客服部、仓储部、财务部、数据分析部、审计合规部；仓储主管与履约专员同属仓储部 |
+| `positions` | 11 个岗位，与角色一一对应：岗位编码 `code` 与角色编码相同，`role_code` 唯一绑定角色；含名称、部门、职责说明、状态、菜单/权限派生依据 |
+| `roles` / `permissions` / `model_has_roles` / `model_has_permissions` / `role_has_permissions` | Spatie 标准权限表，Guard `ec`；业务角色与岗位编码一致，系统管理员除外按 `system_admin` 命名 |
 
 **B. 平台与店铺（5 张）**
 
@@ -334,50 +334,123 @@ public/assets/ec/
 
 ---
 
-## 第 5 章｜权限、角色与演示账号
+## 第 5 章｜岗位、角色、权限与演示账号
 
-### 5.1 权限分组建议
+### 5.1 设计原则（对齐现有五系统定调）
 
-| 分组 | 权限点 |
-|---|---|
-| 工作台 | `dashboard.view` |
-| 平台店铺 | `platform.view`、`shop.view`、`shop.manage` |
-| 商品 | `product.view`、`product.manage`、`product.publish` |
-| 订单履约 | `order.view`、`order.ship` |
-| 售后 | `aftersale.view`、`aftersale.process` |
-| 库存 | `inventory.view`、`inventory.manage`、`inventory.sync` |
-| 客户 | `customer.view`、`customer.manage` |
-| 财务 | `finance.view` |
-| 报表 | `report.view` |
-| 集成 | `integration.view` |
-| 系统 | `system.user`、`system.role`、`system.audit`、`system.parameter` |
+1. **岗位与角色一一对应**：`positions.role_code` 唯一绑定一个 Spatie 角色；演示用户挂到岗位，角色由岗位派生，不允许脱离岗位单独勾选业务角色。这一口径对齐 ERP 的 `PositionRoleSeeder`、Shop 的“岗位绑定标准角色”和 MES 的岗位-角色种子。
+2. **只管理本岗位职责相关界面**：菜单、页面、按钮按岗位权限收敛；非本岗职责的业务菜单不渲染，直接访问未授权路由返回 403/404。
+3. **演示账号覆盖全部岗位场景**：每个岗位至少一个演示账号；账号登录后必须能进入本岗首个业务页面，不能建出“有账号无页面”的孤岛账号。
+4. **不存在孤岛页面**：每个菜单/页面权限必须至少授权给一个岗位角色；每个岗位角色必须至少持有一个非共享业务页面。系统用种子清单、路由权限和 Feature 测试三重校验。
+5. **共享域与业务域分离**：`shared.notification`、`shared.profile` 为全员共享；系统管理域只属于系统管理员；其余业务权限按岗位互斥或最小重叠授权。
 
-### 5.2 七个演示角色（MVP）
+### 5.2 权限清单（MVP 共 32 项）
 
-| 角色编码 | 中文名 | 权限口径 |
+| 权限码 | 名称 | 类型 | 覆盖页面 |
+|---|---|---|---|
+| `shared.notification` | 消息通知 | 共享菜单 | 通知中心（全员） |
+| `shared.profile` | 个人资料 | 共享菜单 | 个人资料/头像/密码（全员） |
+| `dashboard.view` | 岗位工作台 | 菜单 | EC-02 |
+| `platform.view` | 平台档案查看 | 菜单 | EC-03、EC-04 |
+| `platform.manage` | 平台档案维护 | 按钮 | EC-03、EC-04 |
+| `shop.view` | 店铺档案查看 | 菜单 | EC-05、EC-07 |
+| `shop.manage` | 店铺档案维护 | 按钮 | EC-06 |
+| `credential.view` | 店铺凭证查看 | 菜单 | EC-08 |
+| `credential.manage` | 店铺凭证维护/授权状态 | 按钮 | EC-08 |
+| `product.view` | 商品查看 | 菜单 | EC-09、EC-11、EC-13 只读 |
+| `product.master.manage` | 商品主数据维护 | 按钮 | EC-10、EC-12 |
+| `product.listing.manage` | 店铺商品与映射维护 | 按钮 | EC-13（查看另需 `product.view`） |
+| `product.publish` | 上架/下架与发布状态 | 按钮 | EC-13 |
+| `order.view` | 订单查看 | 菜单 | EC-14、EC-15、EC-17 |
+| `order.ship` | 履约发货操作 | 按钮 | EC-16 |
+| `aftersale.view` | 售后查看 | 菜单 | EC-18 |
+| `aftersale.process` | 售后处理 | 按钮 | EC-19 |
+| `inventory.view` | 库存查看 | 菜单 | EC-20、EC-21、EC-23、EC-24 |
+| `inventory.document.manage` | 库存单据处理 | 按钮 | EC-22 |
+| `inventory.sync.view` | 库存同步日志查看 | 菜单 | EC-25 |
+| `customer.view` | 客户查看 | 菜单 | EC-26 |
+| `customer.manage` | 客户分组与资料维护 | 按钮 | EC-27 |
+| `finance.view` | 财务台账查看 | 菜单 | EC-28、EC-29、EC-30 |
+| `report.view` | 经营报表只读 | 菜单 | EC-31、EC-32、EC-33 |
+| `integration.view` | 集成同步查看 | 菜单 | EC-34 |
+| `integration.sync` | 触发本地同步 | 按钮 | EC-34 |
+| `system.user.manage` | 用户管理 | 系统菜单 | 统一后台用户页 |
+| `system.role.manage` | 角色权限管理 | 系统菜单 | 统一后台角色页 |
+| `system.position.manage` | 岗位管理 | 系统菜单 | 统一后台岗位页 |
+| `system.department.manage` | 部门管理 | 系统菜单 | 统一后台部门页 |
+| `system.audit.view` | 审计日志只读 | 系统菜单 | 统一后台审计页 |
+| `system.parameter.manage` | 参数与备份管理 | 系统菜单 | 统一后台参数/备份页 |
+
+> 权限类型分 `menu`（侧栏可见）与 `button`（页面内操作）；菜单权限决定页面入口，按钮权限决定操作可见性。未列入清单的动作不开放给任何业务岗位。
+
+### 5.3 岗位、角色与演示账号对应表（11 岗 / 11 账号基线）
+
+基线为每个岗位一个演示账号；实现阶段若某岗位存在多个必须分别走查的操作场景，可在同一岗位角色下增加同岗账号，但不得为覆盖页面而新建无岗位角色或脱离岗位授权。
+
+| 岗位编码 = 角色编码 | 岗位名称 | 所属部门 | 演示账号（密码 `123456`） | 职责边界与可达页面 |
+|---|---|---|---|---|
+| `system_admin` | 系统管理员 | 信息部 | `admin@ec.demo` | 只做用户、角色、岗位、部门、审计、参数与备份；不进入业务单据操作 |
+| `operation_manager` | 运营主管 | 运营中心 | `manager@ec.demo` | 工作台、平台/店铺查看、商品与发布 oversight、订单查看、客户查看、报表、集成同步查看；不维护库存、不受理售后、不维护客户分组、不操作财务单据 |
+| `shop_operator` | 店铺运营 | 店铺运营部 | `shopop@ec.demo` | 店铺档案、店铺商品与平台映射、上架状态、订单查看、客户查看；不改商品主数据、SKU 成本与客户分组 |
+| `product_specialist` | 商品专员 | 商品部 | `product@ec.demo` | 品牌、分类、SPU、SKU、图片等商品主数据维护；查看商品报表；不处理订单、售后与店铺凭证 |
+| `integration_specialist` | 平台接入专员 | 集成运营部 | `integration@ec.demo` | 平台档案、店铺凭证、授权状态、同步任务与日志、库存同步日志；不维护商品主数据、不处理订单与售后 |
+| `customer_service` | 客服专员 | 客服部 | `service@ec.demo` | 订单查看、售后受理与处理、客户资料与分组维护；不改库存、不发货、不碰结算 |
+| `warehouse_manager` | 仓储主管 | 仓储部 | `warehouse@ec.demo` | 库存台账、仓库、库存单据与流水、库存预警、库存同步日志；可查看订单履约上下文；不执行发货按钮以外的订单操作 |
+| `fulfillment_clerk` | 履约专员 | 仓储部 | `fulfillment@ec.demo` | 订单履约发货、出库单据处理、库存查看；不维护商品、客户、财务与售后 |
+| `finance_staff` | 财务专员 | 财务部 | `finance@ec.demo` | 财务流水、店铺对账、平台结算查看；查看订单与售后财务上下文；不编辑业务单据、不发货、不处理售后 |
+| `data_analyst` | 数据分析员 | 数据分析部 | `analyst@ec.demo` | 工作台与三张经营报表；商品、订单、库存、客户、财务均为只读；无任何编辑、发货、处理、同步按钮 |
+| `auditor` | 审计员 | 审计合规部 | `auditor@ec.demo` | 审计日志与操作记录只读；不进入业务菜单、不查看财务台账明细 |
+
+### 5.4 页面 × 岗位覆盖矩阵
+
+岗位代码：`SA` 系统管理员，`OM` 运营主管，`SO` 店铺运营，`PS` 商品专员，`IS` 平台接入，`CS` 客服，`WM` 仓储主管，`FC` 履约专员，`FN` 财务，`DA` 数据分析，`AU` 审计员。
+
+| 页面 | 必备权限 | 可达岗位 |
 |---|---|---|
-| `super_admin` | 超级管理员 | 全部权限 |
-| `operation_manager` | 运营主管 | 工作台、商品、店铺、订单、报表、集成查看与发布 |
-| `shop_operator` | 店铺运营 | 店铺查看、商品维护与映射、订单查看、客户查看 |
-| `customer_service` | 客服专员 | 订单查看、售后受理与处理、客户维护 |
-| `warehouse_clerk` | 仓储履约 | 订单履约、库存查看/单据处理、库存同步 |
-| `finance_staff` | 财务专员 | 财务流水、对账、结算查看 |
-| `data_analyst` | 数据分析只读 | 工作台、报表、商品/库存/订单只读 |
+| EC-01 登录页 | 公开 | 全部 |
+| EC-02 工作台 | `dashboard.view` | OM、SO、PS、IS、CS、WM、FC、FN、DA |
+| EC-03 平台列表 | `platform.view` | OM、IS |
+| EC-04 平台详情 | `platform.view` | OM、IS |
+| EC-05 店铺列表 | `shop.view` | OM、SO、IS |
+| EC-06 店铺编辑 | `shop.manage` | OM、SO |
+| EC-07 店铺详情 | `shop.view` | OM、SO、IS |
+| EC-08 店铺凭证 | `credential.view` / `credential.manage` | IS |
+| EC-09 商品列表 | `product.view` | OM、SO、PS、DA |
+| EC-10 商品编辑 | `product.master.manage` | PS |
+| EC-11 商品详情 | `product.view` | OM、SO、PS、DA |
+| EC-12 SKU 管理 | `product.master.manage` | PS |
+| EC-13 映射/上架记录 | `product.view` / `product.listing.manage` / `product.publish` | OM、SO、PS（只读）、IS（状态只读） |
+| EC-14 订单列表 | `order.view` | OM、SO、CS、WM、FC、FN、DA |
+| EC-15 订单详情 | `order.view` | OM、SO、CS、WM、FC、FN、DA |
+| EC-16 履约发货 | `order.view` + `order.ship` | WM（ oversight 查看）、FC（操作发货） |
+| EC-17 异常订单 | `order.view` | OM、SO、CS、WM、DA |
+| EC-18 售后列表 | `aftersale.view` | CS、FN（退款/结算上下文只读） |
+| EC-19 售后处理 | `aftersale.process` | CS |
+| EC-20 库存列表 | `inventory.view` | WM、FC、DA |
+| EC-21 库存单据 | `inventory.view` | WM、FC |
+| EC-22 单据详情 | `inventory.document.manage` | WM、FC |
+| EC-23 仓库列表 | `inventory.view` | WM |
+| EC-24 库存预警 | `inventory.view` | WM、DA |
+| EC-25 库存同步日志 | `inventory.sync.view` | IS、WM |
+| EC-26 客户列表 | `customer.view` | OM、SO、CS、DA |
+| EC-27 客户分组 | `customer.manage` | CS |
+| EC-28 财务流水 | `finance.view` | FN |
+| EC-29 店铺对账 | `finance.view` | FN |
+| EC-30 平台结算 | `finance.view` | FN |
+| EC-31 销售报表 | `report.view` | OM、DA |
+| EC-32 商品与库存报表 | `report.view` | OM、PS、WM、DA |
+| EC-33 售后与时效报表 | `report.view` | OM、CS、DA |
+| EC-34 同步任务与日志 | `integration.view` / `integration.sync` | IS（操作）、OM（只读） |
+| 系统用户/角色/岗位/部门 | `system.user.manage`、`system.role.manage`、`system.position.manage`、`system.department.manage` | SA |
+| 审计日志 | `system.audit.view` | SA、AU |
+| 参数与备份 | `system.parameter.manage` | SA |
 
-审计员角色 P2 并入 `super_admin` 或只读分析员，不单独建角色。
+### 5.5 孤岛校验与落地方式
 
-### 5.3 演示账号（密码统一 `123456`）
-
-| 登录名 | 角色 | 用途 |
-|---|---|---|
-| `admin@ec.demo` | 超级管理员 | 主走查账号，全部菜单可见 |
-| `operator@ec.demo` | 运营主管 | 商品、店铺、上架、报表走查 |
-| `service@ec.demo` | 客服专员 | 订单与售后走查 |
-| `warehouse@ec.demo` | 仓储履约 | 库存、履约发货走查 |
-| `finance@ec.demo` | 财务专员 | 对账与结算走查 |
-| `analyst@ec.demo` | 数据分析只读 | 只读权限与 403 对照演示 |
-
-账号、角色、权限、部门岗位由 `RbacSeeder` 幂等写入；业务演示数据由 `DemoDataSeeder` 在业务表为空时灌入，重复部署不撞唯一键。
+- **菜单事实源**：EC 侧新增 `config/ec-navigation.php`（或在 `config/ec.php` 内设 `navigation` 节点），按岗位登记“菜单名称 → 路由 → 权限码”；侧栏只渲染当前岗位有权限且路由存在的菜单项，路由缺失时不输出死链接。
+- **种子链路**：`RbacSeeder` 写权限与角色；`OrgDemoSeeder` 写部门、岗位和 `position → role` 映射；`DemoUserSeeder` 为每个岗位建一个账号并按岗位绑定角色；`PositionRoleSeeder` 兜底纠正漏绑角色，口径对齐 ERP。
+- **自动化校验**：测试/巡检遍历三张清单——① 每个权限码至少出现在一个角色授权中；② 每个角色至少绑定一个非共享菜单权限；③ 每个业务路由的权限码至少被一个角色覆盖；不满足即报告“孤岛页面 / 孤岛角色 / 孤岛账号”。
+- **演示走查**：走查脚本逐账号登录，断言：菜单数 ≥ 1、本岗首个业务页面 200、访问未授权业务路由为 403、退出后会话不串号。
 
 ---
 
@@ -386,6 +459,7 @@ public/assets/ec/
 ### 6.1 公司与场景人设
 
 - 演示主体：`云汇多店铺电商（演示）`，总部设在杭州，经营家居百货与小家电的多平台零售。
+- 组织与权限基线：10 个部门、11 个岗位、11 个一一对应的角色、11 个演示账号、32 项权限；每个账号只走本岗职责页面。
 - 平台（3 个）：演示平台 A（综合商城）、演示平台 B（综合商城）、演示平台 C（内容电商小店）；页面显示中性演示名，不出现真实平台 Logo 与商标。
 - 店铺（5 家）：按 2 / 2 / 1 分布在三个平台，覆盖自营店、旗舰店、专营店三类演示口径。
 - 仓库（2 个）：华东仓、华南仓。
@@ -396,8 +470,10 @@ public/assets/ec/
 
 ### 6.2 种子拆分与幂等
 
-- `DatabaseSeeder`：调用用户/部门/岗位/角色权限基线。
-- `RbacSeeder`：角色、权限、角色权限、用户角色绑定，`updateOrCreate` / `sync` 幂等重放；对齐 Shop 部署时必须补放 RbacSeeder 的做法。
+- `DatabaseSeeder`：按顺序调用 `RbacSeeder` → `OrgDemoSeeder` → `DemoUserSeeder` → `DemoDataSeeder`。
+- `RbacSeeder`：权限、角色、角色-权限绑定，`updateOrCreate` / `sync` 幂等重放；Guard 固定 `ec`，对齐 Shop 部署时必须补放 RbacSeeder 的做法。
+- `OrgDemoSeeder`：部门、岗位、岗位-角色映射；`positions.role_code` 与角色编码一一对应，岗位漏绑角色时由兜底逻辑补齐并记录。
+- `DemoUserSeeder`：为 11 个岗位各建一个演示账号，账号只挂岗位、角色从岗位派生；不允许直接给用户单独勾选业务角色。
 - `DemoDataSeeder`：仅在商品表为空时灌入业务数据；订单号、SKU、平台单号使用固定前缀 + 序列，便于测试断言与重置。
 - 演示数据重置口径与现有五系统一致：清库后 `migrate --seed` 或部署脚本 `demo` 模式补灌；每日复位基线备份需把 `ec.sqlite` 纳入基线副本。
 
@@ -428,9 +504,9 @@ public/assets/ec/
 | 11 | `resources/views/portal/home.blade.php` | 将“五套系统”等硬编码文案改为按产品数量渲染；预留席位公式改为 `count($products)` 口径；首页产品列表自动包含 EC |
 | 12 | `deploy/deploy.sh` | `PRODUCTS` 增加 `ec`，`TITLE` 映射 `Ec`；迁移路径 `app/Modules/Ec/Database/Migrations`；补放 Ec RbacSeeder；`demo` 模式条件补灌 Ec DemoDataSeeder；六库权限口径覆盖 `ec.sqlite` |
 | 13 | `tools/smoke-online.ps1` | 增加门户首页 EC 标题命中、`/ec/` 与 `/ec/login` 检查 |
-| 14 | `tools/check-walkthrough.ps1` | 增加 EC 走查行：账号 `admin@ec.demo`、首页 `ec/dashboard`、标题、卡片关键词 |
+| 14 | `tools/check-walkthrough.ps1` | 增加 EC 走查：`admin@ec.demo` 主链路，以及 11 个岗位账号逐账号登录、菜单非空、本岗首个业务页面 200、未授权路由 403 的覆盖检查 |
 | 15 | `tools/check-http.ps1` | 404 品牌位增加 EC 品牌词；路由抽样纳入 EC 真实业务路由；Guard 交叉隔离增加 EC 用例 |
-| 16 | 测试 | 新增 `Tests\Feature\Ec\`：登录、看板 200、权限 403、Guard 交叉、订单状态流转、库存扣减、种子幂等 |
+| 16 | 测试 | 新增 `Tests\Feature\Ec\`：登录、看板 200、权限 403、岗位-角色映射、页面×岗位覆盖矩阵、孤岛角色/页面/账号校验、Guard 交叉、订单状态流转、库存扣减、种子幂等 |
 | 17 | 文档 | 更新 README/规划书索引、任务清单、部署说明；本规划书作为 EC 实现基线 |
 
 ---
@@ -454,7 +530,7 @@ public/assets/ec/
 
 ### Sprint 1（P0：可登录、可走通骨架）
 
-- 模块骨架、配置接线、Provider、Guard、连接、Spatie 权限与七个角色、演示用户/部门/岗位。
+- 模块骨架、配置接线、Provider、Guard、连接、Spatie 权限、11 个岗位-角色对应关系与 11 个演示账号；菜单事实源与孤岛页面校验同步落地。
 - 工作台、平台/店铺档案、商品 SPU/SKU/品牌/分类/图片、基础订单列表与详情。
 - 本地演示种子、门户第六张卡片、预览页、登录与退出、统一后台适配。
 - 部署脚本、迁移/种子、冒烟与走查脚本纳入 EC；Feature 测试通过。
@@ -483,7 +559,7 @@ public/assets/ec/
 - 页面：MVP 34 页，主要页面 200；P0 至少 12 页可走通。
 - 数据表：MVP 约 38 张；P0 落地身份权限 + 平台店铺 + 商品 + 订单所需子集。
 - 路由：约 48 条；P0 约 20 条。
-- 测试：登录/权限/隔离/状态机/库存/种子幂等至少 10 个 Feature 用例。
+- 测试：登录/权限/隔离/岗位角色映射/页面覆盖矩阵/状态机/库存/种子幂等至少 14 个 Feature 用例。
 - 离线：页面 0 个公网 CDN 请求；图表与控件全部本地资源。
 
 ---
@@ -493,15 +569,18 @@ public/assets/ec/
 - **EC-01 门户接入**：首页出现第六张 EC 卡片；`/ec/preview` 200，标题、适合谁、登录入口完整；`enabled=false` 时卡片与预览/业务路由自动 404。
 - **EC-02 库隔离**：`ec.sqlite` 独立存在；所有 EC 模型走 `ec` 连接；测试与代码评审确认无跨库 join。
 - **EC-03 登录隔离**：EC 登录态不能进入其他五个系统后台；其他系统登录态不能进入 EC 后台；退出 EC 只清除 EC 会话。
-- **EC-04 权限隔离**：Spatie 角色权限 `guard_name=ec`；只读角色访问管理动作返回 403；菜单按权限收敛。
+- **EC-04 权限隔离**：Spatie 角色权限 `guard_name=ec`；用户挂岗位、角色由岗位派生；只读角色访问管理动作返回 403；菜单按岗位权限收敛。
 - **EC-05 离线一致**：CSS/JS/字体/图表库全部来自 `public/assets/ec` 或 `public/assets/shared`；无 CDN、无未构建 Vite 依赖。
 - **EC-06 样式一致**：布局、侧栏、顶栏、表格、表单、按钮、分页、空状态与现有五系统同一套外壳；主题色通过 CSS 变量生效；移动端抽屉与表格滚动可用。
 - **EC-07 主链路可走通**：第 8 章 10 步在演示数据上无报错；订单可付款待发货 → 发货 → 完成；售后可流转；库存预留与扣减一致。
-- **EC-08 种子幂等**：重复执行 RbacSeeder/DemoDataSeeder 不产生重复角色、权限、用户绑定或业务唯一键冲突；空库与已有库两种部署路径都通过。
+- **EC-08 种子幂等**：重复执行 RbacSeeder/OrgDemoSeeder/DemoUserSeeder/DemoDataSeeder 不产生重复角色、权限、岗位-角色映射、用户绑定或业务唯一键冲突；空库与已有库两种部署路径都通过。
 - **EC-09 部署一致**：`deploy.sh` 纳入 EC；迁移、种子、缓存重建、目录属主与 SQLite 权限、FPM/Nginx 重载在服务器一次跑通；线上 `/ec/` 与看板 200。
 - **EC-10 冒烟全绿**：门户、预览、登录、看板、订单/商品/库存核心页面、404 品牌位、Guard 交叉隔离在 `check-http` 与 `check-walkthrough` 中通过。
 - **EC-11 无外部依赖**：演示同步与平台适配返回本地模拟数据；代码与配置中不出现真实平台密钥、真实 OAuth 地址或公网请求。
 - **EC-12 可维护性**：产品名称、主题色、连接、Guard、资产路径只在 `config/products.php` 与 `config/ec.php` 配置；业务代码不硬编码这些信息。
+- **EC-13 岗位-角色一一对应**：`positions.code` 与角色编码相同，`positions.role_code` 唯一绑定一个角色；种子与测试断言不存在无角色岗位、无岗位角色或脱离岗位的用户角色绑定。
+- **EC-14 无孤岛页面**：每个业务页面/权限码至少授权给一个岗位角色；每个岗位角色至少持有一个非共享菜单页面；自动化校验覆盖路由权限清单、角色授权矩阵和菜单配置，未覆盖项必须在报告中列出且不得进入演示站。
+- **EC-15 演示账号全覆盖**：11 个演示账号分别覆盖 11 个岗位；逐账号登录后菜单数 ≥ 1、本岗首个业务页面返回 200、未授权业务路由返回 403；不得存在有账号无页面或有页面无账号可走查的情况。
 
 ---
 
