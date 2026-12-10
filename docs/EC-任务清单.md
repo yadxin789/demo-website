@@ -70,8 +70,9 @@
 
 ## 本地验证记录
 
-- 本地测试命令：`php artisan test`；结果：7 passed，142 assertions。
+- 本地测试命令：`php artisan test`；结果：9 passed，149 assertions。
 - 本地与服务器角色巡检：`php artisan demo:role:audit`，六产品启用账号均绑定有效角色。
 - 服务器部署自检：六产品 SQLite 可读，EC 40 张表，路由总数 1367，`/` 与六个登录页均 200。
-- 线上验收：门户命中“多平台电商统一管理”；`/ec/`、`/ec/login`、`/ec/dashboard`、Bootstrap/Font Awesome/EC CSS/JS 资源均 200。
+- 线上验收：门户命中“多平台电商统一管理”；`/ec/`、`/ec/login`、`/ec/dashboard`、Bootstrap/Font Awesome/EC CSS/JS 资源均 200；运营主管落工作台，系统管理员与审计员落统一后台，均无重定向循环。
+- 修复记录：生产默认数据库连接为 `erp`，Spatie 角色/权限关系若跟随默认连接会误读 ERP 库；EC 权限校验已改为直查 `ec` 连接的角色、权限与关联表，并补充默认连接为 `erp` 时的回归测试。
 - 说明：HTTP 冒烟中 MES 登录落点、部分历史 404 品牌命中为既有脚本/基线口径问题；本次 EC 登录、工作台、订单、客户、财务、报表、集成与 Guard 隔离链路通过。
