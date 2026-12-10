@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>登录 - {{ config('products.products.ec.label') }}</title>
     <link rel="icon" href="{{ asset(config('ec.assets.favicon')) }}">
-    <link rel="stylesheet" href="{{ asset('assets/ec/vendor/bootstrap/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/ec/vendor/bootstrap/css/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/ec/vendor/fontawesome/css/all.min.css') }}">
     <link rel="stylesheet" href="{{ asset(config('ec.assets.css')) }}">
 </head>

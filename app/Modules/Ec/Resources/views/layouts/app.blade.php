@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ config('products.products.ec.label') }} - {{ config('app.name') }}</title>
     <link rel="icon" href="{{ asset(config('ec.assets.favicon')) }}">
-    <link rel="stylesheet" href="{{ asset('assets/ec/vendor/bootstrap/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/ec/vendor/bootstrap/css/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/ec/vendor/fontawesome/css/all.min.css') }}">
     <link rel="stylesheet" href="{{ asset(config('ec.assets.css')) }}">
     @stack('styles')
@@ -77,7 +77,7 @@
         </section>
     </main>
 </div>
-<script src="{{ asset('assets/ec/vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ asset('assets/ec/vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ asset(config('ec.assets.js')) }}"></script>
 @stack('scripts')
 </body>

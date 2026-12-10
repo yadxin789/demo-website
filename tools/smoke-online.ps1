@@ -25,7 +25,7 @@ $paths = @(
     @{p = '/shop/login'; n = @('邮箱或用户名') },
     @{p = '/mes/login'; n = @('邮箱或用户名') },
     @{p = '/hr/login'; n = @('邮箱或用户名') },
-    @{p = '/ec/login'; n = @('邮箱或用户名') }
+    @{p = '/ec/login'; n = @('账号 / 邮箱') }
 )
 
 $homeBody = ''
