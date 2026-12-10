@@ -14,7 +14,7 @@ class InventoryController extends Controller
             ->join('product_skus', 'product_skus.id', '=', 'inventories.sku_id')
             ->join('warehouses', 'warehouses.id', '=', 'inventories.warehouse_id')
             ->select('inventories.*', 'product_skus.sku_code', 'warehouses.name AS warehouse_name')
-            ->orderBy('inventories.id')->get();
+            ->orderBy('inventories.id')->paginate(10);
 
         return $this->resourceIndex('库存台账', [
             ['key' => 'sku_code', 'label' => 'SKU'], ['key' => 'warehouse_name', 'label' => '仓库'],
@@ -27,7 +27,7 @@ class InventoryController extends Controller
     {
         $rows = $this->db()->table('inventory_documents')
             ->join('warehouses', 'warehouses.id', '=', 'inventory_documents.warehouse_id')
-            ->select('inventory_documents.*', 'warehouses.name AS warehouse_name')->get();
+            ->select('inventory_documents.*', 'warehouses.name AS warehouse_name')->paginate(10);
         return $this->resourceIndex('库存单据', [
             ['key' => 'code', 'label' => '单号'], ['key' => 'type', 'label' => '类型'],
             ['key' => 'warehouse_name', 'label' => '仓库'], ['key' => 'status', 'label' => '状态'],
@@ -52,7 +52,7 @@ class InventoryController extends Controller
 
     public function warehouses(): View
     {
-        $rows = $this->db()->table('warehouses')->get();
+        $rows = $this->db()->table('warehouses')->paginate(10);
         return $this->resourceIndex('仓库列表', [
             ['key' => 'code', 'label' => '编码'], ['key' => 'name', 'label' => '仓库'],
             ['key' => 'manager', 'label' => '负责人'], ['key' => 'status', 'label' => '状态'],
@@ -65,7 +65,7 @@ class InventoryController extends Controller
             ->join('product_skus', 'product_skus.id', '=', 'inventories.sku_id')
             ->join('warehouses', 'warehouses.id', '=', 'inventories.warehouse_id')
             ->whereColumn('available_qty', '<', 'safety_min')
-            ->select('inventories.*', 'product_skus.sku_code', 'warehouses.name AS warehouse_name')->get();
+            ->select('inventories.*', 'product_skus.sku_code', 'warehouses.name AS warehouse_name')->paginate(10);
 
         return $this->resourceIndex('库存预警', [
             ['key' => 'sku_code', 'label' => 'SKU'], ['key' => 'warehouse_name', 'label' => '仓库'],
@@ -77,7 +77,7 @@ class InventoryController extends Controller
     {
         $rows = $this->db()->table('inventory_sync_logs')
             ->join('shops', 'shops.id', '=', 'inventory_sync_logs.shop_id')
-            ->select('inventory_sync_logs.*', 'shops.name AS shop_name')->orderBy('id', 'desc')->get();
+            ->select('inventory_sync_logs.*', 'shops.name AS shop_name')->orderBy('id', 'desc')->paginate(10);
 
         return $this->resourceIndex('库存同步日志', [
             ['key' => 'shop_name', 'label' => '店铺'], ['key' => 'direction', 'label' => '方向'],

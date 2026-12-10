@@ -13,7 +13,7 @@ class AftersaleController extends Controller
     public function index(): View
     {
         $rows = $this->db()->table('after_sales')->join('platform_orders', 'platform_orders.id', '=', 'after_sales.order_id')
-            ->select('after_sales.*', 'platform_orders.order_no')->orderBy('after_sales.id', 'desc')->get();
+            ->select('after_sales.*', 'platform_orders.order_no')->orderBy('after_sales.id', 'desc')->paginate(10);
 
         return $this->resourceIndex('售后列表', [
             ['key' => 'code', 'label' => '售后单号'], ['key' => 'order_no', 'label' => '原订单'],

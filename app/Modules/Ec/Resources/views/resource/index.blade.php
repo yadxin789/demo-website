@@ -22,11 +22,14 @@
                         <td>{{ data_get($row, $column['key']) ?: '—' }}</td>
                     @endforeach
                     <td class="text-end">
-                        @if (! empty($detailRoute) && isset($row->id))
-                            <a class="btn btn-sm btn-primary" href="{{ route($detailRoute, $row->id) }}">查看</a>
-                        @else
-                            <span class="text-muted">—</span>
-                        @endif
+                        <div class="d-inline-flex gap-2 justify-content-end">
+                            @if (! empty($detailRoute) && isset($row->id))
+                                <a class="btn btn-sm btn-primary" href="{{ route($detailRoute, $row->id) }}">查看</a>
+                            @endif
+                            @if (! empty($editRoute) && isset($row->id))
+                                <a class="btn btn-sm btn-outline-secondary" href="{{ route($editRoute, $row->id) }}">编辑</a>
+                            @endif
+                        </div>
                     </td>
                 </tr>
             @empty
@@ -35,5 +38,10 @@
             </tbody>
         </table>
     </div>
+    @if (method_exists($rows, 'links'))
+        <div class="card-footer bg-white border-top-0">
+            {{ $rows->links() }}
+        </div>
+    @endif
 </div>
 @endsection

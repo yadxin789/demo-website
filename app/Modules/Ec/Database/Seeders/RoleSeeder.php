@@ -29,6 +29,7 @@ class RoleSeeder extends Seeder
         'system_admin' => [
             'system.user.manage', 'system.role.manage', 'system.position.manage',
             'system.department.manage', 'system.audit.view', 'system.parameter.manage',
+            'platform.view', 'platform.manage',
             'shared.notification', 'shared.profile',
         ],
         'operation_manager' => [

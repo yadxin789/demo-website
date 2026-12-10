@@ -12,7 +12,7 @@ class CustomerController extends Controller
     {
         $rows = $this->db()->table('customers')
             ->leftJoin('customer_groups', 'customer_groups.id', '=', 'customers.group_id')
-            ->select('customers.*', 'customer_groups.name AS group_name')->get();
+            ->select('customers.*', 'customer_groups.name AS group_name')->paginate(10);
 
         return $this->resourceIndex('客户列表', [
             ['key' => 'nickname', 'label' => '客户'], ['key' => 'group_name', 'label' => '分组'],
@@ -23,7 +23,7 @@ class CustomerController extends Controller
 
     public function groups(): View
     {
-        $rows = $this->db()->table('customer_groups')->get();
+        $rows = $this->db()->table('customer_groups')->paginate(10);
         return $this->resourceIndex('客户分组', [
             ['key' => 'code', 'label' => '编码'], ['key' => 'name', 'label' => '分组'],
             ['key' => 'rule', 'label' => '规则'], ['key' => 'remark', 'label' => '备注'],

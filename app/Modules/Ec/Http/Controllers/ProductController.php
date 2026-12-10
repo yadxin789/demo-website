@@ -16,13 +16,13 @@ class ProductController extends Controller
             ->leftJoin('brands', 'brands.id', '=', 'products.brand_id')
             ->leftJoin('categories', 'categories.id', '=', 'products.category_id')
             ->select('products.*', 'brands.name AS brand_name', 'categories.name AS category_name')
-            ->orderBy('products.id')->get();
+            ->orderBy('products.id')->paginate(10);
 
         return $this->resourceIndex('商品列表', [
             ['key' => 'code', 'label' => 'SPU 编码'], ['key' => 'name', 'label' => '商品'],
             ['key' => 'brand_name', 'label' => '品牌'], ['key' => 'category_name', 'label' => '分类'],
             ['key' => 'status', 'label' => '状态'],
-        ], $rows, 'product', 'ec.product.show');
+        ], $rows, 'product', 'ec.product.show', 'ec.product.edit');
     }
 
     public function show(int $id): View

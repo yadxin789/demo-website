@@ -62,7 +62,11 @@ body.ec-shell, body.ec-login-body {
     border-bottom: 1px solid #eee;
 }
 .ec-topbar-title { font-weight: 600; flex: 1; }
-.ec-user { display: flex; align-items: center; gap: 12px; color: #444; }
+.ec-user-menu { display: flex; align-items: center; }
+.ec-user-toggle { border: 0; background: transparent; color: #334155; }
+.ec-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--ec-primary); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
+.user-name { font-size: 13px; font-weight: 600; line-height: 1.2; }
+.user-role { line-height: 1.2; }
 .ec-content { padding: 22px; }
 .ec-page-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; gap: 12px; }
 .ec-page-head h1 { font-size: 22px; margin: 0; }

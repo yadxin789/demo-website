@@ -9,6 +9,7 @@ use App\Modules\Ec\Database\Seeders\DemoUserSeeder;
 use App\Modules\Ec\Database\Seeders\OrgDemoSeeder;
 use App\Modules\Ec\Database\Seeders\PermissionSeeder;
 use App\Modules\Ec\Database\Seeders\RoleSeeder;
+use App\Modules\Ec\Models\Department;
 use App\Modules\Ec\Models\Position;
 use App\Modules\Ec\Models\User;
 use Illuminate\Support\Facades\Auth;
@@ -26,6 +27,11 @@ class MatrixTest extends TestCase
 
         if (DB::connection('ec')->table('users')->count() === 0) {
             $this->seed(DatabaseSeeder::class);
+        } else {
+            $this->seed(PermissionSeeder::class);
+            $this->seed(RoleSeeder::class);
+            $this->seed(OrgDemoSeeder::class);
+            $this->seed(DemoUserSeeder::class);
         }
     }
 
@@ -42,6 +48,9 @@ class MatrixTest extends TestCase
 
         foreach (User::all() as $user) {
             $this->assertNotNull($user->position_id);
+            $this->assertNotNull($user->department_id);
+            $this->assertSame('active', $user->department->status);
+            $this->assertSame('active', $user->position->status);
             $this->assertSame(1, $user->roles->count());
             $this->assertSame($user->position->role_code, $user->roles->first()->name);
         }
@@ -120,6 +129,33 @@ class MatrixTest extends TestCase
         $this->assertTrue(Auth::guard('ec')->check());
         $this->assertTrue(Auth::guard('erp')->guest());
         $this->assertTrue(Auth::guard('shop')->guest());
+    }
+
+    public function test_platform_guide_page_is_authorized_and_shows_presets(): void
+    {
+        $admin = User::where('username', 'admin')->firstOrFail();
+        $this->actingAs($admin, 'ec')
+            ->get(route('ec.platform.guides'))
+            ->assertOk()
+            ->assertSee('淘宝')
+            ->assertSee('京东')
+            ->assertSee('亚马逊');
+
+        $service = User::where('username', 'service')->firstOrFail();
+        $this->actingAs($service, 'ec')
+            ->get(route('ec.platform.guides'))
+            ->assertRedirect(route('ec.dashboard'));
+    }
+
+    public function test_topbar_uses_user_dropdown_with_logout(): void
+    {
+        $manager = User::where('username', 'manager')->firstOrFail();
+        $this->actingAs($manager, 'ec')
+            ->get(route('ec.dashboard'))
+            ->assertOk()
+            ->assertSee('ecUserMenu')
+            ->assertSee('个人资料')
+            ->assertSee('退出登录');
     }
 
     public function test_login_landing_follows_role_permission(): void

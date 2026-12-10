@@ -15,9 +15,9 @@ abstract class Controller extends BaseController
         return DB::connection('ec');
     }
 
-    protected function resourceIndex(string $title, array $columns, iterable $rows, string $routePrefix, ?string $detailRoute = null): View
+    protected function resourceIndex(string $title, array $columns, iterable $rows, string $routePrefix, ?string $detailRoute = null, ?string $editRoute = null): View
     {
-        return view('ec::resource.index', compact('title', 'columns', 'rows', 'routePrefix', 'detailRoute'));
+        return view('ec::resource.index', compact('title', 'columns', 'rows', 'routePrefix', 'detailRoute', 'editRoute'));
     }
 
     protected function resourceShow(string $title, array $panels, iterable $items = [], array $itemColumns = [], ?string $itemRoute = null): View

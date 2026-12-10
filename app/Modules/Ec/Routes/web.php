@@ -36,6 +36,8 @@ Route::middleware(['web', 'module:ec', 'product.only:ec'])->prefix('ec')->name('
 
         Route::middleware('ec.permission:platform.view')->group(function () {
             Route::get('platforms', [PlatformController::class, 'index'])->name('platform.index');
+            Route::get('platforms/guides', [PlatformController::class, 'guides'])->name('platform.guides');
+            Route::post('platforms/guides', [PlatformController::class, 'storeGuide'])->middleware('ec.permission:platform.manage')->name('platform.guides.store');
             Route::get('platforms/{id}', [PlatformController::class, 'show'])->name('platform.show');
         });
 

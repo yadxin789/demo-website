@@ -13,13 +13,13 @@ class OrderController extends Controller
 {
     public function index(): View
     {
-        $rows = $this->orderQuery()->orderBy('platform_orders.id', 'desc')->get();
+        $rows = $this->orderQuery()->orderBy('platform_orders.id', 'desc')->paginate(10);
         return $this->resourceIndex('订单列表', $this->orderColumns(), $rows, 'order', 'ec.order.show');
     }
 
     public function exceptions(): View
     {
-        $rows = $this->orderQuery()->where('platform_orders.exception_flag', true)->orderBy('platform_orders.id', 'desc')->get();
+        $rows = $this->orderQuery()->where('platform_orders.exception_flag', true)->orderBy('platform_orders.id', 'desc')->paginate(10);
         return $this->resourceIndex('异常订单', $this->orderColumns(), $rows, 'order-exception', 'ec.order.show');
     }
 

@@ -15,13 +15,13 @@ class ShopController extends Controller
         $rows = $this->db()->table('shops')
             ->join('platforms', 'platforms.id', '=', 'shops.platform_id')
             ->select('shops.*', 'platforms.name AS platform_name')
-            ->orderBy('shops.id')->get();
+            ->orderBy('shops.id')->paginate(10);
 
         return $this->resourceIndex('店铺列表', [
             ['key' => 'code', 'label' => '编码'], ['key' => 'name', 'label' => '店铺'],
             ['key' => 'platform_name', 'label' => '平台'], ['key' => 'auth_status', 'label' => '授权'],
             ['key' => 'last_synced_at', 'label' => '最近同步'],
-        ], $rows, 'shop', 'ec.shop.show');
+        ], $rows, 'shop', 'ec.shop.show', 'ec.shop.edit');
     }
 
     public function show(int $id): View
