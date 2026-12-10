@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ config('portal.name') }} · 项目作品展示</title>
-    <meta name="description" content="个人设计项目展示：制造 ERP、研发项目管理、百货零售 POS、车间 MES、人事 HR。">
+    <meta name="description" content="个人设计项目展示：制造 ERP、研发项目管理、线下网点SHOP管理系统、车间 MES、人事 HR。">
     <link rel="stylesheet" href="{{ asset('assets/portal/portal.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/shared/css/mock.css') }}">
     {{-- 移动端适配（S19）：抽屉式侧栏 + 表格横向滚动 --}}
@@ -29,7 +29,7 @@
                     <span class="p-eyebrow">DEMO SUITE · 五套系统</span>
                     <h1>五套企业管理系统<br><em>一个入口，全部点得动</em></h1>
                     <p class="p-hero-lead">
-                        制造 ERP、研发项目管理、百货零售 POS、车间 MES、人事 HR。
+                        制造 ERP、研发项目管理、线下网点SHOP管理系统、车间 MES、人事 HR。
                         每套系统独立账号、独立数据库、独立界面 —— 登录后看到的是能真实操作的界面，不是截图。
                     </p>
                     <div class="p-stats">

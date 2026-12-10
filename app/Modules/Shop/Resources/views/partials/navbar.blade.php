@@ -3,7 +3,7 @@
         <i class="fa-solid fa-bars"></i>
     </button>
     <div class="flex-grow-1">
-        @yield('heading', '百货零售管理系统')
+        @yield('heading', '线下网点SHOP管理系统')
     </div>
     <div class="d-flex align-items-center gap-2">
         @auth

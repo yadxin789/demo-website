@@ -42,7 +42,7 @@ class SystemConsole
             ],
         ],
         'shop' => [
-            'label' => '百货零售 ERP',
+            'label' => '线下网点SHOP管理系统',
             'short' => 'SHOP',
             'icon' => 'fa-store',
             'url' => '/shop/admin',

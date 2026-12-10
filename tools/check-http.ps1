@@ -143,7 +143,7 @@ if ($sessions.ContainsKey('shop')) {
 Write-Output ""
 Write-Output "[5] 错误页品牌"
 # 这一步用 curl：Invoke-WebRequest 对 404 + 大 HTML 在 artisan serve 单进程下偶发挂死
-foreach ($x in @(@{u = '/erp/nope'; b = '恒创' }, @{u = '/pm/nope'; b = '智软' }, @{u = '/shop/nope'; b = '百货零售' }, @{u = '/mes/nope'; b = '精工' }, @{u = '/hr/nope'; b = '华瑞' }, @{u = '/nosuch'; b = '返回产品列表' })) {
+foreach ($x in @(@{u = '/erp/nope'; b = '恒创' }, @{u = '/pm/nope'; b = '智软' }, @{u = '/shop/nope'; b = '线下网点SHOP' }, @{u = '/mes/nope'; b = '精工' }, @{u = '/hr/nope'; b = '华瑞' }, @{u = '/nosuch'; b = '返回产品列表' })) {
     $f = Join-Path $env:TEMP ('http404-' + ($x.u -replace '/', '_') + '.html')
     $code = & curl.exe -s --max-time 20 -o $f -w '%{http_code}' ($base + $x.u)
     $body = ''

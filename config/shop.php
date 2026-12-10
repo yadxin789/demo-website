@@ -1,14 +1,14 @@
 <?php
 
 /*
- * 百货零售 ERP — 业务与本地资源配置
+ * 线下网点SHOP管理系统 — 业务与本地资源配置
  * 所有前端静态资源均落地 public/vendor，禁止公网 CDN 外链（离线运行）。
  */
 
 return [
 
     // 应用基础信息
-    'name' => '百货零售 ERP',
+    'name' => '线下网点SHOP管理系统',
     'currency' => 'CNY',
     'currency_symbol' => '¥',
     // 金额小数位（存储 DECIMAL(18,4)，展示按此）
