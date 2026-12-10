@@ -21,7 +21,7 @@ class AuthorizeEcPermission
         $allowed = collect(explode(',', $codes))
             ->map(fn (string $code) => trim($code))
             ->filter()
-            ->contains(fn (string $code) => $user->hasPermissionTo($code, 'ec'));
+            ->contains(fn (string $code) => $user->hasEcPermission($code));
 
         if (! $allowed) {
             if ($request->expectsJson()) {

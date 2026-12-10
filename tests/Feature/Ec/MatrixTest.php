@@ -121,4 +121,17 @@ class MatrixTest extends TestCase
         $this->assertTrue(Auth::guard('erp')->guest());
         $this->assertTrue(Auth::guard('shop')->guest());
     }
+
+    public function test_permission_check_uses_ec_connection_when_default_is_erp(): void
+    {
+        DB::setDefaultConnection('erp');
+
+        $manager = User::where('username', 'manager')->firstOrFail();
+        $this->assertSame('operation_manager', $manager->roleCode());
+        $this->assertTrue($manager->hasEcPermission('dashboard.view'));
+        $this->assertTrue($manager->hasEcPermission('order.view'));
+        $this->assertFalse($manager->hasEcPermission('finance.view'));
+
+        $this->actingAs($manager, 'ec')->get(route('ec.dashboard'))->assertOk();
+    }
 }

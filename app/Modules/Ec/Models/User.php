@@ -7,6 +7,7 @@ namespace App\Modules\Ec\Models;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
@@ -44,15 +45,41 @@ class User extends Authenticatable
         return $this->belongsTo(Position::class, 'position_id');
     }
 
+    public function roleCode(): ?string
+    {
+        return DB::connection('ec')
+            ->table('model_has_roles as mr')
+            ->join('spatie_roles as r', 'r.id', '=', 'mr.role_id')
+            ->where('mr.model_id', $this->id)
+            ->where('mr.model_type', $this->getMorphClass())
+            ->where('r.guard_name', 'ec')
+            ->value('r.name');
+    }
+
     public function primaryRoleName(): string
     {
-        return (string) ($this->roles->first()?->name ?? '');
+        return $this->roleCode() ?? '';
     }
 
     public function roleLabel(): string
     {
-        $role = $this->primaryRoleName();
+        $role = $this->roleCode();
         return \App\Modules\Ec\Database\Seeders\RoleSeeder::ROLES[$role] ?? ($role ?: '未分配角色');
+    }
+
+    public function hasEcPermission(string $code): bool
+    {
+        return DB::connection('ec')
+            ->table('model_has_roles as mr')
+            ->join('spatie_roles as r', 'r.id', '=', 'mr.role_id')
+            ->join('role_has_permissions as rp', 'rp.role_id', '=', 'mr.role_id')
+            ->join('permissions as p', 'p.id', '=', 'rp.permission_id')
+            ->where('mr.model_id', $this->id)
+            ->where('mr.model_type', $this->getMorphClass())
+            ->where('r.guard_name', 'ec')
+            ->where('p.guard_name', 'ec')
+            ->where('p.name', $code)
+            ->exists();
     }
 
     public function initials(): string

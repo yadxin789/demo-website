@@ -39,7 +39,7 @@
         @endphp
         <nav class="ec-nav">
             @foreach ($menu as $item)
-                @if ($user && $user->can($item['perm'], 'ec'))
+                @if ($user && $user->hasEcPermission($item['perm']))
                     <a class="ec-nav-link" href="{{ isset($item['url']) ? $item['url'] : route($item['route']) }}">
                         <i class="fa-solid {{ $item['icon'] }}"></i><span>{{ $item['label'] }}</span>
                     </a>
