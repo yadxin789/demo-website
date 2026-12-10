@@ -14,6 +14,7 @@
     $consoleBase = $consoleBase ?? "/{$product}/admin";
     $themeColor = $themeColor ?? \App\Support\System\SystemConsole::theme($product);
     $currentAdmin = $currentAdmin ?? auth()->user();
+    $currentAdminRole = $currentAdminRole ?? '';
     $errors = $errors ?? new \Illuminate\Support\ViewErrorBag();
 @endphp
 <head>
@@ -51,6 +52,7 @@
         .sys-top .t { font-size: 16px; font-weight: 600; }
         .sys-top .s { font-size: 12.5px; color: #6b7280; margin-left: 10px; }
         .sys-badge { background: rgba(0,0,0,.04); color: #374151; border: 1px solid #e5e7eb; border-radius: 999px; font-size: 11.5px; padding: 2px 9px; }
+        .sys-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--brand); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; flex: none; }
         .sys-body { padding: 22px 24px 40px; }
         .card { border-color: #e9ecef; border-radius: 10px; box-shadow: 0 1px 2px rgba(17,24,39,.04); }
         .card-header { background: #fff; border-bottom-color: #eef0f3; font-weight: 600; font-size: 13.5px; }
@@ -110,9 +112,27 @@
             <span class="t">@yield('title', '后台首页')</span>
             <span class="s">@yield('sub', '')</span>
         </div>
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex align-items-center gap-3">
             <span class="sys-badge">系统管理 · {{ $cfg['short'] }}</span>
-            <span class="text-muted small">{{ $currentAdmin->name ?? '管理员' }}</span>
+            <div class="dropdown">
+                <button class="btn btn-light border-0 dropdown-toggle d-flex align-items-center gap-2 py-1" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <span class="sys-avatar">{{ mb_substr(trim($currentAdmin->name ?? '管理员'), 0, 1, 'UTF-8') }}</span>
+                    <span class="text-start small">
+                        <span class="d-block fw-semibold lh-1">{{ $currentAdmin->name ?? '管理员' }}</span>
+                        <span class="d-block text-muted lh-1 mt-1">{{ $currentAdminRole ?? '管理员' }}</span>
+                    </span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                    <li><a class="dropdown-item" href="/"><i class="fa-solid fa-house me-2"></i>返回门户</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <form method="POST" action="/{{ $product }}/logout" class="px-2 py-1">
+                            @csrf
+                            <button type="submit" class="dropdown-item"><i class="fa-solid fa-right-from-bracket me-2"></i>退出登录</button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
         </div>
     </div>
     <div class="sys-body">

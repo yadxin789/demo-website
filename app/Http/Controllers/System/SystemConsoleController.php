@@ -35,6 +35,7 @@ class SystemConsoleController extends Controller
         view()->share('cfg', $this->cfg);
         view()->share('consoleBase', "/{$this->product}/admin");
         view()->share('currentAdmin', $user);
+        view()->share('currentAdminRole', $user && method_exists($user, 'roleLabel') ? $user->roleLabel() : '');
         view()->share('themeColor', SystemConsole::theme($this->product));
         view()->share('errors', new \Illuminate\Support\ViewErrorBag());
     }

@@ -51,7 +51,7 @@
         <div class="p-wrap p-content">
         <div class="p-grid" id="suite">
             @foreach ($products as $code => $p)
-                <a class="p-card" href="{{ route($code . '.root') }}" style="--c: {{ $p['theme']['primary'] }}">
+                <a class="p-card" href="{{ route($code . '.preview') }}" style="--c: {{ $p['theme']['primary'] }}">
                     <div class="p-card-top">
                         <span class="p-mark p-mark-sm">{{ $p['short'] }}</span>
                         <span class="p-chip">{{ $p['company'] }}</span>

@@ -20,4 +20,21 @@ class HomeTest extends TestCase
 
         $this->assertCount(6, $response->viewData('products'));
     }
+
+    public function test_cards_point_to_public_preview_pages(): void
+    {
+        $response = $this->get(route('portal.home'));
+        $response->assertOk();
+
+        foreach (config('products.products', []) as $code => $product) {
+            if (! ($product['enabled'] ?? false)) {
+                continue;
+            }
+
+            $response->assertSee(route($code . '.preview'));
+            $this->get(route($code . '.preview'))
+                ->assertOk()
+                ->assertSee($product['label']);
+        }
+    }
 }

@@ -12,6 +12,7 @@ use App\Modules\Ec\Database\Seeders\RoleSeeder;
 use App\Modules\Ec\Models\Department;
 use App\Modules\Ec\Models\Position;
 use App\Modules\Ec\Models\User;
+use App\Support\System\SystemConsole;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
@@ -119,6 +120,37 @@ class MatrixTest extends TestCase
 
         $auditor = User::where('username', 'auditor')->firstOrFail();
         $this->actingAs($auditor, 'ec')->get(route('ec.console.home'))->assertOk();
+    }
+
+    public function test_public_preview_and_admin_console_user_dropdown_are_consistent(): void
+    {
+        $this->get(route('ec.preview'))
+            ->assertOk()
+            ->assertSee('多平台电商统一管理');
+
+        $admin = User::where('username', 'admin')->firstOrFail();
+        $response = $this->actingAs($admin, 'ec')->get(route('ec.console.home'));
+
+        $response->assertOk()
+            ->assertSee('系统管理员')
+            ->assertSee('dropdown-toggle');
+
+        $rows = collect(SystemConsole::users('ec'));
+        $adminRow = $rows->firstWhere('name', $admin->name);
+
+        $this->assertNotNull($adminRow);
+        $this->assertNotSame('—', $adminRow['role']);
+
+        $consoleRoutes = [
+            'ec.console.home', 'ec.console.users', 'ec.console.departments',
+            'ec.console.positions', 'ec.console.roles', 'ec.console.ai-guide',
+            'ec.console.ops', 'ec.console.settings',
+        ];
+        foreach ($consoleRoutes as $consoleRoute) {
+            $this->actingAs($admin, 'ec')
+                ->get(route($consoleRoute))
+                ->assertOk();
+        }
     }
 
     public function test_ec_guard_is_isolated_from_other_product_guards(): void

@@ -228,8 +228,13 @@ class SystemConsole
         $posNameCol = self::hasTable($product, 'positions') ? self::orgMeta($product, 'positions')['name'] : null;
         $posNames = $posNameCol ? $conn->table('positions')->pluck($posNameCol, 'id') : collect();
         $roleNames = collect(self::roles($product))->pluck('name', 'id');
+        $spatieRoleByUser = self::hasTable($product, 'model_has_roles') && self::hasTable($product, 'spatie_roles')
+            ? $conn->table('model_has_roles')
+                ->join('spatie_roles', 'spatie_roles.id', '=', 'model_has_roles.role_id')
+                ->pluck('spatie_roles.name', 'model_has_roles.model_id')
+            : collect();
 
-        return $rows->map(function ($u) use ($name, $account, $email, $dept, $pos, $roleCode, $roleId, $lastLogin, $statusCol, $activeVal, $deptNames, $posNames, $roleNames) {
+        return $rows->map(function ($u) use ($name, $account, $email, $dept, $pos, $roleCode, $roleId, $lastLogin, $statusCol, $activeVal, $deptNames, $posNames, $roleNames, $spatieRoleByUser) {
             $statusValue = $u->{$statusCol} ?? null;
             $active = is_numeric($activeVal) ? (int) $statusValue === (int) $activeVal : (string) $statusValue === (string) $activeVal;
 
@@ -240,7 +245,11 @@ class SystemConsole
                 'email' => $email ? ($u->{$email} ?? '') : '',
                 'department' => $dept ? ($deptNames[$u->{$dept}] ?? '—') : '—',
                 'position' => $pos ? ($posNames[$u->{$pos}] ?? '—') : '—',
-                'role' => $roleCode ? ($u->{$roleCode} ?? '—') : ($roleId ? ($roleNames[$u->{$roleId}] ?? '—') : '—'),
+                'role' => $roleCode
+                    ? ($u->{$roleCode} ?? '—')
+                    : ($roleId
+                        ? ($roleNames[$u->{$roleId}] ?? '—')
+                        : ($spatieRoleByUser[$u->id] ?? '—')),
                 'active' => $active,
                 'last_login' => $lastLogin ? $u->{$lastLogin} : null,
             ];
