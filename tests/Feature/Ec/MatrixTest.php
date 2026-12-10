@@ -147,6 +147,24 @@ class MatrixTest extends TestCase
             ->assertRedirect(route('ec.dashboard'));
     }
 
+    public function test_ec_root_landing_matches_role_and_avoids_loop(): void
+    {
+        $this->get(route('ec.root'))
+            ->assertOk()
+            ->assertSee('多平台、多店铺的商品、订单、库存与售后统一台账');
+
+        $manager = User::where('username', 'manager')->firstOrFail();
+        $this->actingAs($manager, 'ec')->get(route('ec.root'))->assertRedirect(route('ec.dashboard'));
+
+        $admin = User::where('username', 'admin')->firstOrFail();
+        $this->actingAs($admin, 'ec')->get(route('ec.root'))->assertRedirect(route('ec.console.home'));
+        $this->get(route('ec.order.index'))->assertRedirect(route('ec.console.home'));
+
+        $auditor = User::where('username', 'auditor')->firstOrFail();
+        $this->actingAs($auditor, 'ec')->get(route('ec.root'))->assertRedirect(route('ec.console.home'));
+        $this->get(route('ec.dashboard'))->assertRedirect(route('ec.console.home'));
+    }
+
     public function test_topbar_uses_user_dropdown_with_logout(): void
     {
         $manager = User::where('username', 'manager')->firstOrFail();

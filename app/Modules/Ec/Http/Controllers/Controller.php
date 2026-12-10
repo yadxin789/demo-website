@@ -24,4 +24,21 @@ abstract class Controller extends BaseController
     {
         return view('ec::resource.show', compact('title', 'panels', 'items', 'itemColumns', 'itemRoute'));
     }
+
+    protected function ecLandingRoute($user): string
+    {
+        if ($user && $user->hasEcPermission('dashboard.view')) {
+            return 'ec.dashboard';
+        }
+
+        if ($user && (
+            $user->hasEcPermission('system.user.manage')
+            || $user->hasEcPermission('system.role.manage')
+            || $user->hasEcPermission('system.audit.view')
+        )) {
+            return 'ec.console.home';
+        }
+
+        return 'ec.profile';
+    }
 }

@@ -28,7 +28,13 @@ class AuthorizeEcPermission
                 abort(403, '您没有访问该功能的权限');
             }
 
-            return redirect()->route('ec.dashboard')
+            $fallback = $user->hasEcPermission('dashboard.view')
+                ? 'ec.dashboard'
+                : ($user->hasEcPermission('system.audit.view') || $user->hasEcPermission('system.user.manage')
+                    ? 'ec.console.home'
+                    : 'ec.profile');
+
+            return redirect()->route($fallback)
                 ->with('error', '该页面不属于您的岗位，如有需要请联系管理员。');
         }
 

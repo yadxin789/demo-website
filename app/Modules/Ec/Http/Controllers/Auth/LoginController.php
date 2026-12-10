@@ -51,19 +51,7 @@ class LoginController extends Controller
         $candidate?->forceFill(['last_login_at' => now()])->save();
 
         $ecUser = Auth::guard('ec')->user();
-        $landing = route('ec.profile');
-
-        if ($ecUser && $ecUser->hasEcPermission('dashboard.view')) {
-            $landing = route('ec.dashboard');
-        } elseif ($ecUser && (
-            $ecUser->hasEcPermission('system.user.manage')
-            || $ecUser->hasEcPermission('system.role.manage')
-            || $ecUser->hasEcPermission('system.audit.view')
-        )) {
-            $landing = route('ec.console.home');
-        }
-
-        return redirect($landing);
+        return redirect()->route($this->ecLandingRoute($ecUser));
     }
 
     public function logout(Request $request): RedirectResponse
