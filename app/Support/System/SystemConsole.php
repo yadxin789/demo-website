@@ -347,6 +347,10 @@ class SystemConsole
             // 忽略：部分产品的权限模型未启用 spatie
         }
 
+        if (method_exists($user, 'hasEcPermission') && $user->hasEcPermission('system.audit.view')) {
+            return true;
+        }
+
         return false;
     }
 }

@@ -109,7 +109,7 @@ class MatrixTest extends TestCase
         $this->get(route('ec.integration.index'))->assertRedirect(route('ec.dashboard'));
 
         $auditor = User::where('username', 'auditor')->firstOrFail();
-        $this->actingAs($auditor, 'ec')->get(route('ec.dashboard'))->assertRedirect(route('ec.dashboard'));
+        $this->actingAs($auditor, 'ec')->get(route('ec.console.home'))->assertOk();
     }
 
     public function test_ec_guard_is_isolated_from_other_product_guards(): void
@@ -120,6 +120,16 @@ class MatrixTest extends TestCase
         $this->assertTrue(Auth::guard('ec')->check());
         $this->assertTrue(Auth::guard('erp')->guest());
         $this->assertTrue(Auth::guard('shop')->guest());
+    }
+
+    public function test_login_landing_follows_role_permission(): void
+    {
+        $this->post(route('ec.login.post'), [
+            'account' => 'manager@ec.demo',
+            'password' => '123456',
+        ])->assertRedirect(route('ec.dashboard'));
+
+        $this->assertAuthenticated('ec');
     }
 
     public function test_permission_check_uses_ec_connection_when_default_is_erp(): void
