@@ -56,8 +56,8 @@
 - ✅ T39 更新 `deploy/deploy.sh`：`PRODUCTS` 增加 `ec`、`TITLE` 映射、EC 迁移路径、权限/岗位/账号兜底重放、demo 模式补灌 EC DemoData、EC SQLite 权限与健康检查登录页。
 - ✅ T40 更新门户/冒烟/走查脚本：EC 卡片、`/ec/preview`、岗位账号登录与首屏 200、未授权重定向、复位/备份/基线脚本纳入 EC。
 - ✅ T41 本地验证：`php artisan test` 7 个用例全部通过；`demo:role:audit` 六产品账号均有角色；EC 登录、工作台、业务路由与 Guard 隔离通过 HTTP 冒烟。
-- ⬜ T42 只暂存 EC 相关变更，提交到 `main` 并推送远程。
-- ⬜ T43 按既定流程部署到服务器，验证线上门户卡片、预览、登录、看板与核心页面；确认本地仓库、Git 远程、服务器代码一致。
+- ✅ T42 只暂存 EC 相关变更，提交到 `main` 并推送远程；主提交 `5859fa2`，离线资源路径修复提交 `a9baa06`。
+- ✅ T43 已部署到服务器 `/var/www/demo-website`；线上门户 6 卡片、`/ec/`、`/ec/login`、岗位账号登录后的 `/ec/dashboard`、EC 离线 CSS/JS/Font Awesome 均返回 200；服务器 `demo:role:audit` 六产品账号均绑定有效角色。
 
 ## 验收红线
 
@@ -70,7 +70,8 @@
 
 ## 本地验证记录
 
-- 测试命令：`php artisan test`
-- 结果：7 passed，142 assertions。
-- 角色巡检：`php artisan demo:role:audit`，六产品启用账号均绑定有效角色。
+- 本地测试命令：`php artisan test`；结果：7 passed，142 assertions。
+- 本地与服务器角色巡检：`php artisan demo:role:audit`，六产品启用账号均绑定有效角色。
+- 服务器部署自检：六产品 SQLite 可读，EC 40 张表，路由总数 1367，`/` 与六个登录页均 200。
+- 线上验收：门户命中“多平台电商统一管理”；`/ec/`、`/ec/login`、`/ec/dashboard`、Bootstrap/Font Awesome/EC CSS/JS 资源均 200。
 - 说明：HTTP 冒烟中 MES 登录落点、部分历史 404 品牌命中为既有脚本/基线口径问题；本次 EC 登录、工作台、订单、客户、财务、报表、集成与 Guard 隔离链路通过。
