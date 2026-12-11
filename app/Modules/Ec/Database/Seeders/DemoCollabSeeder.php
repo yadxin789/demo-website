@@ -97,6 +97,62 @@ class DemoCollabSeeder extends Seeder
                     ]);
                 }
             }
+
+            // PM 同构的全员聊天室：全员群 + 一组演示私聊
+            if ($db->table('lobby_chat_rooms')->count() === 0 && $users->isNotEmpty()) {
+                $allId = $db->table('lobby_chat_rooms')->insertGetId([
+                    'name' => '全员协作群',
+                    'room_type' => 'lobby_all',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                $lobbyMessages = [
+                    ['admin', '各位好，EC 演示环境已更新，仪表盘按岗位做了隔离。'],
+                    ['manager', '收到。运营这边重点关注待发货和异常订单。'],
+                    ['service', '售后待处理的单据今天会跟进完。'],
+                    ['finance', '月末结算的对账差异已开始核对。'],
+                ];
+                foreach ($lobbyMessages as $index => [$username, $body]) {
+                    $user = $users->firstWhere('username', $username);
+                    $db->table('lobby_chat_messages')->insert([
+                        'room_id' => $allId,
+                        'user_id' => $user?->id ?? $users->first()->id,
+                        'user_name' => $user?->name ?? $users->first()->name,
+                        'body' => $body,
+                        'created_at' => now()->subMinutes(30 - $index * 6),
+                    ]);
+                }
+
+                $admin = $users->firstWhere('username', 'admin');
+                $manager = $users->firstWhere('username', 'manager');
+                if ($admin && $manager && $admin->id !== $manager->id) {
+                    $low = min($admin->id, $manager->id);
+                    $high = max($admin->id, $manager->id);
+                    $privateId = $db->table('lobby_chat_rooms')->insertGetId([
+                        'name' => "私聊:{$low}:{$high}",
+                        'room_type' => 'lobby_private',
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                    $db->table('lobby_chat_messages')->insert([
+                        [
+                            'room_id' => $privateId,
+                            'user_id' => $admin->id,
+                            'user_name' => $admin->name,
+                            'body' => '店铺授权临期的那两家，麻烦今天确认续期。',
+                            'created_at' => now()->subMinutes(18),
+                        ],
+                        [
+                            'room_id' => $privateId,
+                            'user_id' => $manager->id,
+                            'user_name' => $manager->name,
+                            'body' => '收到，已经让平台接入专员处理。',
+                            'created_at' => now()->subMinutes(12),
+                        ],
+                    ]);
+                }
+            }
         } finally {
             DB::setDefaultConnection($original);
         }

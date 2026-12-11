@@ -53,14 +53,21 @@ Route::middleware(['web', 'module:ec', 'product.only:ec'])->prefix('ec')->name('
 
         Route::middleware('ec.permission:shared.chat')->group(function () {
             Route::get('chat', [ChatController::class, 'index'])->name('chat');
-            Route::get('chat/{room}', [ChatController::class, 'show'])->name('chat.show');
-            Route::post('chat/rooms/{room}/send', [ChatController::class, 'send'])->name('chat.send');
+            Route::get('chat/show', [ChatController::class, 'show'])->name('chat.show');
+            Route::post('chat/send', [ChatController::class, 'send'])->name('chat.send');
+            Route::post('chat/clear', [ChatController::class, 'clear'])->name('chat.clear');
         });
 
         Route::middleware('ec.permission:shared.ai')->group(function () {
-            Route::get('ai', [AiController::class, 'index'])->name('ai');
+            Route::get('ai', [AiController::class, 'chat'])->name('ai');
             Route::post('ai/ask', [AiController::class, 'ask'])->name('ai.ask');
-            Route::post('ai/clear', [AiController::class, 'clear'])->name('ai.clear');
+            Route::post('ai/conversations', [AiController::class, 'storeConversation'])->name('ai.conversations.store');
+            Route::patch('ai/conversations/{conversation}', [AiController::class, 'renameConversation'])->whereNumber('conversation')->name('ai.conversations.rename');
+            Route::delete('ai/conversations/{conversation}', [AiController::class, 'destroyConversation'])->whereNumber('conversation')->name('ai.conversations.destroy');
+            Route::post('ai/conversations/{conversation}/clear', [AiController::class, 'clearConversation'])->whereNumber('conversation')->name('ai.conversations.clear');
+            Route::get('ai/conversations/{conversation}/export', [AiController::class, 'exportConversation'])->whereNumber('conversation')->name('ai.conversations.export');
+            Route::get('ai/attachments/{attachment}/preview', [AiController::class, 'previewAttachment'])->whereNumber('attachment')->name('ai.attachments.preview');
+            Route::get('ai/attachments/{attachment}/download', [AiController::class, 'downloadAttachment'])->whereNumber('attachment')->name('ai.attachments.download');
         });
 
         Route::middleware('ec.permission:platform.view')->group(function () {

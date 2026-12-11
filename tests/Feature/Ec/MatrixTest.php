@@ -10,6 +10,8 @@ use App\Modules\Ec\Database\Seeders\OrgDemoSeeder;
 use App\Modules\Ec\Database\Seeders\PermissionSeeder;
 use App\Modules\Ec\Database\Seeders\RoleSeeder;
 use App\Modules\Ec\Models\Department;
+use App\Modules\Ec\Models\EcChatMessage;
+use App\Modules\Ec\Models\EcChatRoom;
 use App\Modules\Ec\Models\Position;
 use App\Modules\Ec\Models\User;
 use App\Support\System\SystemConsole;
@@ -257,16 +259,54 @@ class MatrixTest extends TestCase
             ->assertSee('AI 智能助手');
 
         $this->get(route('ec.chat'))->assertOk()->assertSee('全员协作群');
-        $this->post(route('ec.chat.send', 'all'), ['body' => '测试协作消息'])->assertRedirect();
-        $this->get(route('ec.chat.show', ['room' => 'all']))->assertSee('测试协作消息');
 
-        $this->post(route('ec.ai.ask'), ['question' => '订单和 GMV 怎么样？'])->assertRedirect(route('ec.ai'));
+        $allRoom = EcChatRoom::firstOrCreate(['room_type' => 'lobby_all'], ['name' => '全员协作群']);
+        $before = EcChatMessage::where('room_id', $allRoom->id)->count();
+        $this->post(route('ec.chat.send'), ['room_id' => $allRoom->id, 'body' => '测试协作消息'])->assertRedirect();
+        $this->assertSame($before + 1, EcChatMessage::where('room_id', $allRoom->id)->count());
+        $this->get(route('ec.chat.show', ['room' => $allRoom->id]))->assertOk()->assertSee('测试协作消息');
+
+        $this->postJson(route('ec.ai.ask'), ['message' => '订单和 GMV 怎么样？'])
+            ->assertOk()
+            ->assertJsonStructure(['reply', 'conversation_id', 'conversation_title']);
         $this->get(route('ec.ai'))->assertOk()->assertSee('订单概览');
 
         // 系统管理员没有库存权限，AI 也不允许跨岗位回答
         $admin = User::where('username', 'admin')->firstOrFail();
-        $this->actingAs($admin, 'ec')->post(route('ec.ai.ask'), ['question' => '库存预警有多少？'])->assertRedirect(route('ec.ai'));
-        $this->get(route('ec.ai'))->assertOk()->assertSee('不在当前岗位');
+        $denied = $this->actingAs($admin, 'ec')
+            ->postJson(route('ec.ai.ask'), ['message' => '库存预警有多少？'])
+            ->assertOk();
+        $this->assertStringContainsString('不在当前岗位', (string) $denied->json('reply'));
+    }
+
+    public function test_chat_private_room_and_ai_conversation_crud(): void
+    {
+        $manager = User::where('username', 'manager')->firstOrFail();
+        $peer = User::where('username', 'service')->firstOrFail();
+
+        $this->actingAs($manager, 'ec')
+            ->get(route('ec.chat.show', ['with' => $peer->id]))
+            ->assertOk()
+            ->assertSee('私聊 · ' . $peer->name);
+
+        $room = EcChatRoom::where('name', '私聊:' . min($manager->id, $peer->id) . ':' . max($manager->id, $peer->id))->firstOrFail();
+        $outsider = User::where('username', 'auditor')->firstOrFail();
+        $this->actingAs($outsider, 'ec')
+            ->get(route('ec.chat.show', ['room' => $room->id]))
+            ->assertForbidden();
+
+        $reply = $this->actingAs($manager, 'ec')
+            ->postJson(route('ec.ai.ask'), ['message' => '订单和 GMV 怎么样？'])
+            ->assertOk();
+        $conversationId = (int) $reply->json('conversation_id');
+        $this->assertGreaterThan(0, $conversationId);
+
+        $this->patchJson(route('ec.ai.conversations.rename', $conversationId), ['title' => '运营巡检'])
+            ->assertOk()
+            ->assertJsonPath('title', '运营巡检');
+
+        $this->deleteJson(route('ec.ai.conversations.destroy', $conversationId))->assertOk();
+        $this->assertNull(DB::connection('ec')->table('ai_conversations')->where('id', $conversationId)->first());
     }
 
     public function test_notification_actions_and_console_shell_follow_pm_layout(): void
