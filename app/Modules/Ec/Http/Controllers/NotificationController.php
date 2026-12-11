@@ -58,4 +58,14 @@ class NotificationController extends Controller
 
         return back()->with('status', '全部消息已读');
     }
+
+    public function destroy(int $id): RedirectResponse
+    {
+        $this->db()->table('ec_notifications')
+            ->where('user_id', auth('ec')->id())
+            ->where('id', $id)
+            ->delete();
+
+        return back()->with('status', '消息已删除');
+    }
 }

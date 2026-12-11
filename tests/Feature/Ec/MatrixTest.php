@@ -106,7 +106,7 @@ class MatrixTest extends TestCase
     public function test_demo_users_reach_own_pages_and_are_blocked_from_other_duties(): void
     {
         $admin = User::where('username', 'admin')->firstOrFail();
-        $this->actingAs($admin, 'ec')->get(route('ec.console.home'))->assertOk();
+        $this->actingAs($admin, 'ec')->get(route('ec.console.home'))->assertRedirect(route('ec.dashboard'));
 
         $manager = User::where('username', 'manager')->firstOrFail();
         $this->actingAs($manager, 'ec')->get(route('ec.order.index'))->assertOk();
@@ -130,9 +130,9 @@ class MatrixTest extends TestCase
             ->assertSee('多平台电商统一管理');
 
         $admin = User::where('username', 'admin')->firstOrFail();
-        $response = $this->actingAs($admin, 'ec')->get(route('ec.console.home'));
+        $this->actingAs($admin, 'ec')->get(route('ec.console.home'))->assertRedirect(route('ec.dashboard'));
 
-        $response->assertOk()
+        $this->get(route('ec.dashboard'))->assertOk()
             ->assertSee('系统管理员')
             ->assertSee('dropdown-toggle');
 
@@ -143,7 +143,7 @@ class MatrixTest extends TestCase
         $this->assertNotSame('—', $adminRow['role']);
 
         $consoleRoutes = [
-            'ec.console.home', 'ec.console.users', 'ec.console.departments',
+            'ec.console.users', 'ec.console.departments',
             'ec.console.positions', 'ec.console.roles', 'ec.console.ai-guide',
             'ec.console.ops', 'ec.console.settings',
         ];
@@ -204,10 +204,11 @@ class MatrixTest extends TestCase
         $this->actingAs($manager, 'ec')
             ->get(route('ec.dashboard'))
             ->assertOk()
-            ->assertSee('ecUserMenu')
+            ->assertSee('userMenu')
             ->assertSee('重置密码')
             ->assertSee('个人资料')
             ->assertSee('更换头像')
+            ->assertSee('企业微信')
             ->assertSee('退出登录');
     }
 
@@ -251,13 +252,13 @@ class MatrixTest extends TestCase
         $manager = User::where('username', 'manager')->firstOrFail();
         $this->actingAs($manager, 'ec')->get(route('ec.dashboard'))
             ->assertOk()
-            ->assertSee('消息通知')
-            ->assertSee('聊天室')
-            ->assertSee('AI 助手');
+            ->assertSee('通知中心')
+            ->assertSee('全员聊天室')
+            ->assertSee('AI 智能助手');
 
         $this->get(route('ec.chat'))->assertOk()->assertSee('全员协作群');
         $this->post(route('ec.chat.send', 'all'), ['body' => '测试协作消息'])->assertRedirect();
-        $this->get(route('ec.chat', ['room' => 'all']))->assertSee('测试协作消息');
+        $this->get(route('ec.chat.show', ['room' => 'all']))->assertSee('测试协作消息');
 
         $this->post(route('ec.ai.ask'), ['question' => '订单和 GMV 怎么样？'])->assertRedirect(route('ec.ai'));
         $this->get(route('ec.ai'))->assertOk()->assertSee('订单概览');
@@ -266,6 +267,36 @@ class MatrixTest extends TestCase
         $admin = User::where('username', 'admin')->firstOrFail();
         $this->actingAs($admin, 'ec')->post(route('ec.ai.ask'), ['question' => '库存预警有多少？'])->assertRedirect(route('ec.ai'));
         $this->get(route('ec.ai'))->assertOk()->assertSee('不在当前岗位');
+    }
+
+    public function test_notification_actions_and_console_shell_follow_pm_layout(): void
+    {
+        $admin = User::where('username', 'admin')->firstOrFail();
+
+        DB::connection('ec')->table('ec_notifications')->insert([
+            'user_id' => $admin->id,
+            'title' => '布局对齐测试通知',
+            'body' => '通知中心删除动作',
+            'read_at' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $noticeId = (int) DB::connection('ec')->table('ec_notifications')->max('id');
+
+        $this->actingAs($admin, 'ec')
+            ->get(route('ec.notifications'))
+            ->assertOk()
+            ->assertSee('布局对齐测试通知')
+            ->assertSee('全部标为已读');
+
+        $this->post(route('ec.notifications.delete', $noticeId))->assertRedirect();
+        $this->assertNull(DB::connection('ec')->table('ec_notifications')->where('id', $noticeId)->first());
+
+        $this->get(route('ec.console.users'))
+            ->assertOk()
+            ->assertSee('col-md-2')
+            ->assertSee('navbar navbar-expand-lg navbar-light')
+            ->assertSee('用户管理');
     }
 
     public function test_console_users_table_hides_last_login_and_adds_edit_action(): void

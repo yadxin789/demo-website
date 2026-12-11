@@ -65,6 +65,10 @@ class SystemConsoleController extends Controller
         $recentUsers = SystemConsole::users($this->product, null, 8);
         $roles = SystemConsole::roles($this->product);
 
+        if ($this->product === 'ec') {
+            return redirect()->route('ec.dashboard');
+        }
+
         return view('system.dashboard', compact('stats', 'recentUsers', 'roles'));
     }
 
@@ -74,7 +78,9 @@ class SystemConsoleController extends Controller
         $keyword = (string) $request->query('q', '');
         $users = SystemConsole::users($this->product, $keyword);
 
-        return view('system.users', compact('users', 'keyword'));
+        $view = $this->product === 'ec' ? 'ec::console.users' : 'system.users';
+
+        return view($view, compact('users', 'keyword'));
     }
 
     public function userToggle(Request $request, int $id)
@@ -101,7 +107,9 @@ class SystemConsoleController extends Controller
         $departments = SystemConsole::departments($this->product);
         $hasTable = SystemConsole::hasTable($this->product, 'departments');
 
-        return view('system.departments', compact('departments', 'hasTable'));
+        $view = $this->product === 'ec' ? 'ec::console.departments' : 'system.departments';
+
+        return view($view, compact('departments', 'hasTable'));
     }
 
     public function departmentStore(Request $request)
@@ -137,7 +145,9 @@ class SystemConsoleController extends Controller
         $departments = SystemConsole::departments($this->product);
         $hasTable = SystemConsole::hasTable($this->product, 'positions');
 
-        return view('system.positions', compact('positions', 'departments', 'hasTable'));
+        $view = $this->product === 'ec' ? 'ec::console.positions' : 'system.positions';
+
+        return view($view, compact('positions', 'departments', 'hasTable'));
     }
 
     public function positionStore(Request $request)
@@ -170,7 +180,9 @@ class SystemConsoleController extends Controller
         $this->boot($request);
         $roles = SystemConsole::roles($this->product);
 
-        return view('system.roles', compact('roles'));
+        $view = $this->product === 'ec' ? 'ec::console.roles' : 'system.roles';
+
+        return view($view, compact('roles'));
     }
 
     public function aiGuide(Request $request)
@@ -184,7 +196,9 @@ class SystemConsoleController extends Controller
         ];
         $prompt = $this->buildPrompt($fields);
 
-        return view('system.ai-guide', compact('fields', 'prompt'));
+        $view = $this->product === 'ec' ? 'ec::console.ai-guide' : 'system.ai-guide';
+
+        return view($view, compact('fields', 'prompt'));
     }
 
     public function ops(Request $request)
@@ -224,7 +238,9 @@ class SystemConsoleController extends Controller
 
         $logTail = $this->logTail();
 
-        return view('system.ops', compact('checks', 'topTables', 'logTail'));
+        $view = $this->product === 'ec' ? 'ec::console.ops' : 'system.ops';
+
+        return view($view, compact('checks', 'topTables', 'logTail'));
     }
 
     public function settings(Request $request)
@@ -244,7 +260,9 @@ class SystemConsoleController extends Controller
             'DB_CONNECTION' => config("database.connections.{$this->product}.driver"),
         ];
 
-        return view('system.settings', compact('productCfg', 'env'));
+        $view = $this->product === 'ec' ? 'ec::console.settings' : 'system.settings';
+
+        return view($view, compact('productCfg', 'env'));
     }
 
     // ---------------------------------------------------------------- 内部方法

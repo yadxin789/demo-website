@@ -43,14 +43,17 @@ Route::middleware(['web', 'module:ec', 'product.only:ec'])->prefix('ec')->name('
         Route::patch('profile', [ProfileController::class, 'update'])->name('profile.update');
         Route::get('avatar', [AvatarController::class, 'show'])->name('avatar');
         Route::post('avatar', [AvatarController::class, 'update'])->name('avatar.update');
+        Route::get('wecom', [ProfileController::class, 'wecom'])->name('wecom');
 
         // 协同：消息通知 / 聊天室 / AI 助手
         Route::get('notifications', [NotificationController::class, 'index'])->middleware('ec.permission:shared.notification')->name('notifications');
         Route::post('notifications/{id}/read', [NotificationController::class, 'read'])->whereNumber('id')->middleware('ec.permission:shared.notification')->name('notifications.read');
+        Route::post('notifications/{id}/delete', [NotificationController::class, 'destroy'])->whereNumber('id')->middleware('ec.permission:shared.notification')->name('notifications.delete');
         Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->middleware('ec.permission:shared.notification')->name('notifications.read-all');
 
         Route::middleware('ec.permission:shared.chat')->group(function () {
             Route::get('chat', [ChatController::class, 'index'])->name('chat');
+            Route::get('chat/{room}', [ChatController::class, 'show'])->name('chat.show');
             Route::post('chat/rooms/{room}/send', [ChatController::class, 'send'])->name('chat.send');
         });
 

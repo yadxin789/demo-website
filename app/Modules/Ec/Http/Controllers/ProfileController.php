@@ -17,6 +17,11 @@ class ProfileController extends Controller
         return view('ec::profile', ['user' => auth('ec')->user()]);
     }
 
+    public function wecom(): View
+    {
+        return view('ec::profile.wecom', ['user' => auth('ec')->user()]);
+    }
+
     public function update(Request $request): RedirectResponse
     {
         /** @var User $user */

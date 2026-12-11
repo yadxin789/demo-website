@@ -11,32 +11,47 @@ use Illuminate\View\View;
 
 /**
  * 站内聊天室：全员群 + 本部门群，消息只落 ec.sqlite，不接外部 IM。
+ * 页面结构对齐 PM：频道列表页 + 会话页。
  */
 class ChatController extends Controller
 {
-    public function index(Request $request): View|RedirectResponse
+    public function index(): View
+    {
+        $members = \App\Modules\Ec\Models\User::query()
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->limit(50)
+            ->get(['id', 'name', 'position_id']);
+
+        return view('ec::chat.index', [
+            'rooms' => $this->rooms(),
+            'members' => $members,
+            'pageTitle' => '全员聊天室',
+        ]);
+    }
+
+    public function show(string $room): View|RedirectResponse
     {
         $rooms = $this->rooms();
-        $code = (string) $request->query('room', 'all');
+        $current = collect($rooms)->firstWhere('code', $room);
 
-        if (! collect($rooms)->contains(fn (array $room) => $room['code'] === $code)) {
+        if (! $current) {
             return redirect()->route('ec.chat');
         }
 
         $messages = $this->db()->table('ec_chat_messages as m')
             ->leftJoin('users as u', 'u.id', '=', 'm.user_id')
-            ->where('m.room_code', $code)
+            ->where('m.room_code', $room)
             ->orderBy('m.id')
             ->limit(200)
             ->get(['m.id', 'm.body', 'm.user_id', 'm.created_at', 'u.name as user_name', 'u.avatar_path']);
 
-        $room = collect($rooms)->firstWhere('code', $code);
-
-        return view('ec::chat.index', [
+        return view('ec::chat.show', [
             'rooms' => $rooms,
-            'room' => $room,
+            'room' => $current,
             'messages' => $messages,
             'me' => auth('ec')->id(),
+            'pageTitle' => $current['name'],
         ]);
     }
 
@@ -55,7 +70,7 @@ class ChatController extends Controller
             'created_at' => now(),
         ]);
 
-        return redirect()->route('ec.chat', ['room' => $room])->with('status', '消息已发送');
+        return redirect()->route('ec.chat.show', ['room' => $room])->with('status', '消息已发送');
     }
 
     /** @return array<int, array{code: string, name: string, scope: string}> */

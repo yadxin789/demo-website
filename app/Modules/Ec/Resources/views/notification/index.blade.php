@@ -1,61 +1,52 @@
 @extends('ec::layouts.app')
-@section('title', '消息通知')
+
+@section('title', '通知中心')
+
 @section('content')
-<div class="ec-page-head">
-    <div>
-        <h1>消息通知</h1>
-        <div class="text-muted small">共 {{ $rows->total() }} 条，未读 {{ $unread }} 条</div>
-    </div>
+<h1 class="mb-4">通知中心</h1>
+
+<div class="d-flex align-items-center gap-3 mb-3">
     @if ($unread > 0)
         <form method="POST" action="{{ route('ec.notifications.read-all') }}">
             @csrf
-            <button class="btn btn-outline-secondary btn-sm" type="submit">全部标为已读</button>
+            <button class="btn btn-primary btn-sm" type="submit">全部标为已读</button>
         </form>
     @endif
+    <span class="text-muted small">共 {{ $rows->total() }} 条通知，未读 {{ $unread }} 条</span>
 </div>
 
-<div class="card ec-card">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead>
-            <tr>
-                <th>标题</th>
-                <th>内容</th>
-                <th style="width:90px;">状态</th>
-                <th style="width:160px;">时间</th>
-                <th class="text-end" style="width:110px;">操作</th>
-            </tr>
-            </thead>
-            <tbody>
-            @forelse ($rows as $row)
-                <tr class="{{ $row->read_at ? '' : 'ec-row-unread' }}">
-                    <td class="fw-semibold">{{ $row->title }}</td>
-                    <td class="text-muted">{{ $row->body ?: '—' }}</td>
-                    <td>
-                        @if ($row->read_at)
-                            <span class="badge text-bg-secondary">已读</span>
-                        @else
-                            <span class="badge text-bg-danger">未读</span>
-                        @endif
-                    </td>
-                    <td class="small text-muted">{{ $row->created_at }}</td>
-                    <td class="text-end">
+<div class="list-group">
+    @forelse ($rows as $row)
+        <div class="list-group-item {{ $row->read_at ? '' : 'list-group-item-warning' }}">
+            <div class="d-flex justify-content-between align-items-start gap-3">
+                <div class="flex-fill">
+                    <h5 class="fw-bold mb-1">{{ $row->title }}</h5>
+                    <div class="text-muted small">{{ $row->body ?: '—' }}</div>
+                </div>
+                <div class="text-end flex-shrink-0">
+                    <div class="text-muted small mb-2">
+                        {{ \Illuminate\Support\Carbon::parse($row->created_at)->diffForHumans() }}
+                    </div>
+                    <div class="d-flex flex-column gap-1">
                         @if (! $row->read_at)
                             <form method="POST" action="{{ route('ec.notifications.read', $row->id) }}">
                                 @csrf
-                                <button class="btn btn-sm btn-outline-secondary" type="submit">标为已读</button>
+                                <button class="btn btn-sm btn-secondary w-100" type="submit">标为已读</button>
                             </form>
                         @endif
-                    </td>
-                </tr>
-            @empty
-                <tr><td colspan="5" class="text-center text-muted py-5">暂无消息</td></tr>
-            @endforelse
-            </tbody>
-        </table>
-    </div>
-    @if ($rows->hasPages())
-        <div class="card-footer bg-white border-top-0">{{ $rows->links() }}</div>
-    @endif
+                        <form method="POST" action="{{ route('ec.notifications.delete', $row->id) }}"
+                              onsubmit="return confirm('确定删除这条通知？')">
+                            @csrf
+                            <button class="btn btn-sm btn-danger w-100" type="submit">删除</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @empty
+        <div class="list-group-item text-center text-muted py-5">暂无通知</div>
+    @endforelse
 </div>
+
+<div class="mt-3">{{ $rows->links() }}</div>
 @endsection

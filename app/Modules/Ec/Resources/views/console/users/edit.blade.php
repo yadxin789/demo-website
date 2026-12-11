@@ -1,8 +1,9 @@
-@extends('system.layout')
+@extends('ec::layouts.app')
 @section('title', '编辑用户')
-@section('sub', '账号资料、部门岗位归属与启用状态')
 
 @section('content')
+<h1 class="mb-4">编辑用户</h1>
+
 <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
         <span>编辑账号 #{{ $target->id }} · {{ $target->username }}</span>
@@ -70,7 +71,7 @@
 </div>
 @endsection
 
-@section('scripts')
+@push('scripts')
 <script>
     (function () {
         var select = document.getElementById('ecUserPosition');
@@ -83,4 +84,4 @@
         });
     })();
 </script>
-@endsection
+@endpush
