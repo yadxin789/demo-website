@@ -26,8 +26,10 @@
                     <th>部门</th>
                     <th>岗位</th>
                     <th>角色</th>
-                    <th>最近登录</th>
-                    <th class="text-end" style="width:110px;">状态</th>
+                    @if ($product !== 'ec')
+                        <th>最近登录</th>
+                    @endif
+                    <th class="text-end" style="width:{{ $product === 'ec' ? '170px' : '110px' }};">{{ $product === 'ec' ? '操作' : '状态' }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -40,18 +42,27 @@
                         <td class="small">{{ $u['department'] }}</td>
                         <td class="small">{{ $u['position'] }}</td>
                         <td class="small">{{ $u['role'] }}</td>
-                        <td class="small text-muted">{{ $u['last_login'] ?: '未登录' }}</td>
+                        @if ($product !== 'ec')
+                            <td class="small text-muted">{{ $u['last_login'] ?: '未登录' }}</td>
+                        @endif
                         <td class="text-end">
-                            <form method="POST" action="{{ $consoleBase }}/users/{{ $u['id'] }}/status">
-                                @csrf
-                                <button class="btn btn-sm {{ $u['active'] ? 'btn-outline-danger' : 'btn-outline-success' }}" title="切换启用状态">
-                                    {{ $u['active'] ? '停用' : '启用' }}
-                                </button>
-                            </form>
+                            <div class="d-inline-flex align-items-center gap-2 justify-content-end">
+                                @if ($product === 'ec')
+                                    <a class="btn btn-sm btn-outline-secondary" href="{{ $consoleBase }}/users/{{ $u['id'] }}/edit">
+                                        <i class="fa-solid fa-pen-to-square me-1"></i>编辑
+                                    </a>
+                                @endif
+                                <form method="POST" action="{{ $consoleBase }}/users/{{ $u['id'] }}/status">
+                                    @csrf
+                                    <button class="btn btn-sm {{ $u['active'] ? 'btn-outline-danger' : 'btn-outline-success' }}" title="切换启用状态">
+                                        {{ $u['active'] ? '停用' : '启用' }}
+                                    </button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="9" class="text-center text-muted py-4">没有匹配的账号</td></tr>
+                    <tr><td colspan="{{ $product === 'ec' ? 8 : 9 }}" class="text-center text-muted py-4">没有匹配的账号</td></tr>
                 @endforelse
             </tbody>
         </table>

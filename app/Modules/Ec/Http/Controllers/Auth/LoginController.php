@@ -17,7 +17,7 @@ class LoginController extends Controller
     public function show(): View|RedirectResponse
     {
         if (Auth::guard('ec')->check()) {
-            return redirect()->route('ec.dashboard');
+            return redirect()->route($this->ecLandingRoute(Auth::guard('ec')->user()));
         }
 
         return view('ec::auth.login');

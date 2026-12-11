@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
             OrgDemoSeeder::class,
             DemoUserSeeder::class,
             DemoDataSeeder::class,
+            DemoCollabSeeder::class,
         ]);
     }
 }

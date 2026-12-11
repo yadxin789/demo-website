@@ -13,6 +13,8 @@ class PermissionSeeder extends Seeder
 {
     public const PERMISSIONS = [
         'shared.notification' => '消息通知',
+        'shared.chat' => '站内聊天室',
+        'shared.ai' => 'AI 助手',
         'shared.profile' => '个人资料',
         'dashboard.view' => '岗位工作台',
         'platform.view' => '平台档案查看',

@@ -60,7 +60,7 @@ class MatrixTest extends TestCase
     public function test_every_permission_is_assigned_and_every_role_has_business_permission(): void
     {
         $permissionCount = Permission::where('guard_name', 'ec')->count();
-        $this->assertCount(32, PermissionSeeder::PERMISSIONS);
+        $this->assertCount(34, PermissionSeeder::PERMISSIONS);
         $this->assertSame($permissionCount, count(PermissionSeeder::PERMISSIONS));
 
         $assigned = DB::connection('ec')->table('role_has_permissions')
@@ -119,7 +119,8 @@ class MatrixTest extends TestCase
         $this->get(route('ec.integration.index'))->assertRedirect(route('ec.dashboard'));
 
         $auditor = User::where('username', 'auditor')->firstOrFail();
-        $this->actingAs($auditor, 'ec')->get(route('ec.console.home'))->assertOk();
+        $this->actingAs($auditor, 'ec')->get(route('ec.console.ops'))->assertOk();
+        $this->get(route('ec.console.users'))->assertForbidden();
     }
 
     public function test_public_preview_and_admin_console_user_dropdown_are_consistent(): void
@@ -189,12 +190,12 @@ class MatrixTest extends TestCase
         $this->actingAs($manager, 'ec')->get(route('ec.root'))->assertRedirect(route('ec.dashboard'));
 
         $admin = User::where('username', 'admin')->firstOrFail();
-        $this->actingAs($admin, 'ec')->get(route('ec.root'))->assertRedirect(route('ec.console.home'));
-        $this->get(route('ec.order.index'))->assertRedirect(route('ec.console.home'));
+        $this->actingAs($admin, 'ec')->get(route('ec.root'))->assertRedirect(route('ec.dashboard'));
+        $this->get(route('ec.order.index'))->assertRedirect(route('ec.dashboard'));
 
         $auditor = User::where('username', 'auditor')->firstOrFail();
-        $this->actingAs($auditor, 'ec')->get(route('ec.root'))->assertRedirect(route('ec.console.home'));
-        $this->get(route('ec.dashboard'))->assertRedirect(route('ec.console.home'));
+        $this->actingAs($auditor, 'ec')->get(route('ec.root'))->assertRedirect(route('ec.dashboard'));
+        $this->get(route('ec.dashboard'))->assertOk()->assertSee('仪表盘');
     }
 
     public function test_topbar_uses_user_dropdown_with_logout(): void
@@ -204,8 +205,132 @@ class MatrixTest extends TestCase
             ->get(route('ec.dashboard'))
             ->assertOk()
             ->assertSee('ecUserMenu')
+            ->assertSee('重置密码')
             ->assertSee('个人资料')
+            ->assertSee('更换头像')
             ->assertSee('退出登录');
+    }
+
+    public function test_every_role_dashboard_renders(): void
+    {
+        foreach (User::query()->orderBy('id')->get() as $user) {
+            $this->actingAs($user, 'ec')
+                ->get(route('ec.dashboard'))
+                ->assertOk()
+                ->assertSee('仪表盘')
+                ->assertSee($user->roleLabel());
+        }
+    }
+
+    public function test_dashboard_is_role_scoped_and_titled_dashboard(): void
+    {
+        $manager = User::where('username', 'manager')->firstOrFail();
+        $this->actingAs($manager, 'ec')->get(route('ec.dashboard'))
+            ->assertOk()
+            ->assertSee('仪表盘')
+            ->assertSee('已付 GMV')
+            ->assertSee('待发货订单')
+            ->assertDontSee('岗位工作台');
+
+        $warehouse = User::where('username', 'warehouse')->firstOrFail();
+        $this->actingAs($warehouse, 'ec')->get(route('ec.dashboard'))
+            ->assertOk()
+            ->assertSee('可用库存')
+            ->assertSee('各仓可用库存')
+            ->assertDontSee('已付 GMV');
+
+        $product = User::where('username', 'product')->firstOrFail();
+        $this->actingAs($product, 'ec')->get(route('ec.dashboard'))
+            ->assertOk()
+            ->assertSee('平台映射')
+            ->assertDontSee('待处理售后');
+    }
+
+    public function test_collab_entries_chat_and_ai_follow_post_permissions(): void
+    {
+        $manager = User::where('username', 'manager')->firstOrFail();
+        $this->actingAs($manager, 'ec')->get(route('ec.dashboard'))
+            ->assertOk()
+            ->assertSee('消息通知')
+            ->assertSee('聊天室')
+            ->assertSee('AI 助手');
+
+        $this->get(route('ec.chat'))->assertOk()->assertSee('全员协作群');
+        $this->post(route('ec.chat.send', 'all'), ['body' => '测试协作消息'])->assertRedirect();
+        $this->get(route('ec.chat', ['room' => 'all']))->assertSee('测试协作消息');
+
+        $this->post(route('ec.ai.ask'), ['question' => '订单和 GMV 怎么样？'])->assertRedirect(route('ec.ai'));
+        $this->get(route('ec.ai'))->assertOk()->assertSee('订单概览');
+
+        // 系统管理员没有库存权限，AI 也不允许跨岗位回答
+        $admin = User::where('username', 'admin')->firstOrFail();
+        $this->actingAs($admin, 'ec')->post(route('ec.ai.ask'), ['question' => '库存预警有多少？'])->assertRedirect(route('ec.ai'));
+        $this->get(route('ec.ai'))->assertOk()->assertSee('不在当前岗位');
+    }
+
+    public function test_console_users_table_hides_last_login_and_adds_edit_action(): void
+    {
+        $admin = User::where('username', 'admin')->firstOrFail();
+        $response = $this->actingAs($admin, 'ec')->get(route('ec.console.users'));
+
+        $response->assertOk()
+            ->assertDontSee('最近登录')
+            ->assertSee('操作')
+            ->assertSee('编辑')
+            ->assertSee('/ec/admin/users/' . $admin->id . '/edit');
+    }
+
+    public function test_ec_user_edit_page_keeps_role_derived_from_position(): void
+    {
+        $admin = User::where('username', 'admin')->firstOrFail();
+        $service = User::where('username', 'service')->firstOrFail();
+        $originalPosition = (int) $service->position_id;
+        $analystPosition = Position::where('code', 'data_analyst')->firstOrFail();
+
+        try {
+            $this->actingAs($admin, 'ec')
+                ->get(route('ec.console.users.edit', $service->id))
+                ->assertOk()
+                ->assertSee('岗位')
+                ->assertSee('客服专员');
+
+            $this->patch(route('ec.console.users.update', $service->id), [
+                'name' => $service->name,
+                'email' => $service->email,
+                'position_id' => $analystPosition->id,
+                'status' => 'active',
+            ])->assertRedirect(route('ec.console.users'));
+
+            $service->refresh();
+            $this->assertSame('data_analyst', $service->position->role_code);
+            $this->assertSame('data_analyst', $service->roleCode());
+        } finally {
+            $service->forceFill(['position_id' => $originalPosition, 'department_id' => Position::find($originalPosition)?->department_id])->save();
+            $service->syncRoles([Position::find($originalPosition)?->role_code]);
+        }
+    }
+
+    public function test_password_and_avatar_pages_are_available(): void
+    {
+        $manager = User::where('username', 'manager')->firstOrFail();
+        $this->actingAs($manager, 'ec')->get(route('ec.password'))->assertOk()->assertSee('当前密码');
+        $this->get(route('ec.avatar'))->assertOk()->assertSee('更换头像');
+    }
+
+    public function test_disabled_position_ends_the_session(): void
+    {
+        $manager = User::where('username', 'manager')->firstOrFail();
+        $position = $manager->position;
+
+        try {
+            $position->forceFill(['status' => 'disabled'])->save();
+
+            $this->actingAs($manager, 'ec')->get(route('ec.dashboard'))
+                ->assertRedirect(route('ec.login'));
+            $this->assertGuest('ec');
+        } finally {
+            $position->forceFill(['status' => 'active'])->save();
+        }
     }
 
     public function test_login_landing_follows_role_permission(): void

@@ -21,6 +21,23 @@ class SystemConsoleController extends Controller
 
     private array $cfg = [];
 
+    /** EC 后台按岗位权限分页管控：路由名 → 需要的 EC 权限 */
+    private const EC_PAGE_PERMISSIONS = [
+        'ec.console.home' => 'system.user.manage',
+        'ec.console.users' => 'system.user.manage',
+        'ec.console.users.status' => 'system.user.manage',
+        'ec.console.departments' => 'system.department.manage',
+        'ec.console.departments.store' => 'system.department.manage',
+        'ec.console.departments.update' => 'system.department.manage',
+        'ec.console.positions' => 'system.position.manage',
+        'ec.console.positions.store' => 'system.position.manage',
+        'ec.console.positions.update' => 'system.position.manage',
+        'ec.console.roles' => 'system.role.manage',
+        'ec.console.ai-guide' => 'system.parameter.manage',
+        'ec.console.ops' => 'system.audit.view',
+        'ec.console.settings' => 'system.parameter.manage',
+    ];
+
     private function boot(Request $request): void
     {
         $this->product = (string) ($request->route('product') ?? $request->segment(1) ?? 'erp');
@@ -31,6 +48,7 @@ class SystemConsoleController extends Controller
         if (! SystemConsole::canAdmin($this->product, $user)) {
             abort(403, '该账号没有系统管理权限');
         }
+        $this->guardEcPage($user);
         view()->share('product', $this->product);
         view()->share('cfg', $this->cfg);
         view()->share('consoleBase', "/{$this->product}/admin");
@@ -230,6 +248,23 @@ class SystemConsoleController extends Controller
     }
 
     // ---------------------------------------------------------------- 内部方法
+
+    /** EC：后台每个页面都要求对应岗位权限，系统管理员以外不能互串 */
+    private function guardEcPage($user): void
+    {
+        if ($this->product !== 'ec') {
+            return;
+        }
+
+        $name = (string) (request()->route()?->getName() ?? '');
+        $permission = self::EC_PAGE_PERMISSIONS[$name] ?? 'system.user.manage';
+
+        abort_unless(
+            $user && method_exists($user, 'hasEcPermission') && $user->hasEcPermission($permission),
+            403,
+            '该页面不属于您的岗位，如有需要请联系管理员。'
+        );
+    }
 
     private function columnsOf(string $table, array $exclude): array
     {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Ec\Http\Controllers;
 
+use App\Modules\Ec\Support\EcWorkspace;
 use Illuminate\Routing\Controller as BaseController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -27,18 +28,6 @@ abstract class Controller extends BaseController
 
     protected function ecLandingRoute($user): string
     {
-        if ($user && $user->hasEcPermission('dashboard.view')) {
-            return 'ec.dashboard';
-        }
-
-        if ($user && (
-            $user->hasEcPermission('system.user.manage')
-            || $user->hasEcPermission('system.role.manage')
-            || $user->hasEcPermission('system.audit.view')
-        )) {
-            return 'ec.console.home';
-        }
-
-        return 'ec.profile';
+        return EcWorkspace::homeRoute($user);
     }
 }

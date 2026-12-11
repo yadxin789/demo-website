@@ -73,7 +73,44 @@ body.ec-shell, body.ec-login-body {
 
 .ec-card { border: 0; box-shadow: 0 6px 20px rgba(44, 28, 74, .08); border-radius: 16px; }
 .stat-card { padding: 18px; }
+.ec-stat-value { font-size: 24px; font-weight: 700; line-height: 1.2; margin-top: 6px; }
 .ec-bar { background: linear-gradient(180deg, var(--ec-primary), var(--ec-accent)); border-radius: 8px 8px 0 0; min-width: 32px; }
+
+/* 侧栏分组与角标 */
+.ec-nav-group { font-size: 11px; letter-spacing: .08em; color: rgba(233, 226, 245, .5); margin: 14px 12px 4px; }
+.ec-nav-badge { margin-left: auto; background: #dc3545; color: #fff; border-radius: 999px; font-size: 11px; padding: 1px 7px; }
+
+/* 头像 */
+.ec-avatar-img { object-fit: cover; padding: 0; }
+.ec-avatar-sm { width: 34px; height: 34px; font-size: 13px; flex: none; }
+.ec-avatar-lg { width: 64px; height: 64px; font-size: 24px; }
+
+/* 仪表盘图表 */
+.ec-chart-columns { display: flex; align-items: flex-end; gap: 12px; height: 220px; padding-top: 18px; }
+.ec-chart-col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; min-width: 0; }
+.ec-chart-col-value { font-size: 11px; color: #6b7280; height: 16px; }
+.ec-chart-col-bar { width: 100%; max-width: 46px; background: linear-gradient(180deg, var(--ec-primary), var(--ec-accent)); border-radius: 8px 8px 0 0; min-height: 6px; }
+.ec-chart-col-label { font-size: 12px; color: #6b7280; margin-top: 6px; white-space: nowrap; }
+.ec-chart-rank { display: grid; gap: 12px; padding: 6px 0; }
+.ec-chart-rank-row { display: grid; grid-template-columns: 120px 1fr 70px; align-items: center; gap: 10px; }
+.ec-chart-rank-label { font-size: 13px; color: #374151; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ec-chart-rank-track { background: #f0ebf7; border-radius: 999px; height: 10px; overflow: hidden; }
+.ec-chart-rank-track span { display: block; height: 100%; background: linear-gradient(90deg, var(--ec-primary), var(--ec-accent)); border-radius: 999px; }
+.ec-chart-rank-value { font-size: 13px; font-weight: 600; text-align: right; color: #374151; }
+
+/* 聊天室 / AI 助手 */
+.ec-chat-stream { max-height: 520px; overflow-y: auto; padding: 18px; display: grid; gap: 14px; background: #fbfaff; }
+.ec-chat-row { display: flex; gap: 10px; align-items: flex-start; }
+.ec-chat-row.is-mine { flex-direction: row-reverse; }
+.ec-chat-bubble { background: #fff; border-radius: 14px; padding: 10px 14px; max-width: min(680px, 82%); box-shadow: 0 2px 8px rgba(44, 28, 74, .06); }
+.ec-chat-row.is-mine .ec-chat-bubble { background: #efe7fb; }
+.ec-chat-meta { display: flex; justify-content: space-between; gap: 16px; font-size: 12px; color: #495057; margin-bottom: 4px; }
+.ec-chat-body { font-size: 14px; color: #1f2937; white-space: pre-wrap; word-break: break-word; }
+.ec-ai-avatar { background: #241b33; }
+.ec-ai-stream { max-height: 560px; }
+.ec-ai-suggest { display: flex; flex-wrap: wrap; gap: 8px; }
+.ec-ai-suggest form { margin: 0; }
+.ec-row-unread { background: #fcf8ff; }
 
 .ec-detail-row { padding: 10px 0; border-bottom: 1px dashed #eee; }
 .ec-detail-label { color: #777; font-size: 13px; }

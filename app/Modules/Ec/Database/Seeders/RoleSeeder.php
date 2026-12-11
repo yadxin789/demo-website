@@ -27,52 +27,54 @@ class RoleSeeder extends Seeder
 
     private const GRANTS = [
         'system_admin' => [
+            'dashboard.view',
             'system.user.manage', 'system.role.manage', 'system.position.manage',
             'system.department.manage', 'system.audit.view', 'system.parameter.manage',
             'platform.view', 'platform.manage',
-            'shared.notification', 'shared.profile',
+            'shared.notification', 'shared.chat', 'shared.ai', 'shared.profile',
         ],
         'operation_manager' => [
             'dashboard.view', 'platform.view', 'shop.view', 'shop.manage', 'product.view',
             'product.publish', 'order.view', 'customer.view', 'report.view', 'integration.view',
-            'shared.notification', 'shared.profile',
+            'shared.notification', 'shared.chat', 'shared.ai', 'shared.profile',
         ],
         'shop_operator' => [
             'dashboard.view', 'shop.view', 'shop.manage', 'product.view',
             'product.listing.manage', 'product.publish', 'order.view', 'customer.view',
-            'shared.notification', 'shared.profile',
+            'shared.notification', 'shared.chat', 'shared.ai', 'shared.profile',
         ],
         'product_specialist' => [
             'dashboard.view', 'product.view', 'product.master.manage', 'report.view',
-            'shared.notification', 'shared.profile',
+            'shared.notification', 'shared.chat', 'shared.ai', 'shared.profile',
         ],
         'integration_specialist' => [
             'dashboard.view', 'platform.view', 'platform.manage', 'shop.view',
             'credential.view', 'credential.manage', 'integration.view', 'integration.sync',
-            'inventory.sync.view', 'shared.notification', 'shared.profile',
+            'inventory.sync.view', 'shared.notification', 'shared.chat', 'shared.ai', 'shared.profile',
         ],
         'customer_service' => [
             'dashboard.view', 'order.view', 'aftersale.view', 'aftersale.process',
-            'customer.view', 'customer.manage', 'shared.notification', 'shared.profile',
+            'customer.view', 'customer.manage', 'shared.notification', 'shared.chat', 'shared.ai', 'shared.profile',
         ],
         'warehouse_manager' => [
             'dashboard.view', 'order.view', 'inventory.view', 'inventory.document.manage',
-            'inventory.sync.view', 'report.view', 'shared.notification', 'shared.profile',
+            'inventory.sync.view', 'report.view', 'shared.notification', 'shared.chat', 'shared.ai', 'shared.profile',
         ],
         'fulfillment_clerk' => [
             'dashboard.view', 'order.view', 'order.ship', 'inventory.view',
-            'inventory.document.manage', 'shared.notification', 'shared.profile',
+            'inventory.document.manage', 'shared.notification', 'shared.chat', 'shared.ai', 'shared.profile',
         ],
         'finance_staff' => [
             'dashboard.view', 'order.view', 'aftersale.view', 'finance.view',
-            'shared.notification', 'shared.profile',
+            'shared.notification', 'shared.chat', 'shared.ai', 'shared.profile',
         ],
         'data_analyst' => [
             'dashboard.view', 'report.view', 'product.view', 'order.view', 'inventory.view',
-            'customer.view', 'finance.view', 'shared.notification', 'shared.profile',
+            'customer.view', 'finance.view', 'shared.notification', 'shared.chat', 'shared.ai', 'shared.profile',
         ],
         'auditor' => [
-            'system.audit.view', 'shared.notification', 'shared.profile',
+            'dashboard.view', 'system.audit.view',
+            'shared.notification', 'shared.chat', 'shared.ai', 'shared.profile',
         ],
     ];
 

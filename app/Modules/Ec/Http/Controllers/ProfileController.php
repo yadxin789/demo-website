@@ -4,31 +4,31 @@ declare(strict_types=1);
 
 namespace App\Modules\Ec\Http\Controllers;
 
+use App\Modules\Ec\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
     public function edit(): View
     {
-        return view('ec::profile');
+        return view('ec::profile', ['user' => auth('ec')->user()]);
     }
 
     public function update(Request $request): RedirectResponse
     {
+        /** @var User $user */
+        $user = auth('ec')->user();
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'password' => ['nullable', 'string', 'min:6', 'confirmed'],
-        ]);
+            'email' => ['required', 'email', 'max:190', Rule::unique('ec.users', 'email')->ignore($user->id)],
+        ], [], ['name' => '姓名', 'email' => '邮箱']);
 
-        $user = auth('ec')->user();
-        $update = ['name' => $data['name']];
-        if (! empty($data['password'])) {
-            $update['password'] = $data['password'];
-        }
+        $user->forceFill($data)->save();
 
-        $this->db()->table('users')->where('id', $user->id)->update($update + ['updated_at' => now()]);
         return redirect()->route('ec.profile')->with('status', '个人资料已更新');
     }
 }

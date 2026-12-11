@@ -3,6 +3,10 @@
 declare(strict_types=1);
 
 use App\Modules\Ec\Http\Controllers\AftersaleController;
+use App\Modules\Ec\Http\Controllers\AiController;
+use App\Modules\Ec\Http\Controllers\AvatarController;
+use App\Modules\Ec\Http\Controllers\ChatController;
+use App\Modules\Ec\Http\Controllers\Console\UserAdminController;
 use App\Modules\Ec\Http\Controllers\CustomerController;
 use App\Modules\Ec\Http\Controllers\DashboardController;
 use App\Modules\Ec\Http\Controllers\FinanceController;
@@ -10,6 +14,7 @@ use App\Modules\Ec\Http\Controllers\IntegrationController;
 use App\Modules\Ec\Http\Controllers\InventoryController;
 use App\Modules\Ec\Http\Controllers\LandingController;
 use App\Modules\Ec\Http\Controllers\NotificationController;
+use App\Modules\Ec\Http\Controllers\PasswordController;
 use App\Modules\Ec\Http\Controllers\PlatformController;
 use App\Modules\Ec\Http\Controllers\ProductController;
 use App\Modules\Ec\Http\Controllers\ProfileController;
@@ -26,13 +31,34 @@ Route::middleware(['web', 'module:ec', 'product.only:ec'])->prefix('ec')->name('
         Route::post('login', [\App\Modules\Ec\Http\Controllers\Auth\LoginController::class, 'login'])->name('login.post');
     });
 
-    Route::middleware('auth:ec')->group(function () {
+    Route::middleware(['auth:ec', 'ec.post'])->group(function () {
         Route::post('logout', [\App\Modules\Ec\Http\Controllers\Auth\LoginController::class, 'logout'])->name('logout');
 
         Route::get('dashboard', [DashboardController::class, 'index'])->middleware('ec.permission:dashboard.view')->name('dashboard');
+
+        // 顶栏用户菜单：重置密码 / 个人资料 / 更换头像 / 退出登录
+        Route::get('password', [PasswordController::class, 'show'])->name('password');
+        Route::patch('password', [PasswordController::class, 'update'])->name('password.update');
         Route::get('profile', [ProfileController::class, 'edit'])->name('profile');
         Route::patch('profile', [ProfileController::class, 'update'])->name('profile.update');
-        Route::get('notifications', [NotificationController::class, 'index'])->name('notifications');
+        Route::get('avatar', [AvatarController::class, 'show'])->name('avatar');
+        Route::post('avatar', [AvatarController::class, 'update'])->name('avatar.update');
+
+        // 协同：消息通知 / 聊天室 / AI 助手
+        Route::get('notifications', [NotificationController::class, 'index'])->middleware('ec.permission:shared.notification')->name('notifications');
+        Route::post('notifications/{id}/read', [NotificationController::class, 'read'])->whereNumber('id')->middleware('ec.permission:shared.notification')->name('notifications.read');
+        Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->middleware('ec.permission:shared.notification')->name('notifications.read-all');
+
+        Route::middleware('ec.permission:shared.chat')->group(function () {
+            Route::get('chat', [ChatController::class, 'index'])->name('chat');
+            Route::post('chat/rooms/{room}/send', [ChatController::class, 'send'])->name('chat.send');
+        });
+
+        Route::middleware('ec.permission:shared.ai')->group(function () {
+            Route::get('ai', [AiController::class, 'index'])->name('ai');
+            Route::post('ai/ask', [AiController::class, 'ask'])->name('ai.ask');
+            Route::post('ai/clear', [AiController::class, 'clear'])->name('ai.clear');
+        });
 
         Route::middleware('ec.permission:platform.view')->group(function () {
             Route::get('platforms', [PlatformController::class, 'index'])->name('platform.index');
@@ -44,7 +70,7 @@ Route::middleware(['web', 'module:ec', 'product.only:ec'])->prefix('ec')->name('
         Route::middleware('ec.permission:shop.view')->group(function () {
             Route::get('shops', [ShopController::class, 'index'])->name('shop.index');
             Route::get('shops/{id}', [ShopController::class, 'show'])->name('shop.show');
-            Route::get('shops/{id}/credentials', [ShopController::class, 'credentials'])->name('shop.credentials');
+            Route::get('shops/{id}/credentials', [ShopController::class, 'credentials'])->middleware('ec.permission:credential.view')->name('shop.credentials');
             Route::get('shops/{id}/edit', [ShopController::class, 'edit'])->middleware('ec.permission:shop.manage')->name('shop.edit');
             Route::patch('shops/{id}', [ShopController::class, 'update'])->middleware('ec.permission:shop.manage')->name('shop.update');
         });
@@ -99,6 +125,12 @@ Route::middleware(['web', 'module:ec', 'product.only:ec'])->prefix('ec')->name('
         Route::middleware('ec.permission:integration.view')->group(function () {
             Route::get('integration/sync', [IntegrationController::class, 'index'])->name('integration.index');
             Route::post('integration/sync', [IntegrationController::class, 'sync'])->middleware('ec.permission:integration.sync')->name('integration.sync');
+        });
+
+        // 后台用户管理：列表沿用统一后台，编辑在本模块内完成（岗位决定角色）
+        Route::middleware('ec.permission:system.user.manage')->group(function () {
+            Route::get('admin/users/{id}/edit', [UserAdminController::class, 'edit'])->whereNumber('id')->name('console.users.edit');
+            Route::patch('admin/users/{id}', [UserAdminController::class, 'update'])->whereNumber('id')->name('console.users.update');
         });
     });
 });

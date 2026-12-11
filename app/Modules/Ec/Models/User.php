@@ -20,7 +20,7 @@ class User extends Authenticatable
     protected $guard_name = 'ec';
 
     protected $fillable = [
-        'name', 'username', 'email', 'department_id', 'position_id',
+        'name', 'username', 'email', 'avatar_path', 'department_id', 'position_id',
         'password', 'status', 'last_login_at',
     ];
 
