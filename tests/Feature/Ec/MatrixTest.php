@@ -205,9 +205,9 @@ class MatrixTest extends TestCase
             ->get(route('ec.dashboard'))
             ->assertOk()
             ->assertSee('userMenu')
-            ->assertSee('重置密码')
-            ->assertSee('个人资料')
-            ->assertSee('更换头像')
+            ->assertSee('基本资料')
+            ->assertSee('修改密码')
+            ->assertSee('上传头像')
             ->assertSee('企业微信')
             ->assertSee('退出登录');
     }

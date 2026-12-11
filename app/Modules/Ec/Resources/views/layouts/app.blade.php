@@ -106,18 +106,18 @@
                                     </a>
                                     <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="userMenu" style="min-width: 170px;">
                                         <li>
-                                            <a class="dropdown-item" href="{{ route('ec.password') }}">
-                                                <i class="fa fa-key me-2"></i>重置密码
+                                            <a class="dropdown-item" href="{{ route('ec.profile') }}">
+                                                <i class="fa fa-user me-2"></i>基本资料
                                             </a>
                                         </li>
                                         <li>
-                                            <a class="dropdown-item" href="{{ route('ec.profile') }}">
-                                                <i class="fa fa-user me-2"></i>个人资料
+                                            <a class="dropdown-item" href="{{ route('ec.password') }}">
+                                                <i class="fa fa-key me-2"></i>修改密码
                                             </a>
                                         </li>
                                         <li>
                                             <a class="dropdown-item" href="{{ route('ec.avatar') }}">
-                                                <i class="fa fa-image me-2"></i>更换头像
+                                                <i class="fa fa-image me-2"></i>上传头像
                                             </a>
                                         </li>
                                         <li><hr class="dropdown-divider"></li>

@@ -36,7 +36,7 @@ Route::middleware(['web', 'module:ec', 'product.only:ec'])->prefix('ec')->name('
 
         Route::get('dashboard', [DashboardController::class, 'index'])->middleware('ec.permission:dashboard.view')->name('dashboard');
 
-        // 顶栏用户菜单：重置密码 / 个人资料 / 更换头像 / 退出登录
+        // 顶栏用户菜单（与 PM 逐字一致）：基本资料 / 修改密码 / 上传头像 / 退出登录
         Route::get('password', [PasswordController::class, 'show'])->name('password');
         Route::patch('password', [PasswordController::class, 'update'])->name('password.update');
         Route::get('profile', [ProfileController::class, 'edit'])->name('profile');
