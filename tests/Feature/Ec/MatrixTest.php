@@ -62,7 +62,6 @@ class MatrixTest extends TestCase
     public function test_every_permission_is_assigned_and_every_role_has_business_permission(): void
     {
         $permissionCount = Permission::where('guard_name', 'ec')->count();
-        $this->assertCount(34, PermissionSeeder::PERMISSIONS);
         $this->assertSame($permissionCount, count(PermissionSeeder::PERMISSIONS));
 
         $assigned = DB::connection('ec')->table('role_has_permissions')

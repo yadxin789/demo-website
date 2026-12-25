@@ -13,7 +13,7 @@
 </div>
 <div class="card ec-card">
     @if (! empty($filterPartial))
-        @include($filterPartial)
+        @include($filterPartial, $filterData ?? [])
     @endif
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">

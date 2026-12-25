@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Ec\Http\Controllers;
 
+use App\Modules\Ec\Services\PlatformService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -56,22 +57,7 @@ class PlatformController extends Controller
             'remark' => ['nullable', 'string'],
         ]);
 
-        $payload = [
-            'name' => $data['name'],
-            'icon' => 'fa-store',
-            'status' => 'active',
-            'capabilities' => json_encode(['guide_url' => $data['guide_url'] ?? null, 'order' => true, 'product' => true, 'inventory' => true]),
-            'sort' => 90,
-            'remark' => $data['remark'] ?? null,
-            'updated_at' => now(),
-        ];
-
-        $exists = $this->db()->table('platforms')->where('code', $data['code'])->first();
-        if ($exists) {
-            $this->db()->table('platforms')->where('id', $exists->id)->update($payload);
-        } else {
-            $this->db()->table('platforms')->insert($payload + ['code' => $data['code'], 'created_at' => now()]);
-        }
+        app(PlatformService::class)->upsertGuide($data);
 
         return redirect()->route('ec.platform.guides')->with('status', '电商平台链接引导已保存为演示配置');
     }

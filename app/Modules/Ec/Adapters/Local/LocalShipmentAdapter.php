@@ -18,7 +18,33 @@ class LocalShipmentAdapter implements ShipmentAdapter
     {
         $row = DB::connection('ec')->table('fulfillment_orders')->where('tracking_no', $shipmentData['tracking_no'] ?? '')->first();
 
-        return $row ? ['status' => $row->status, 'carrier' => $row->logistics_company, 'tracks' => []] : ['status' => 'unknown', 'tracks' => []];
+        if (! $row) {
+            return ['status' => 'unknown', 'waybill' => null, 'tracks' => []];
+        }
+
+        $tracks = [];
+        if ($row->picked_at) {
+            $tracks[] = ['time' => (string) $row->picked_at, 'description' => '仓库已完成拣货'];
+        }
+        if ($row->checked_at) {
+            $tracks[] = ['time' => (string) $row->checked_at, 'description' => '复核通过，待打包'];
+        }
+        if ($row->packed_at) {
+            $tracks[] = ['time' => (string) $row->packed_at, 'description' => '包裹已打包称重'];
+        }
+        if ($row->shipped_at) {
+            $tracks[] = ['time' => (string) $row->shipped_at, 'description' => ($row->logistics_company ?: '物流') . ' 已揽收，运输途中'];
+        }
+        if ($row->status === 'completed') {
+            $tracks[] = ['time' => (string) ($row->shipped_at ?? now()), 'description' => '已签收，订单完成'];
+        }
+
+        return [
+            'status' => $row->status,
+            'carrier' => $row->logistics_company,
+            'waybill' => $row->tracking_no,
+            'tracks' => $tracks,
+        ];
     }
 
     public function getSupportedCarriers(): array

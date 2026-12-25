@@ -100,4 +100,57 @@ class ProductShopFlowTest extends TestCase
             ->assertRedirect();
         $this->assertDatabaseHas('platform_sku_mappings', ['id' => $mappingId, 'publish_status' => 'offline']);
     }
+
+    public function test_product_spu_and_sku_can_be_edited(): void
+    {
+        $db = DB::connection('ec');
+        $productUser = User::query()->where('username', 'product')->firstOrFail();
+
+        $code = 'SPU-EDIT-' . random_int(1000, 9999);
+        $this->actingAs($productUser, 'ec')
+            ->post(route('ec.product.store'), [
+                'code' => $code, 'name' => '待编辑商品', 'unit' => '件',
+                'weight' => 0.5, 'description' => '编辑链路', 'status' => 'draft',
+            ])->assertRedirect();
+        $productId = $db->table('products')->where('code', $code)->value('id');
+        $this->assertNotNull($productId);
+
+        // SPU 主数据编辑
+        $this->actingAs($productUser, 'ec')->get(route('ec.product.edit', $productId))->assertOk();
+        $this->actingAs($productUser, 'ec')->patch(route('ec.product.update', $productId), [
+            'code' => $code, 'name' => '已编辑商品', 'unit' => '盒', 'status' => 'listed',
+        ])->assertRedirect(route('ec.product.show', $productId));
+        $this->assertDatabaseHas('products', [
+            'id' => $productId, 'name' => '已编辑商品', 'unit' => '盒', 'status' => 'listed',
+        ]);
+
+        // SKU 规格 / 价格 / 库存编辑
+        $skuCode = 'SKU-EDIT-' . random_int(1000, 9999);
+        $this->actingAs($productUser, 'ec')->post(route('ec.product.sku.store', $productId), [
+            'sku_code' => $skuCode, 'specs' => '黑色', 'cost_price' => 20,
+            'sale_price' => 39.9, 'stock_qty' => 100, 'status' => 'active',
+        ])->assertRedirect();
+        $skuId = $db->table('product_skus')->where('sku_code', $skuCode)->value('id');
+        $this->assertNotNull($skuId);
+
+        $this->actingAs($productUser, 'ec')->get(route('ec.product.sku.edit', [$productId, $skuId]))->assertOk();
+        $this->actingAs($productUser, 'ec')->patch(route('ec.product.sku.update', [$productId, $skuId]), [
+            'sku_code' => $skuCode, 'specs' => '白色', 'cost_price' => 18, 'sale_price' => 35,
+            'stock_qty' => 80, 'status' => 'active',
+        ])->assertRedirect(route('ec.product.show', $productId));
+        $this->assertDatabaseHas('product_skus', ['id' => $skuId, 'sale_price' => 35, 'stock_qty' => 80]);
+    }
+
+    public function test_service_role_is_blocked_from_product_master_writes(): void
+    {
+        $service = User::query()->where('username', 'service')->firstOrFail();
+        $acting = $this->actingAs($service, 'ec');
+        $code = 'SPU-DENY-' . random_int(1000, 9999);
+
+        $acting->get(route('ec.product.create'))->assertRedirect(route('ec.dashboard'));
+        $acting->post(route('ec.product.store'), [
+            'code' => $code, 'name' => '越权商品', 'status' => 'draft',
+        ])->assertRedirect(route('ec.dashboard'));
+        $this->assertDatabaseMissing('products', ['code' => $code]);
+    }
 }

@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace App\Modules\Ec\Adapters\Local;
 
 use App\Modules\Ec\Contracts\AfterSaleAdapter;
+use App\Modules\Ec\Services\TenantContext;
 use Illuminate\Support\Facades\DB;
 
 class LocalAfterSaleAdapter implements AfterSaleAdapter
 {
     public function fetchAfterSales(array $params = []): array
     {
-        return DB::connection('ec')->table('after_sales')->orderBy('id', 'desc')->limit(50)
+        return TenantContext::scopeQuery(DB::connection('ec')->table('after_sales'), 'after_sales')
+            ->orderBy('id', 'desc')->limit(50)
             ->get()->map(fn (object $row) => (array) $row)->all();
     }
 
@@ -22,7 +24,8 @@ class LocalAfterSaleAdapter implements AfterSaleAdapter
 
     public function fetchAfterSaleDetail(string $afterSaleId): array
     {
-        $row = DB::connection('ec')->table('after_sales')->where('aftersale_no', $afterSaleId)->first();
+        $row = TenantContext::scopeQuery(DB::connection('ec')->table('after_sales'), 'after_sales')
+            ->where('aftersale_no', $afterSaleId)->first();
 
         return $row ? (array) $row : ['not_found' => $afterSaleId];
     }

@@ -4,10 +4,18 @@ declare(strict_types=1);
 
 use App\Modules\Ec\Http\Controllers\AftersaleController;
 use App\Modules\Ec\Http\Controllers\AiController;
+use App\Modules\Ec\Http\Controllers\CatalogController;
+use App\Modules\Ec\Http\Controllers\CurrencyController;
+use App\Modules\Ec\Http\Controllers\PurchaseController;
+use App\Modules\Ec\Http\Controllers\PromotionController;
+use App\Modules\Ec\Http\Controllers\BatchController;
+use App\Modules\Ec\Http\Controllers\PackingController;
+use App\Modules\Ec\Http\Controllers\ApprovalController;
 use App\Modules\Ec\Http\Controllers\AvatarController;
 use App\Modules\Ec\Http\Controllers\ChatController;
 use App\Modules\Ec\Http\Controllers\ConnectorController;
 use App\Modules\Ec\Http\Controllers\Console\UserAdminController;
+use App\Modules\Ec\Http\Controllers\Console\TenantController;
 use App\Modules\Ec\Http\Controllers\CustomerController;
 use App\Modules\Ec\Http\Controllers\DashboardController;
 use App\Modules\Ec\Http\Controllers\FinanceController;
@@ -84,6 +92,7 @@ Route::middleware(['web', 'module:ec', 'product.only:ec'])->prefix('ec')->name('
             Route::post('shops', [ShopController::class, 'store'])->middleware('ec.permission:shop.manage')->name('shop.store');
             Route::get('shops/{id}', [ShopController::class, 'show'])->whereNumber('id')->name('shop.show');
             Route::get('shops/{id}/credentials', [ShopController::class, 'credentials'])->middleware('ec.permission:credential.view')->name('shop.credentials');
+            Route::patch('shops/{id}/credentials/{credential}', [ShopController::class, 'credentialUpdate'])->whereNumber('id')->whereNumber('credential')->middleware('ec.permission:credential.manage')->name('shop.credential.update');
             Route::get('shops/{id}/edit', [ShopController::class, 'edit'])->middleware('ec.permission:shop.manage')->name('shop.edit');
             Route::patch('shops/{id}', [ShopController::class, 'update'])->middleware('ec.permission:shop.manage')->name('shop.update');
             Route::post('shops/{id}/close', [ShopController::class, 'close'])->whereNumber('id')->middleware('ec.permission:shop.manage')->name('shop.close');
@@ -105,6 +114,21 @@ Route::middleware(['web', 'module:ec', 'product.only:ec'])->prefix('ec')->name('
 
             Route::post('products/{id}/listings', [ProductController::class, 'mappingStore'])->whereNumber('id')->middleware('ec.permission:product.listing.manage')->name('product.listing.store');
             Route::post('listings/{id}/publish', [ProductController::class, 'mappingPublish'])->whereNumber('id')->middleware('ec.permission:product.publish')->name('listing.publish');
+            Route::post('products/{id}/images', [ProductController::class, 'imagesStore'])->whereNumber('id')->middleware('ec.permission:product.master.manage')->name('product.images.store');
+            Route::patch('products/{id}/images/{image}/main', [ProductController::class, 'imageMain'])->whereNumber('id')->whereNumber('image')->middleware('ec.permission:product.master.manage')->name('product.image.main');
+            Route::delete('products/{id}/images/{image}', [ProductController::class, 'imageDestroy'])->whereNumber('id')->whereNumber('image')->middleware('ec.permission:product.master.manage')->name('product.image.destroy');
+
+            Route::get('catalog/brands', [CatalogController::class, 'brands'])->name('brand.index');
+            Route::get('catalog/brands/create', [CatalogController::class, 'brandCreate'])->middleware('ec.permission:product.master.manage')->name('brand.create');
+            Route::post('catalog/brands', [CatalogController::class, 'brandStore'])->middleware('ec.permission:product.master.manage')->name('brand.store');
+            Route::get('catalog/brands/{id}/edit', [CatalogController::class, 'brandEdit'])->whereNumber('id')->middleware('ec.permission:product.master.manage')->name('brand.edit');
+            Route::patch('catalog/brands/{id}', [CatalogController::class, 'brandUpdate'])->whereNumber('id')->middleware('ec.permission:product.master.manage')->name('brand.update');
+
+            Route::get('catalog/categories', [CatalogController::class, 'categories'])->name('category.index');
+            Route::get('catalog/categories/create', [CatalogController::class, 'categoryCreate'])->middleware('ec.permission:product.master.manage')->name('category.create');
+            Route::post('catalog/categories', [CatalogController::class, 'categoryStore'])->middleware('ec.permission:product.master.manage')->name('category.store');
+            Route::get('catalog/categories/{id}/edit', [CatalogController::class, 'categoryEdit'])->whereNumber('id')->middleware('ec.permission:product.master.manage')->name('category.edit');
+            Route::patch('catalog/categories/{id}', [CatalogController::class, 'categoryUpdate'])->whereNumber('id')->middleware('ec.permission:product.master.manage')->name('category.update');
         });
 
         Route::middleware('ec.permission:order.view')->group(function () {
@@ -112,10 +136,16 @@ Route::middleware(['web', 'module:ec', 'product.only:ec'])->prefix('ec')->name('
             Route::get('orders/exceptions', [OrderController::class, 'exceptions'])->name('order.exceptions');
             Route::get('orders/{id}', [OrderController::class, 'show'])->name('order.show');
             Route::post('orders/{id}/fulfillment', [OrderController::class, 'fulfillment'])->middleware('ec.permission:order.ship')->name('order.fulfillment');
+            Route::post('orders/{id}/exception', [OrderController::class, 'toggleException'])->whereNumber('id')->middleware('ec.permission:order.view')->name('order.exception');
+            Route::post('orders/{id}/pay', [OrderController::class, 'pay'])->whereNumber('id')->middleware('ec.permission:order.ship')->name('order.pay');
+            Route::post('orders/{id}/cancel', [OrderController::class, 'cancel'])->whereNumber('id')->middleware('ec.permission:order.ship')->name('order.cancel');
+            Route::post('orders/{id}/note', [OrderController::class, 'addNote'])->whereNumber('id')->middleware('ec.permission:order.ship')->name('order.note');
         });
 
         Route::middleware('ec.permission:aftersale.view')->group(function () {
             Route::get('aftersales', [AftersaleController::class, 'index'])->name('aftersale.index');
+            Route::get('aftersales/create', [AftersaleController::class, 'create'])->middleware('ec.permission:aftersale.process')->name('aftersale.create');
+            Route::post('aftersales', [AftersaleController::class, 'store'])->middleware('ec.permission:aftersale.process')->name('aftersale.store');
             Route::get('aftersales/{id}', [AftersaleController::class, 'show'])->name('aftersale.show');
             Route::post('aftersales/{id}/process', [AftersaleController::class, 'process'])->middleware('ec.permission:aftersale.process')->name('aftersale.process');
         });
@@ -128,23 +158,91 @@ Route::middleware(['web', 'module:ec', 'product.only:ec'])->prefix('ec')->name('
             Route::post('inventory/adjust', [InventoryController::class, 'adjustStore'])->middleware('ec.permission:inventory.document.manage')->name('inventory.adjust.store');
             Route::get('inventory/reservations', [InventoryController::class, 'reservations'])->name('inventory.reservations');
             Route::get('inventory/warehouses', [InventoryController::class, 'warehouses'])->name('inventory.warehouses');
+            Route::get('inventory/warehouses/create', [InventoryController::class, 'warehouseCreate'])->middleware('ec.permission:inventory.document.manage')->name('inventory.warehouse.create');
+            Route::post('inventory/warehouses', [InventoryController::class, 'warehouseStore'])->middleware('ec.permission:inventory.document.manage')->name('inventory.warehouse.store');
+            Route::get('inventory/warehouses/{id}/edit', [InventoryController::class, 'warehouseEdit'])->whereNumber('id')->middleware('ec.permission:inventory.document.manage')->name('inventory.warehouse.edit');
+            Route::patch('inventory/warehouses/{id}', [InventoryController::class, 'warehouseUpdate'])->whereNumber('id')->middleware('ec.permission:inventory.document.manage')->name('inventory.warehouse.update');
             Route::get('inventory/warnings', [InventoryController::class, 'warnings'])->name('inventory.warnings');
         });
         Route::get('inventory/sync-logs', [InventoryController::class, 'syncLogs'])->middleware('ec.permission:inventory.sync.view')->name('inventory.syncLogs');
 
         Route::middleware('ec.permission:customer.view')->group(function () {
             Route::get('customers', [CustomerController::class, 'index'])->name('customer.index');
+            Route::get('customers/create', [CustomerController::class, 'create'])->middleware('ec.permission:customer.manage')->name('customer.create');
+            Route::post('customers', [CustomerController::class, 'store'])->middleware('ec.permission:customer.manage')->name('customer.store');
+            Route::get('customers/{id}/edit', [CustomerController::class, 'edit'])->whereNumber('id')->middleware('ec.permission:customer.manage')->name('customer.edit');
+            Route::patch('customers/{id}', [CustomerController::class, 'update'])->whereNumber('id')->middleware('ec.permission:customer.manage')->name('customer.update');
+            Route::get('customers/{id}', [CustomerController::class, 'show'])->whereNumber('id')->name('customer.show');
             Route::get('customer-groups', [CustomerController::class, 'groups'])->middleware('ec.permission:customer.manage')->name('customer.groups');
+            Route::post('customer-groups', [CustomerController::class, 'groupStore'])->middleware('ec.permission:customer.manage')->name('customer-group.store');
+        });
+
+        Route::middleware('ec.permission:approval.view')->group(function () {
+            Route::get('approvals', [ApprovalController::class, 'index'])->name('approval.index');
+            Route::post('approval-flows', [ApprovalController::class, 'flowStore'])->middleware('ec.permission:approval.process')->name('approval.flow.store');
+            Route::post('approval-instances', [ApprovalController::class, 'instanceStore'])->middleware('ec.permission:approval.process')->name('approval.instance.store');
+            Route::post('approval-instances/{id}/{decision}', [ApprovalController::class, 'decide'])->whereNumber('id')->whereIn('decision', ['approved', 'rejected'])->middleware('ec.permission:approval.process')->name('approval.decide');
+        });
+
+        Route::middleware('ec.permission:packing.view')->group(function () {
+            Route::get('packing', [PackingController::class, 'index'])->name('packing.index');
+            Route::post('packing/orders/{order}/picking', [PackingController::class, 'pickingStore'])->whereNumber('order')->middleware('ec.permission:packing.manage')->name('picking.store');
+            Route::post('picking/{id}/done', [PackingController::class, 'pickingDone'])->whereNumber('id')->middleware('ec.permission:packing.manage')->name('picking.done');
+            Route::post('picking/{id}/review/{decision}', [PackingController::class, 'review'])->whereNumber('id')->whereIn('decision', ['passed', 'mismatch'])->middleware('ec.permission:packing.manage')->name('review');
+            Route::post('packages', [PackingController::class, 'packageStore'])->middleware('ec.permission:packing.manage')->name('package.store');
+            Route::post('packages/{id}/ship', [PackingController::class, 'packageShip'])->whereNumber('id')->middleware('ec.permission:packing.manage')->name('package.ship');
+            Route::post('express-companies', [PackingController::class, 'expressStore'])->middleware('ec.permission:packing.manage')->name('express.store');
+        });
+
+        Route::middleware('ec.permission:batch.view')->group(function () {
+            Route::get('batches', [BatchController::class, 'index'])->name('batch.index');
+            Route::post('locations', [BatchController::class, 'locationStore'])->name('location.store');
+            Route::post('batches', [BatchController::class, 'batchStore'])->name('batch.store');
+        });
+
+        Route::middleware('ec.permission:promotion.view')->group(function () {
+            Route::get('promotions', [PromotionController::class, 'index'])->name('promotion.index');
+            Route::post('promotions', [PromotionController::class, 'promotionStore'])->middleware('ec.permission:promotion.manage')->name('promotion.store');
+            Route::post('promotions/{id}/toggle', [PromotionController::class, 'promotionToggle'])->whereNumber('id')->middleware('ec.permission:promotion.manage')->name('promotion.toggle');
+            Route::post('coupons', [PromotionController::class, 'couponStore'])->middleware('ec.permission:promotion.manage')->name('coupon.store');
+            Route::post('coupons/{id}/toggle', [PromotionController::class, 'couponToggle'])->whereNumber('id')->middleware('ec.permission:promotion.manage')->name('coupon.toggle');
+            Route::post('price-rules', [PromotionController::class, 'ruleStore'])->middleware('ec.permission:promotion.manage')->name('rule.store');
+            Route::post('promotions/trial/{order}', [PromotionController::class, 'trial'])->whereNumber('order')->middleware('ec.permission:promotion.manage')->name('promotion.trial');
+        });
+
+        Route::middleware('ec.permission:purchase.view')->group(function () {
+            Route::get('suppliers', [PurchaseController::class, 'suppliers'])->name('supplier.index');
+            Route::post('suppliers', [PurchaseController::class, 'supplierStore'])->middleware('ec.permission:purchase.manage')->name('supplier.store');
+            Route::post('suppliers/{id}/toggle', [PurchaseController::class, 'supplierToggle'])->whereNumber('id')->middleware('ec.permission:purchase.manage')->name('supplier.toggle');
+
+            Route::get('purchase-requests', [PurchaseController::class, 'requests'])->name('request.index');
+            Route::post('purchase-requests', [PurchaseController::class, 'requestStore'])->middleware('ec.permission:purchase.manage')->name('request.store');
+            Route::post('purchase-requests/{id}/{decision}', [PurchaseController::class, 'requestApprove'])->whereNumber('id')->whereIn('decision', ['submit', 'approved', 'rejected'])->middleware('ec.permission:purchase.manage')->name('request.approve');
+
+            Route::get('purchase-orders', [PurchaseController::class, 'orders'])->name('po.index');
+            Route::post('purchase-orders', [PurchaseController::class, 'orderStore'])->middleware('ec.permission:purchase.manage')->name('po.store');
+            Route::post('purchase-orders/{id}/arrive', [PurchaseController::class, 'orderArrive'])->whereNumber('id')->middleware('ec.permission:purchase.manage')->name('po.arrive');
+        });
+
+        Route::middleware('ec.permission:currency.view')->group(function () {
+            Route::get('currencies', [CurrencyController::class, 'index'])->name('currency.index');
+            Route::post('currencies', [CurrencyController::class, 'storeCurrency'])->middleware('ec.permission:currency.manage')->name('currency.store');
+            Route::patch('currencies/{id}', [CurrencyController::class, 'updateCurrency'])->whereNumber('id')->middleware('ec.permission:currency.manage')->name('currency.update');
+            Route::post('exchange-rates', [CurrencyController::class, 'storeRate'])->middleware('ec.permission:currency.manage')->name('rate.store');
+            Route::patch('exchange-rates/{id}', [CurrencyController::class, 'updateRate'])->whereNumber('id')->middleware('ec.permission:currency.manage')->name('rate.update');
         });
 
         Route::middleware('ec.permission:finance.view')->group(function () {
             Route::get('finance/transactions', [FinanceController::class, 'transactions'])->name('finance.transactions');
             Route::get('finance/reconciles', [FinanceController::class, 'reconciles'])->name('finance.reconciles');
+            Route::post('finance/reconciles/{id}/confirm', [FinanceController::class, 'reconcileConfirm'])->whereNumber('id')->name('reconcile.confirm');
             Route::get('finance/settlements', [FinanceController::class, 'settlements'])->name('finance.settlements');
+            Route::post('finance/settlements/{id}/arrive', [FinanceController::class, 'settlementArrive'])->whereNumber('id')->name('settlement.arrive');
         });
 
         Route::middleware('ec.permission:report.view')->group(function () {
             Route::get('reports/sales', [ReportController::class, 'sales'])->name('report.sales');
+            Route::get('reports/sales/export', [ReportController::class, 'salesCsv'])->name('report.sales.csv');
             Route::get('reports/products', [ReportController::class, 'products'])->name('report.products');
             Route::get('reports/aftersale', [ReportController::class, 'aftersale'])->name('report.aftersale');
         });
@@ -170,6 +268,8 @@ Route::middleware(['web', 'module:ec', 'product.only:ec'])->prefix('ec')->name('
 
         // 后台用户管理：列表沿用统一后台，编辑在本模块内完成（岗位决定角色）
         Route::middleware('ec.permission:system.user.manage')->group(function () {
+            Route::get('admin/tenants', [TenantController::class, 'index'])->name('console.tenants');
+            Route::post('admin/tenants/{id}/switch', [TenantController::class, 'switch'])->whereNumber('id')->name('console.tenants.switch');
             Route::get('admin/users/{id}/edit', [UserAdminController::class, 'edit'])->whereNumber('id')->name('console.users.edit');
             Route::patch('admin/users/{id}', [UserAdminController::class, 'update'])->whereNumber('id')->name('console.users.update');
         });

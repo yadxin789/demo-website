@@ -17,6 +17,7 @@ class DemoDataSeeder extends Seeder
     private array $brands = [];
     private array $categories = [];
     private array $skus = [];
+    private array $productIds = [];
 
     public function run(): void
     {
@@ -31,7 +32,9 @@ class DemoDataSeeder extends Seeder
             DB::connection('ec')->transaction(function () {
                 $this->seedMaster();
                 $this->seedCatalog();
+                $this->seedProductImages();
                 $this->seedOrders();
+                $this->seedInventoryDocs();
                 $this->seedFinance();
                 $this->seedSync();
                 $this->seedNotifications();
@@ -131,6 +134,7 @@ class DemoDataSeeder extends Seeder
                 'status' => 'listed', 'weight' => 0.5, 'volume' => 0.01, 'listed_at' => now()->subDays($p),
                 'created_at' => now(), 'updated_at' => now(),
             ]);
+            $this->productIds[] = $productId;
 
             for ($s = 1; $s <= 2; $s++) {
                 $skuCode = 'SKU-' . str_pad((string) (($p - 1) * 2 + $s), 5, '0', STR_PAD_LEFT);
@@ -159,6 +163,20 @@ class DemoDataSeeder extends Seeder
                     'last_changed_at' => now()->subDays(1), 'created_at' => now(), 'updated_at' => now(),
                 ]);
             }
+        }
+    }
+
+    private function seedProductImages(): void
+    {
+        $db = DB::connection('ec');
+        $placeholder = 'assets/ec/img/product.svg';
+        foreach ($this->productIds as $productId) {
+            $db->table('product_images')->insert([
+                ['product_id' => $productId, 'sku_id' => null, 'path' => $placeholder, 'sort' => 1, 'is_main' => 1, 'created_at' => now(), 'updated_at' => now()],
+                ['product_id' => $productId, 'sku_id' => null, 'path' => $placeholder, 'sort' => 2, 'is_main' => 0, 'created_at' => now(), 'updated_at' => now()],
+                ['product_id' => $productId, 'sku_id' => null, 'path' => $placeholder, 'sort' => 3, 'is_main' => 0, 'created_at' => now(), 'updated_at' => now()],
+            ]);
+            $db->table('products')->where('id', $productId)->update(['main_image' => $placeholder, 'updated_at' => now()]);
         }
     }
 
@@ -243,11 +261,69 @@ class DemoDataSeeder extends Seeder
                     'code' => 'AS-' . str_pad((string) $i, 5, '0', STR_PAD_LEFT), 'order_id' => $orderId,
                     'order_item_id' => $itemId, 'type' => $i % 3 === 0 ? 'refund' : ($i % 3 === 1 ? 'return' : 'exchange'),
                     'reason' => '演示售后原因', 'evidence' => '本地演示凭证说明',
-                    'status' => $i % 2 === 0 ? 'approved' : 'completed', 'amount' => $amount, 'handler_id' => null,
-                    'handled_at' => now()->subDay(), 'return_tracking_no' => null, 'created_at' => now(), 'updated_at' => now(),
+                    'status' => ['applied', 'approved', 'completed'][$i % 3], 'amount' => $amount, 'handler_id' => null,
+                    'handled_at' => ['applied' => null, 'approved' => now()->subDay(), 'completed' => now()->subDay()][['applied','approved','completed'][$i % 3]],
+                    'return_tracking_no' => null, 'created_at' => now(), 'updated_at' => now(),
                 ]);
             }
         }
+    }
+
+    private function seedInventoryDocs(): void
+    {
+        $db = DB::connection('ec');
+        $warehouses = array_values($this->warehouses);
+        if (empty($this->skus) || empty($warehouses)) {
+            return;
+        }
+        $wh1 = $warehouses[0];
+        $wh2 = $warehouses[1] ?? $wh1;
+        $skuId = $this->skus[0];
+
+        $docs = [
+            ['code' => 'IN-' . date('YmdHis') . '-1', 'type' => 'inbound', 'warehouse_id' => $wh1, 'remark' => '采购到货入库', 'qty' => 30],
+            ['code' => 'OUT-' . date('YmdHis') . '-1', 'type' => 'outbound', 'warehouse_id' => $wh1, 'remark' => '订单销售出库', 'qty' => 12],
+            ['code' => 'TR-' . date('YmdHis') . '-1', 'type' => 'transfer', 'warehouse_id' => $wh2, 'remark' => '华东仓调拨至华南仓', 'qty' => 10],
+            ['code' => 'CK-' . date('YmdHis') . '-2', 'type' => 'check', 'warehouse_id' => $wh1, 'remark' => '月度库存盘点校准', 'qty' => 0],
+        ];
+        foreach ($docs as $doc) {
+            $docId = $db->table('inventory_documents')->insertGetId([
+                'code' => $doc['code'], 'type' => $doc['type'], 'warehouse_id' => $doc['warehouse_id'],
+                'status' => 'completed', 'remark' => $doc['remark'], 'operator_id' => null,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $balance = (int) $db->table('inventories')->where('sku_id', $skuId)->where('warehouse_id', $doc['warehouse_id'])->value('available_qty') ?: 20;
+            $db->table('inventory_flows')->insert([
+                'document_id' => $docId, 'sku_id' => $skuId, 'warehouse_id' => $doc['warehouse_id'],
+                'quantity' => $doc['qty'], 'balance' => $balance, 'remark' => $doc['remark'], 'created_at' => now(),
+            ]);
+        }
+
+        // 调拨在两仓各记一条流水，便于台账追溯来源去向。
+        $db->table('inventory_flows')->insert([
+            'document_id' => $db->table('inventory_documents')->where('code', $docs[0]['code'])->value('id'),
+            'sku_id' => $skuId, 'warehouse_id' => $wh1, 'quantity' => -10, 'balance' => 10,
+            'remark' => '调拨出库（华东仓）', 'created_at' => now(),
+        ]);
+
+        // 待发货订单预留样例。
+        $paidOrders = $db->table('platform_orders')->where('order_status', 'paid')->take(3)->get();
+        foreach ($paidOrders as $order) {
+            $item = $db->table('order_items')->where('order_id', $order->id)->first();
+            if (! $item || ! $item->sku_id) {
+                continue;
+            }
+            $db->table('inventory_reservations')->insert([
+                'order_id' => $order->id, 'sku_id' => $item->sku_id, 'qty' => (int) $item->quantity,
+                'status' => 'reserved', 'reserved_at' => now()->subMinutes(30), 'released_at' => null,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+
+        // 制造一条低于安全库存的预警样例。
+        $db->table('inventories')->orderBy('id')->limit(1)->update([
+            'available_qty' => 3, 'last_changed_at' => now(), 'updated_at' => now(),
+        ]);
     }
 
     private function seedFinance(): void
@@ -281,6 +357,28 @@ class DemoDataSeeder extends Seeder
                 'settled_at' => $idx % 2 === 0 ? now()->subDays(2) : null, 'created_at' => now(), 'updated_at' => now(),
             ]);
         }
+
+        // 上一期（已对账、已结算）样例，支撑两期财务报表与对账页面。
+        $prevPeriod = now()->subMonths(2)->format('Y-m');
+        foreach ($shops as $idx => $shopId) {
+            $prevAmount = 9000 + $idx * 1500;
+            $db->table('financial_transactions')->insert([
+                'type' => 'order', 'shop_id' => $shopId, 'order_no' => null, 'settlement_no' => 'ST-PREV-' . str_pad((string) ($idx + 1), 5, '0', STR_PAD_LEFT),
+                'amount' => $prevAmount, 'channel' => 'platform_settlement', 'occurred_at' => now()->subDays(25),
+                'remark' => '上期店铺结算流水', 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $db->table('reconciles')->insert([
+                'shop_id' => $shopId, 'period' => $prevPeriod, 'order_amount' => $prevAmount + 600, 'refund_amount' => 300,
+                'commission' => round(($prevAmount + 600) * 0.05, 2), 'receivable' => $prevAmount, 'difference' => 0,
+                'status' => 'matched', 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $db->table('settlements')->insert([
+                'settlement_no' => 'ST-PREV-' . str_pad((string) ($idx + 1), 5, '0', STR_PAD_LEFT),
+                'platform_id' => array_values($this->platforms)[$idx % 3], 'shop_id' => $shopId,
+                'period' => $prevPeriod, 'payable_amount' => $prevAmount, 'status' => 'settled',
+                'settled_at' => now()->subDays(20), 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
     }
 
     private function seedSync(): void
@@ -309,6 +407,20 @@ class DemoDataSeeder extends Seeder
                 'created_at' => now(), 'updated_at' => now(),
             ]);
         }
+
+        // 失败样例：凭证过期拉单失败、未映射 SKU 库存下发被拒。
+        $firstShop = array_values($this->shops)[0];
+        $db->table('sync_tasks')->insert([
+            'shop_id' => $firstShop, 'object_type' => 'order', 'trigger' => 'auto',
+            'status' => 'failed', 'duration_ms' => 1200, 'message' => '店铺凭证已过期，拉取订单失败（本地模拟）',
+            'started_at' => now()->subMinutes(10), 'finished_at' => now()->subMinutes(9),
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $db->table('inventory_sync_logs')->insert([
+            'shop_id' => $firstShop, 'sku_id' => $this->skus[array_key_first($this->skus)], 'direction' => 'push',
+            'quantity' => 20, 'status' => 'failed', 'message' => '平台 SKU 未映射，库存下发被拒绝（本地模拟）',
+            'synced_at' => now()->subMinutes(8), 'created_at' => now(), 'updated_at' => now(),
+        ]);
     }
 
     private function seedNotifications(): void

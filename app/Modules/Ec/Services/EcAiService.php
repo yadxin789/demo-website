@@ -21,6 +21,11 @@ class EcAiService
         $this->db = DB::connection('ec');
     }
 
+    private function scoped(string $table)
+    {
+        return TenantContext::scopeQuery($this->db->table($table), $table);
+    }
+
     /** @return array<int, string> */
     public function suggestions(User $user): array
     {
@@ -60,9 +65,9 @@ class EcAiService
             if (! $can('aftersale.view')) {
                 return $deny('售后数据');
             }
-            $pending = $this->db->table('after_sales')->whereIn('status', ['applied', 'approved'])->count();
-            $total = $this->db->table('after_sales')->count();
-            $types = $this->db->table('after_sales')->select('type', DB::raw('count(*) c'))->groupBy('type')->pluck('c', 'type');
+            $pending = $this->scoped('after_sales')->whereIn('status', ['applied', 'approved'])->count();
+            $total = $this->scoped('after_sales')->count();
+            $types = $this->scoped('after_sales')->select('type', DB::raw('count(*) c'))->groupBy('type')->pluck('c', 'type');
 
             return "售后概览：\n"
                 . '· 售后单合计 ' . $total . " 单，待处理 {$pending} 单\n"
@@ -96,14 +101,14 @@ class EcAiService
             if (! $can('finance.view')) {
                 return $deny('财务数据');
             }
-            $pending = (float) $this->db->table('settlements')->where('status', 'pending')->sum('payable_amount');
-            $diff = $this->db->table('reconciles')->where('difference', '!=', 0)->count();
-            $pendingCount = $this->db->table('settlements')->where('status', 'pending')->count();
+            $pending = (float) $this->scoped('settlements')->where('status', 'pending')->sum('payable_amount');
+            $diff = $this->scoped('reconciles')->where('difference', '!=', 0)->count();
+            $pendingCount = $this->scoped('settlements')->where('status', 'pending')->count();
 
             return "财务概览：\n"
                 . '· 待结算 ' . $pendingCount . ' 笔，合计 ¥' . number_format($pending, 2) . "\n"
                 . '· 对账差异单 ' . $diff . " 单\n"
-                . '· 财务流水 ' . $this->db->table('financial_transactions')->count() . ' 笔';
+                . '· 财务流水 ' . $this->scoped('financial_transactions')->count() . ' 笔';
         }
 
         // 商品

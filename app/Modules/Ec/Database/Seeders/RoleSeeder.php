@@ -36,6 +36,7 @@ class RoleSeeder extends Seeder
         'operation_manager' => [
             'dashboard.view', 'platform.view', 'shop.view', 'shop.manage', 'product.view',
             'product.publish', 'order.view', 'customer.view', 'report.view', 'integration.view',
+            'currency.view', 'purchase.view', 'promotion.view', 'approval.view', 'approval.process',
             'shared.notification', 'shared.chat', 'shared.ai', 'shared.profile',
         ],
         'shop_operator' => [
@@ -45,6 +46,7 @@ class RoleSeeder extends Seeder
         ],
         'product_specialist' => [
             'dashboard.view', 'product.view', 'product.master.manage', 'report.view',
+            'promotion.view', 'promotion.manage',
             'shared.notification', 'shared.chat', 'shared.ai', 'shared.profile',
         ],
         'integration_specialist' => [
@@ -58,19 +60,25 @@ class RoleSeeder extends Seeder
         ],
         'warehouse_manager' => [
             'dashboard.view', 'order.view', 'inventory.view', 'inventory.document.manage',
-            'inventory.sync.view', 'report.view', 'shared.notification', 'shared.chat', 'shared.ai', 'shared.profile',
+            'inventory.sync.view', 'report.view', 'purchase.view', 'purchase.manage', 'batch.view',
+            'packing.view', 'packing.manage',
+            'shared.notification', 'shared.chat', 'shared.ai', 'shared.profile',
         ],
         'fulfillment_clerk' => [
             'dashboard.view', 'order.view', 'order.ship', 'inventory.view',
-            'inventory.document.manage', 'shared.notification', 'shared.chat', 'shared.ai', 'shared.profile',
+            'inventory.document.manage', 'batch.view', 'packing.view', 'packing.manage',
+            'shared.notification', 'shared.chat', 'shared.ai', 'shared.profile',
         ],
         'finance_staff' => [
             'dashboard.view', 'order.view', 'aftersale.view', 'finance.view',
+            'currency.view', 'currency.manage', 'purchase.view',
             'shared.notification', 'shared.chat', 'shared.ai', 'shared.profile',
         ],
         'data_analyst' => [
             'dashboard.view', 'report.view', 'product.view', 'order.view', 'inventory.view',
-            'customer.view', 'finance.view', 'shared.notification', 'shared.chat', 'shared.ai', 'shared.profile',
+            'customer.view', 'finance.view', 'currency.view', 'purchase.view', 'promotion.view',
+            'batch.view', 'packing.view',
+            'shared.notification', 'shared.chat', 'shared.ai', 'shared.profile',
         ],
         'auditor' => [
             'dashboard.view', 'system.audit.view',

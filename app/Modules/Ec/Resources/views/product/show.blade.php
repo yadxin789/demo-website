@@ -26,11 +26,36 @@
         <div class="card ec-card mt-3">
             <div class="card-header">商品图片</div>
             <div class="card-body">
-                @forelse ($images as $image)
-                    <img src="{{ asset('storage/' . $image->path) }}" alt="" style="max-height:72px" class="me-2 mb-2">
-                @empty
-                    <span class="text-muted">暂无图片</span>
-                @endforelse
+                <form method="POST" action="{{ route('ec.product.images.store', $product->id) }}" enctype="multipart/form-data" class="d-flex gap-2 align-items-center mb-3">
+                    @csrf
+                    <input type="file" class="form-control form-control-sm" name="images[]" multiple accept="image/*">
+                    <button class="btn btn-primary btn-sm" type="submit">上传图片</button>
+                </form>
+                <div class="d-flex flex-wrap">
+                    @forelse ($images as $image)
+                        <div class="border rounded p-2 me-2 mb-2 text-center" style="max-width:120px">
+                    @php $imgSrc = Str::startsWith($image->path, 'assets/') ? asset($image->path) : asset('storage/' . $image->path); @endphp
+                            <img src="{{ $imgSrc }}" alt="" style="max-height:72px" class="d-block mx-auto mb-1">
+                            @if ($image->is_main)
+                                <span class="badge bg-primary mb-1">主图</span>
+                            @endif
+                            <div class="d-flex gap-1 justify-content-center">
+                                @if (! $image->is_main)
+                                    <form method="POST" action="{{ route('ec.product.image.main', [$product->id, $image->id]) }}">
+                                        @csrf @method('PATCH')
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary py-0">设主图</button>
+                                    </form>
+                                @endif
+                                <form method="POST" action="{{ route('ec.product.image.destroy', [$product->id, $image->id]) }}" onsubmit="return confirm('确认删除该图片？')">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0">删除</button>
+                                </form>
+                            </div>
+                        </div>
+                    @empty
+                        <span class="text-muted">暂无图片</span>
+                    @endforelse
+                </div>
             </div>
         </div>
     </div>

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Ec\Http\Controllers;
 
+use App\Modules\Ec\Services\IntegrationService;
+use App\Modules\Ec\Services\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -12,9 +14,15 @@ class IntegrationController extends Controller
 {
     public function index(): View
     {
-        $tasks = $this->db()->table('sync_tasks')->join('shops', 'shops.id', '=', 'sync_tasks.shop_id')
+        $tasks = TenantContext::scopeQuery(
+            $this->db()->table('sync_tasks')->join('shops', 'shops.id', '=', 'sync_tasks.shop_id'),
+            'shops'
+        )
             ->select('sync_tasks.*', 'shops.name AS shop_name')->orderBy('sync_tasks.id', 'desc')->get();
-        $cursors = $this->db()->table('sync_cursors')->join('shops', 'shops.id', '=', 'sync_cursors.shop_id')
+        $cursors = TenantContext::scopeQuery(
+            $this->db()->table('sync_cursors')->join('shops', 'shops.id', '=', 'sync_cursors.shop_id'),
+            'shops'
+        )
             ->select('sync_cursors.*', 'shops.name AS shop_name')->get();
 
         return view('ec::integration.index', compact('tasks', 'cursors'));
@@ -22,14 +30,10 @@ class IntegrationController extends Controller
 
     public function sync(Request $request): RedirectResponse
     {
-        $shopId = (int) $request->input('shop_id') ?: array_key_first($this->db()->table('shops')->pluck('id', 'id')->toArray());
+        $shopId = (int) $request->input('shop_id') ?: (int) TenantContext::scopeQuery($this->db()->table('shops'), 'shops')->value('id');
         $object = $request->input('object_type', 'order');
 
-        $this->db()->table('sync_tasks')->insert([
-            'shop_id' => $shopId, 'object_type' => $object, 'trigger' => 'manual', 'status' => 'success',
-            'duration_ms' => random_int(80, 400), 'message' => '本地模拟同步完成，未访问外部平台',
-            'started_at' => now(), 'finished_at' => now(), 'created_at' => now(), 'updated_at' => now(),
-        ]);
+        app(IntegrationService::class)->recordSync($shopId, $object);
 
         return redirect()->route('ec.integration.index')->with('status', '本地模拟同步任务已记录');
     }

@@ -133,6 +133,15 @@ foreach ($x in @(
 }
 
 Write-Output ""
+Write-Output "[3c] EC 各岗位登录首屏（岗位账号 dashboard 200）"
+foreach ($ea in @(
+        'admin@ec.demo', 'shopop@ec.demo', 'product@ec.demo', 'integration@ec.demo',
+        'service@ec.demo', 'warehouse@ec.demo', 'fulfillment@ec.demo',
+        'finance@ec.demo', 'analyst@ec.demo', 'auditor@ec.demo')) {
+    [void](Login 'ec' '/ec/login' 'account' $ea '/ec/dashboard')
+}
+
+Write-Output ""
 Write-Output "[4] guard 交叉（shop 会话不得进入 erp）"
 if ($sessions.ContainsKey('shop')) {
     $r = Invoke-WebRequest ($base + '/erp/home') -WebSession $sessions['shop'] -UseBasicParsing -MaximumRedirection 5 -SkipHttpErrorCheck -TimeoutSec 15

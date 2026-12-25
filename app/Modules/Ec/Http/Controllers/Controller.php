@@ -34,11 +34,12 @@ abstract class Controller extends BaseController
         ?string $createRoute = null,
         string $createLabel = '新建',
         ?string $filterPartial = null,
-        ?string $emptyText = null
+        ?string $emptyText = null,
+        array $filterData = []
     ): View {
         return view('ec::resource.index', compact(
             'title', 'columns', 'rows', 'routePrefix', 'detailRoute', 'editRoute',
-            'rowActions', 'createRoute', 'createLabel', 'filterPartial', 'emptyText'
+            'rowActions', 'createRoute', 'createLabel', 'filterPartial', 'emptyText', 'filterData'
         ));
     }
 

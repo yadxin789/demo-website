@@ -131,7 +131,7 @@ class EcDashboardService
         return [
             'cards' => [
                 $this->card('待处理售后', $this->num($this->aftersalePending()), 'fa-headset', 'warning'),
-                $this->card('售后单', $this->num($this->db->table('after_sales')->count()), 'fa-rotate-left', 'primary'),
+                $this->card('售后单', $this->num($this->scoped('after_sales')->count()), 'fa-rotate-left', 'primary'),
                 $this->card('客户', $this->num($this->db->table('customers')->count()), 'fa-users', 'info'),
                 $this->card('VIP 客户', $this->num($this->vipCustomers()), 'fa-star', 'success'),
             ],
@@ -179,9 +179,9 @@ class EcDashboardService
         return [
             'cards' => [
                 $this->card('已付 GMV', $this->money($this->paidGmv()), 'fa-sack-dollar', 'success'),
-                $this->card('待结算金额', $this->money($this->db->table('settlements')->where('status', 'pending')->sum('payable_amount')), 'fa-file-invoice-dollar', 'warning'),
-                $this->card('对账差异单', $this->num($this->db->table('reconciles')->where('difference', '!=', 0)->count()), 'fa-scale-balanced', 'danger'),
-                $this->card('财务流水', $this->num($this->db->table('financial_transactions')->count()), 'fa-receipt', 'info'),
+                $this->card('待结算金额', $this->money($this->scoped('settlements')->where('status', 'pending')->sum('payable_amount')), 'fa-file-invoice-dollar', 'warning'),
+                $this->card('对账差异单', $this->num($this->scoped('reconciles')->where('difference', '!=', 0)->count()), 'fa-scale-balanced', 'danger'),
+                $this->card('财务流水', $this->num($this->scoped('financial_transactions')->count()), 'fa-receipt', 'info'),
             ],
             'charts' => [
                 $this->chart('近 7 日已付金额', 'column', '元', $this->gmvTrend()),
@@ -241,7 +241,7 @@ class EcDashboardService
 
     private function aftersalePending(): int
     {
-        return (int) $this->db->table('after_sales')->whereIn('status', ['applied', 'approved'])->count();
+        return (int) $this->scoped('after_sales')->whereIn('status', ['applied', 'approved'])->count();
     }
 
     private function warningSkus(): int
@@ -383,7 +383,7 @@ class EcDashboardService
 
     private function receivableByShop(): array
     {
-        return $this->db->table('reconciles')
+        return $this->scoped('reconciles')
             ->join('shops', 'shops.id', '=', 'reconciles.shop_id')
             ->select('shops.name', DB::raw('sum(reconciles.receivable) as total'))
             ->groupBy('shops.id', 'shops.name')
@@ -436,6 +436,11 @@ class EcDashboardService
     }
 
     // ---- 组装 ----
+
+    private function scoped(string $table)
+    {
+        return TenantContext::scopeQuery($this->db->table($table), $table);
+    }
 
     private function card(string $label, string $value, string $icon, string $tone): array
     {

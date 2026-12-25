@@ -46,6 +46,17 @@ class PermissionSeeder extends Seeder
         'system.department.manage' => '部门管理',
         'system.audit.view' => '审计日志只读',
         'system.parameter.manage' => '参数与备份管理',
+        'currency.view' => '币种汇率查看',
+        'currency.manage' => '币种汇率维护',
+        'purchase.view' => '采购补货查看',
+        'purchase.manage' => '采购补货维护',
+        'promotion.view' => '促销规则查看',
+        'promotion.manage' => '促销规则维护',
+        'batch.view' => '批次库位查看',
+        'packing.view' => '打包台查看',
+        'packing.manage' => '打包台操作',
+        'approval.view' => '审批查看',
+        'approval.process' => '审批处理',
     ];
 
     public function run(): void

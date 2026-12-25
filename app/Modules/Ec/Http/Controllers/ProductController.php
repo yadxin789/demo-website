@@ -4,27 +4,46 @@ declare(strict_types=1);
 
 namespace App\Modules\Ec\Http\Controllers;
 
-use App\Modules\Ec\Services\EcAuditLogger;
+use App\Modules\Ec\Models\Brand;
+use App\Modules\Ec\Models\Category;
+use App\Modules\Ec\Services\ProductService;
+use App\Modules\Ec\Services\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class ProductController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $rows = $this->db()->table('products')
+        $query = TenantContext::scopeQuery($this->db()->table('products'), 'products')
             ->leftJoin('brands', 'brands.id', '=', 'products.brand_id')
             ->leftJoin('categories', 'categories.id', '=', 'products.category_id')
-            ->select('products.*', 'brands.name AS brand_name', 'categories.name AS category_name')
-            ->orderBy('products.id')->paginate(10);
+            ->select('products.*', 'brands.name AS brand_name', 'categories.name AS category_name');
+
+        if ($status = $request->query('status')) {
+            $query->where('products.status', $status);
+        }
+        if ($keyword = trim((string) $request->query('keyword', ''))) {
+            $query->where(function ($q) use ($keyword) {
+                $q->where('products.name', 'like', "%{$keyword}%")
+                    ->orWhere('products.code', 'like', "%{$keyword}%");
+            });
+        }
+
+        $rows = $query->orderBy('products.id')->paginate(10)->appends($request->query());
 
         return $this->resourceIndex('商品列表', [
             ['key' => 'code', 'label' => 'SPU 编码'], ['key' => 'name', 'label' => '商品'],
             ['key' => 'brand_name', 'label' => '品牌'], ['key' => 'category_name', 'label' => '分类'],
             ['key' => 'status', 'label' => '状态'],
-        ], $rows, 'product', 'ec.product.show', 'ec.product.edit', [], 'ec.product.create', '新建商品');
+        ], $rows, 'product', 'ec.product.show', 'ec.product.edit', [], 'ec.product.create', '新建商品',
+            filterPartial: 'ec::partials.filters',
+            filterData: [
+                'filterStatuses' => ['draft' => '草稿', 'listed' => '已上架', 'offline' => '已下架'],
+                'filterKeywordLabel' => '商品名称 / 编码',
+                'filterDateRange' => false,
+            ]);
     }
 
     public function create(): View
@@ -36,20 +55,16 @@ class ProductController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validatedProduct($request, null);
-
-        $productId = $this->db()->table('products')->insertGetId($data + [
-            'created_at' => now(), 'updated_at' => now(),
-        ]);
-
-        $this->storeMainImage($request, $productId);
-        EcAuditLogger::log('product.create', $data['name'], ['code' => $data['code']]);
+        $productId = app(ProductService::class)->createProduct(
+            $data, $request->file('main_image'), TenantContext::currentId()
+        );
 
         return redirect()->route('ec.product.show', $productId)->with('status', '商品已创建，可继续补充 SKU 与图片');
     }
 
     public function show(int $id): View
     {
-        $product = $this->db()->table('products')
+        $product = TenantContext::scopeQuery($this->db()->table('products'), 'products')
             ->leftJoin('brands', 'brands.id', '=', 'products.brand_id')
             ->leftJoin('categories', 'categories.id', '=', 'products.category_id')
             ->select('products.*', 'brands.name AS brand_name', 'categories.name AS category_name')
@@ -67,19 +82,17 @@ class ProductController extends Controller
 
     public function edit(int $id): View
     {
-        $product = $this->db()->table('products')->where('id', $id)->firstOrFail();
+        $product = TenantContext::scopeQuery($this->db()->table('products'), 'products')->where('id', $id)->firstOrFail();
         [$brands, $categories] = $this->catalog();
         return view('ec::product.edit', compact('product', 'brands', 'categories'));
     }
 
     public function update(Request $request, int $id): RedirectResponse
     {
-        $product = $this->db()->table('products')->where('id', $id)->firstOrFail();
+        $product = TenantContext::scopeQuery($this->db()->table('products'), 'products')->where('id', $id)->firstOrFail();
         $data = $this->validatedProduct($request, $id);
 
-        $this->db()->table('products')->where('id', $id)->update($data + ['updated_at' => now()]);
-        $this->storeMainImage($request, $id);
-        EcAuditLogger::log('product.update', $product->name, ['code' => $product->code]);
+        app(ProductService::class)->updateProduct($product, $data, $request->file('main_image'));
 
         return redirect()->route('ec.product.show', $id)->with('status', '商品主数据已更新');
     }
@@ -94,12 +107,8 @@ class ProductController extends Controller
     {
         $product = $this->db()->table('products')->where('id', $id)->firstOrFail();
         $data = $this->validatedSku($request, null);
-        $data['specs'] = $data['specs'] ? json_encode(['label' => $data['specs']], JSON_UNESCAPED_UNICODE) : null;
 
-        $this->db()->table('product_skus')->insert($data + [
-            'product_id' => $id, 'created_at' => now(), 'updated_at' => now(),
-        ]);
-        EcAuditLogger::log('product.sku.create', $product->name, ['sku_code' => $data['sku_code']]);
+        app(ProductService::class)->createSku($product, $data);
 
         return redirect()->route('ec.product.show', $id)->with('status', 'SKU 已添加');
     }
@@ -114,9 +123,7 @@ class ProductController extends Controller
     public function skuUpdate(Request $request, int $id, int $sku): RedirectResponse
     {
         $data = $this->validatedSku($request, $sku);
-        $data['specs'] = $data['specs'] ? json_encode(['label' => $data['specs']], JSON_UNESCAPED_UNICODE) : null;
-        $this->db()->table('product_skus')->where('id', $sku)->where('product_id', $id)->update($data + ['updated_at' => now()]);
-        EcAuditLogger::log('product.sku.update', (string) $id, ['sku_id' => $sku]);
+        app(ProductService::class)->updateSku($id, $sku, $data);
 
         return redirect()->route('ec.product.show', $id)->with('status', 'SKU 已更新');
     }
@@ -153,17 +160,10 @@ class ProductController extends Controller
 
         $sku = $this->db()->table('product_skus')->where('id', $data['sku_id'])->where('product_id', $id)->firstOrFail();
 
-        $exists = $this->db()->table('platform_sku_mappings')
-            ->where('sku_id', $sku->id)->where('shop_id', $data['shop_id'])->exists();
-        if ($exists) {
+        $ok = app(ProductService::class)->createMapping($product->id, $sku, $data);
+        if (! $ok) {
             return redirect()->route('ec.product.listings', $id)->with('error', '该 SKU 在所选店铺已存在映射');
         }
-
-        $this->db()->table('platform_sku_mappings')->insert($data + [
-            'publish_status' => 'draft', 'sync_status' => 'pending',
-            'fail_reason' => null, 'created_at' => now(), 'updated_at' => now(),
-        ]);
-        EcAuditLogger::log('listing.create', $product->name, ['sku_id' => $sku->id, 'shop_id' => $data['shop_id']]);
 
         return redirect()->route('ec.product.listings', $id)->with('status', '映射已建立，可执行上架');
     }
@@ -171,24 +171,45 @@ class ProductController extends Controller
     public function mappingPublish(int $id, Request $request): RedirectResponse
     {
         $mapping = $this->db()->table('platform_sku_mappings')->where('id', $id)->firstOrFail();
-        $target = $request->input('action') === 'offline' ? 'offline' : 'listed';
-
-        $this->db()->table('platform_sku_mappings')->where('id', $id)->update([
-            'publish_status' => $target,
-            'published_at' => $target === 'listed' ? now() : null,
-            'sync_status' => 'success',
-            'updated_at' => now(),
-        ]);
-        EcAuditLogger::log('listing.publish', (string) $id, ['status' => $target]);
+        $target = app(ProductService::class)->publishMapping($mapping, (string) $request->input('action'));
 
         return back()->with('status', $target === 'listed' ? '已上架到店铺' : '已下架');
+    }
+
+    public function imagesStore(Request $request, int $id): RedirectResponse
+    {
+        $product = $this->db()->table('products')->where('id', $id)->firstOrFail();
+        $request->validate([
+            'images' => ['required', 'array', 'min:1'],
+            'images.*' => ['image', 'mimes:jpeg,jpg,png,gif,svg', 'max:2048'],
+        ]);
+
+        app(ProductService::class)->uploadImages($id, $request->file('images'));
+
+        return back()->with('status', '商品图片已上传');
+    }
+
+    public function imageMain(int $id, int $image): RedirectResponse
+    {
+        $target = $this->db()->table('product_images')->where('id', $image)->where('product_id', $id)->firstOrFail();
+        app(ProductService::class)->setMainImage($id, $target);
+
+        return back()->with('status', '已设为主图');
+    }
+
+    public function imageDestroy(int $id, int $image): RedirectResponse
+    {
+        $target = $this->db()->table('product_images')->where('id', $image)->where('product_id', $id)->firstOrFail();
+        app(ProductService::class)->deleteImage($id, $target);
+
+        return back()->with('status', '图片已删除');
     }
 
     private function catalog(): array
     {
         return [
-            $this->db()->table('brands')->orderBy('id')->get(),
-            $this->db()->table('categories')->orderBy('sort')->get(),
+            Brand::orderBy('id')->get(),
+            Category::orderBy('sort')->get(),
         ];
     }
 
@@ -232,23 +253,5 @@ class ProductController extends Controller
             'status' => ['required', 'string', 'in:active,disabled'],
             'stock_qty' => ['nullable', 'integer', 'min:0'],
         ]);
-    }
-
-    private function storeMainImage(Request $request, int $productId): void
-    {
-        if (! $request->hasFile('main_image')) {
-            return;
-        }
-
-        $file = $request->file('main_image');
-        $name = 'ec-p' . $productId . '-' . time() . '.' . strtolower($file->getClientOriginalExtension());
-        $file->storeAs('ec-products', $name, 'public');
-        $path = 'ec-products/' . $name;
-
-        $this->db()->table('product_images')->insert([
-            'product_id' => $productId, 'sku_id' => null, 'path' => $path,
-            'sort' => 0, 'is_main' => true, 'created_at' => now(), 'updated_at' => now(),
-        ]);
-        $this->db()->table('products')->where('id', $productId)->update(['main_image' => $path, 'updated_at' => now()]);
     }
 }

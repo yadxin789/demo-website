@@ -17,6 +17,8 @@ class DatabaseSeeder extends Seeder
             DemoUserSeeder::class,
             DemoDataSeeder::class,
             AdapterDemoSeeder::class,
+            ExtensionDemoSeeder::class,
+            TenantSeeder::class,
             DemoCollabSeeder::class,
         ]);
     }

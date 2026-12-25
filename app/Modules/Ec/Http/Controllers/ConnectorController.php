@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Ec\Http\Controllers;
 
-use App\Modules\Ec\Services\EcAuditLogger;
-use App\Modules\Ec\Services\Platform\PlatformGateway;
+use App\Modules\Ec\Services\ConnectorService;
+use App\Modules\Ec\Services\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -17,16 +17,15 @@ use Illuminate\View\View;
  */
 class ConnectorController extends Controller
 {
-    public function __construct(private readonly PlatformGateway $gateway)
-    {
-    }
-
     /** 平台账号 / 授权列表。 */
     public function accounts(): View
     {
-        $rows = $this->db()->table('platform_accounts')
+        $rows = TenantContext::scopeQuery(
+            $this->db()->table('platform_accounts')
             ->leftJoin('platforms', 'platforms.id', '=', 'platform_accounts.platform_id')
-            ->leftJoin('shops', 'shops.id', '=', 'platform_accounts.shop_id')
+            ->leftJoin('shops', 'shops.id', '=', 'platform_accounts.shop_id'),
+            'shops'
+        )
             ->select('platform_accounts.*', 'platforms.name AS platform_name', 'shops.name AS shop_name')
             ->orderBy('platform_accounts.id')->get();
 
@@ -36,16 +35,8 @@ class ConnectorController extends Controller
     /** 校验授权（本地模拟）。 */
     public function testAccount(int $id): RedirectResponse
     {
-        $account = $this->db()->table('platform_accounts')->where('id', $id)->firstOrFail();
-        $result = $this->gateway->call('authorization', 'testAuthorization', [], [
-            'platform_id' => $account->platform_id, 'shop_id' => $account->shop_id, 'direction' => 'pull',
-        ]);
-
-        $this->db()->table('platform_accounts')->where('id', $id)->update([
-            'last_verified_at' => now(), 'updated_at' => now(),
-        ]);
-
-        EcAuditLogger::log('connector.test', $account->account_name, ['ok' => $result['ok']]);
+        $account = $this->scopeAccount($id);
+        $result = app(ConnectorService::class)->testAccount($account);
 
         return redirect()->route('ec.connector.accounts')
             ->with($result['ok'] ? 'status' : 'error', $result['ok'] ? '授权凭证校验通过（本地模拟）' : '校验失败：' . ($result['error'] ?? ''));
@@ -54,24 +45,8 @@ class ConnectorController extends Controller
     /** 刷新访问令牌（本地模拟延长有效期）。 */
     public function refreshAccount(int $id): RedirectResponse
     {
-        $account = $this->db()->table('platform_accounts')->where('id', $id)->firstOrFail();
-        $previous = $account->expires_at;
-        $result = $this->gateway->call('authorization', 'refreshAccessToken', [], [
-            'platform_id' => $account->platform_id, 'shop_id' => $account->shop_id, 'direction' => 'push',
-        ]);
-
-        $newExpires = now()->addMonth();
-        $this->db()->table('platform_accounts')->where('id', $id)->update([
-            'expires_at' => $newExpires, 'auth_status' => 'authorized', 'updated_at' => now(),
-        ]);
-        $this->db()->table('token_refresh_logs')->insert([
-            'account_id' => $id, 'result' => $result['ok'] ? 'success' : 'failed',
-            'previous_expires_at' => $previous, 'new_expires_at' => $newExpires,
-            'message' => $result['ok'] ? '本地模拟令牌已刷新' : ($result['error'] ?? '刷新失败'),
-            'created_at' => now(),
-        ]);
-
-        EcAuditLogger::log('connector.refresh', $account->account_name, ['ok' => $result['ok']]);
+        $account = $this->scopeAccount($id);
+        $result = app(ConnectorService::class)->refreshAccount($account);
 
         return redirect()->route('ec.connector.accounts')
             ->with($result['ok'] ? 'status' : 'error', $result['ok'] ? '令牌已刷新（本地模拟）' : '刷新失败：' . ($result['error'] ?? ''));
@@ -80,11 +55,8 @@ class ConnectorController extends Controller
     /** 撤销授权。 */
     public function revokeAccount(int $id): RedirectResponse
     {
-        $account = $this->db()->table('platform_accounts')->where('id', $id)->firstOrFail();
-        $this->db()->table('platform_accounts')->where('id', $id)->update([
-            'auth_status' => 'revoked', 'last_verified_at' => now(), 'updated_at' => now(),
-        ]);
-        EcAuditLogger::log('connector.revoke', $account->account_name);
+        $account = $this->scopeAccount($id);
+        app(ConnectorService::class)->revokeAccount($account);
 
         return redirect()->route('ec.connector.accounts')->with('status', '授权已撤销（本地演示）');
     }
@@ -92,9 +64,12 @@ class ConnectorController extends Controller
     /** API 调用日志列表。 */
     public function logs(): View
     {
-        $rows = $this->db()->table('platform_api_logs')
+        $rows = TenantContext::scopeQuery(
+            $this->db()->table('platform_api_logs')
             ->leftJoin('platforms', 'platforms.id', '=', 'platform_api_logs.platform_id')
-            ->leftJoin('shops', 'shops.id', '=', 'platform_api_logs.shop_id')
+            ->leftJoin('shops', 'shops.id', '=', 'platform_api_logs.shop_id'),
+            'shops'
+        )
             ->select('platform_api_logs.*', 'platforms.name AS platform_name', 'shops.name AS shop_name')
             ->orderBy('platform_api_logs.id', 'desc')->paginate(15);
 
@@ -104,7 +79,10 @@ class ConnectorController extends Controller
     /** API 调用日志详情。 */
     public function logShow(int $id): View
     {
-        $log = $this->db()->table('platform_api_logs')->where('id', $id)->firstOrFail();
+        $log = TenantContext::scopeQuery(
+            $this->db()->table('platform_api_logs')->leftJoin('shops', 'shops.id', '=', 'platform_api_logs.shop_id'),
+            'shops'
+        )->where('platform_api_logs.id', $id)->firstOrFail();
 
         return view('ec::connector.log-show', compact('log'));
     }
@@ -112,9 +90,12 @@ class ConnectorController extends Controller
     /** Webhook 事件列表。 */
     public function webhooks(): View
     {
-        $rows = $this->db()->table('webhook_events')
+        $rows = TenantContext::scopeQuery(
+            $this->db()->table('webhook_events')
             ->leftJoin('platforms', 'platforms.id', '=', 'webhook_events.platform_id')
-            ->leftJoin('shops', 'shops.id', '=', 'webhook_events.shop_id')
+            ->leftJoin('shops', 'shops.id', '=', 'webhook_events.shop_id'),
+            'shops'
+        )
             ->select('webhook_events.*', 'platforms.name AS platform_name', 'shops.name AS shop_name')
             ->orderBy('webhook_events.id', 'desc')->paginate(15);
 
@@ -137,11 +118,17 @@ class ConnectorController extends Controller
             'remark' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $this->db()->table('platform_status_mappings')->where('id', $id)->update([
-            'ec_status' => $data['ec_status'], 'remark' => $data['remark'] ?? null, 'updated_at' => now(),
-        ]);
-        EcAuditLogger::log('connector.mapping', (string) $id, $data);
+        app(ConnectorService::class)->updateMapping($id, $data);
 
         return redirect()->route('ec.connector.mappings')->with('status', '状态映射已更新');
+    }
+
+    /** 按当前租户取对接账号，跨租户 404。 */
+    private function scopeAccount(int $id): object
+    {
+        return TenantContext::scopeQuery(
+            $this->db()->table('platform_accounts')->leftJoin('shops', 'shops.id', '=', 'platform_accounts.shop_id'),
+            'shops'
+        )->where('platform_accounts.id', $id)->firstOrFail();
     }
 }
