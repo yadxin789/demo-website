@@ -31,28 +31,20 @@ class OrderController extends Controller
         $payment = $this->db()->table('order_payments')->where('order_id', $id)->first();
         $logs = $this->db()->table('order_status_logs')->where('order_id', $id)->orderBy('id')->get();
         $fulfillment = $this->db()->table('fulfillment_orders')->where('order_id', $id)->first();
+        $warehouses = $this->db()->table('warehouses')->where('status', 'active')->orderBy('id')->get();
+        $canShip = in_array($order->order_status, ['paid'], true);
 
-        return $this->resourceShow('订单详情：' . $order->order_no, [
-            ['label' => '平台单号', 'value' => $order->platform_order_no],
-            ['label' => '店铺', 'value' => $order->shop_name],
-            ['label' => '买家', 'value' => $order->buyer_nick],
-            ['label' => '实付金额', 'value' => (string) $order->paid_amount],
-            ['label' => '订单状态', 'value' => $order->order_status],
-            ['label' => '支付状态', 'value' => $order->payment_status],
-            ['label' => '收货地址', 'value' => $address ? trim($address->province . $address->city . $address->district . $address->address) : '—'],
-            ['label' => '支付渠道', 'value' => $payment?->channel ?? '—'],
-            ['label' => '履约状态', 'value' => $fulfillment?->status ?? '未生成履约单'],
-            ['label' => '物流单号', 'value' => $fulfillment?->tracking_no ?: '—'],
-        ], $items, [
-            ['key' => 'title', 'label' => '商品'], ['key' => 'quantity', 'label' => '数量'],
-            ['key' => 'price', 'label' => '成交价'], ['key' => 'subtotal', 'label' => '小计'],
-        ]);
+        return view('ec::order.show', compact('order', 'items', 'address', 'payment', 'logs', 'fulfillment', 'warehouses', 'canShip'));
     }
 
     public function fulfillment(Request $request, int $id): RedirectResponse
     {
         $data = $request->validate([
-            'warehouse_id' => ['required', 'integer'],
+            'warehouse_id' => ['required', 'integer', function ($attribute, $value, $fail) {
+                if (! $this->db()->table('warehouses')->where('id', $value)->where('status', 'active')->exists()) {
+                    $fail('所选仓库不存在或已停用');
+                }
+            }],
             'logistics_company' => ['required', 'string', 'max:120'],
             'tracking_no' => ['required', 'string', 'max:120'],
         ]);

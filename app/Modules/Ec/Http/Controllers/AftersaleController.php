@@ -26,30 +26,32 @@ class AftersaleController extends Controller
     {
         $sale = $this->db()->table('after_sales')->join('platform_orders', 'platform_orders.id', '=', 'after_sales.order_id')
             ->select('after_sales.*', 'platform_orders.order_no')->where('after_sales.id', $id)->firstOrFail();
+        $canProcess = in_array($sale->status, ['applied', 'approved'], true);
 
-        return $this->resourceShow('售后详情：' . $sale->code, [
-            ['label' => '原订单', 'value' => $sale->order_no],
-            ['label' => '类型', 'value' => $sale->type],
-            ['label' => '原因', 'value' => $sale->reason],
-            ['label' => '状态', 'value' => $sale->status],
-            ['label' => '金额', 'value' => (string) $sale->amount],
-            ['label' => '凭证说明', 'value' => $sale->evidence ?: '—'],
-            ['label' => '处理时间', 'value' => (string) $sale->handled_at],
-        ]);
+        return view('ec::aftersale.show', compact('sale', 'canProcess'));
     }
 
     public function process(Request $request, int $id): RedirectResponse
     {
-        $data = $request->validate(['decision' => ['required', 'in:approved,rejected,completed']]);
+        $data = $request->validate([
+            'decision' => ['required', 'in:approved,rejected,completed'],
+            'return_tracking_no' => ['nullable', 'string', 'max:120'],
+        ]);
         $status = match ($data['decision']) {
             'approved' => 'approved',
             'rejected' => 'rejected',
             default => 'completed',
         };
 
-        $this->db()->table('after_sales')->where('id', $id)->update([
-            'status' => $status, 'handler_id' => auth('ec')->id(), 'handled_at' => now(), 'updated_at' => now(),
-        ]);
+        $update = [
+            'status' => $status, 'handler_id' => auth('ec')->id(),
+            'handled_at' => now(), 'updated_at' => now(),
+        ];
+        if (! empty($data['return_tracking_no'])) {
+            $update['return_tracking_no'] = $data['return_tracking_no'];
+        }
+
+        $this->db()->table('after_sales')->where('id', $id)->update($update);
 
         return redirect()->route('ec.aftersale.show', $id)->with('status', '售后处理已保存');
     }

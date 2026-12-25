@@ -30,4 +30,9 @@ return [
         'real_oauth_enabled' => false,
         'real_webhook_enabled' => false,
     ],
+    // 平台适配层：local=本地模拟适配器；http=预留真实客户端（演示环境不启用）。
+    'adapters' => [
+        'driver' => 'local',
+        'local_adapter_only' => true,
+    ],
 ];

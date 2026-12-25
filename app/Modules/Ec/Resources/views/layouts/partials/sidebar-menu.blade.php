@@ -19,10 +19,16 @@
         ['perm' => 'order.view', 'route' => 'ec.order.index', 'icon' => 'fa-shopping-cart', 'label' => '订单履约'],
         ['perm' => 'aftersale.view', 'route' => 'ec.aftersale.index', 'icon' => 'fa-headset', 'label' => '售后中心'],
         ['perm' => 'inventory.view', 'route' => 'ec.inventory.index', 'icon' => 'fa-cubes', 'label' => '库存仓储'],
+        ['perm' => 'inventory.document.manage', 'route' => 'ec.inventory.adjust', 'icon' => 'fa-pencil-square', 'label' => '库存调整'],
+        ['perm' => 'inventory.view', 'route' => 'ec.inventory.reservations', 'icon' => 'fa-lock', 'label' => '库存预留'],
         ['perm' => 'customer.view', 'route' => 'ec.customer.index', 'icon' => 'fa-address-book', 'label' => '客户管理'],
         ['perm' => 'finance.view', 'route' => 'ec.finance.transactions', 'icon' => 'fa-money', 'label' => '财务台账'],
         ['perm' => 'report.view', 'route' => 'ec.report.sales', 'icon' => 'fa-line-chart', 'label' => '经营报表'],
         ['perm' => 'integration.view', 'route' => 'ec.integration.index', 'icon' => 'fa-exchange', 'label' => '集成同步'],
+        ['perm' => 'integration.view', 'route' => 'ec.connector.accounts', 'icon' => 'fa-plug', 'label' => '账号授权'],
+        ['perm' => 'integration.view', 'route' => 'ec.connector.logs', 'icon' => 'fa-terminal', 'label' => 'API 日志'],
+        ['perm' => 'integration.view', 'route' => 'ec.connector.webhooks', 'icon' => 'fa-envelope-open', 'label' => 'Webhook 事件'],
+        ['perm' => 'integration.view', 'route' => 'ec.connector.mappings', 'icon' => 'fa-random', 'label' => '状态映射'],
     ];
 @endphp
 <ul class="nav flex-column" role="navigation">

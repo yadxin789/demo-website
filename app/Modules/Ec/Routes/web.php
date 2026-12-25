@@ -6,6 +6,7 @@ use App\Modules\Ec\Http\Controllers\AftersaleController;
 use App\Modules\Ec\Http\Controllers\AiController;
 use App\Modules\Ec\Http\Controllers\AvatarController;
 use App\Modules\Ec\Http\Controllers\ChatController;
+use App\Modules\Ec\Http\Controllers\ConnectorController;
 use App\Modules\Ec\Http\Controllers\Console\UserAdminController;
 use App\Modules\Ec\Http\Controllers\CustomerController;
 use App\Modules\Ec\Http\Controllers\DashboardController;
@@ -79,18 +80,31 @@ Route::middleware(['web', 'module:ec', 'product.only:ec'])->prefix('ec')->name('
 
         Route::middleware('ec.permission:shop.view')->group(function () {
             Route::get('shops', [ShopController::class, 'index'])->name('shop.index');
-            Route::get('shops/{id}', [ShopController::class, 'show'])->name('shop.show');
+            Route::get('shops/create', [ShopController::class, 'create'])->middleware('ec.permission:shop.manage')->name('shop.create');
+            Route::post('shops', [ShopController::class, 'store'])->middleware('ec.permission:shop.manage')->name('shop.store');
+            Route::get('shops/{id}', [ShopController::class, 'show'])->whereNumber('id')->name('shop.show');
             Route::get('shops/{id}/credentials', [ShopController::class, 'credentials'])->middleware('ec.permission:credential.view')->name('shop.credentials');
             Route::get('shops/{id}/edit', [ShopController::class, 'edit'])->middleware('ec.permission:shop.manage')->name('shop.edit');
             Route::patch('shops/{id}', [ShopController::class, 'update'])->middleware('ec.permission:shop.manage')->name('shop.update');
+            Route::post('shops/{id}/close', [ShopController::class, 'close'])->whereNumber('id')->middleware('ec.permission:shop.manage')->name('shop.close');
         });
 
         Route::middleware('ec.permission:product.view')->group(function () {
             Route::get('products', [ProductController::class, 'index'])->name('product.index');
-            Route::get('products/{id}', [ProductController::class, 'show'])->name('product.show');
-            Route::get('products/{id}/listings', [ProductController::class, 'listings'])->name('product.listings');
-            Route::get('products/{id}/edit', [ProductController::class, 'edit'])->middleware('ec.permission:product.master.manage')->name('product.edit');
-            Route::patch('products/{id}', [ProductController::class, 'update'])->middleware('ec.permission:product.master.manage')->name('product.update');
+            Route::get('products/create', [ProductController::class, 'create'])->middleware('ec.permission:product.master.manage')->name('product.create');
+            Route::post('products', [ProductController::class, 'store'])->middleware('ec.permission:product.master.manage')->name('product.store');
+            Route::get('products/{id}', [ProductController::class, 'show'])->whereNumber('id')->name('product.show');
+            Route::get('products/{id}/listings', [ProductController::class, 'listings'])->whereNumber('id')->name('product.listings');
+            Route::get('products/{id}/edit', [ProductController::class, 'edit'])->whereNumber('id')->middleware('ec.permission:product.master.manage')->name('product.edit');
+            Route::patch('products/{id}', [ProductController::class, 'update'])->whereNumber('id')->middleware('ec.permission:product.master.manage')->name('product.update');
+
+            Route::get('products/{id}/skus/create', [ProductController::class, 'skuCreate'])->whereNumber('id')->middleware('ec.permission:product.master.manage')->name('product.sku.create');
+            Route::post('products/{id}/skus', [ProductController::class, 'skuStore'])->whereNumber('id')->middleware('ec.permission:product.master.manage')->name('product.sku.store');
+            Route::get('products/{id}/skus/{sku}/edit', [ProductController::class, 'skuEdit'])->whereNumber('id')->whereNumber('sku')->middleware('ec.permission:product.master.manage')->name('product.sku.edit');
+            Route::patch('products/{id}/skus/{sku}', [ProductController::class, 'skuUpdate'])->whereNumber('id')->whereNumber('sku')->middleware('ec.permission:product.master.manage')->name('product.sku.update');
+
+            Route::post('products/{id}/listings', [ProductController::class, 'mappingStore'])->whereNumber('id')->middleware('ec.permission:product.listing.manage')->name('product.listing.store');
+            Route::post('listings/{id}/publish', [ProductController::class, 'mappingPublish'])->whereNumber('id')->middleware('ec.permission:product.publish')->name('listing.publish');
         });
 
         Route::middleware('ec.permission:order.view')->group(function () {
@@ -109,7 +123,10 @@ Route::middleware(['web', 'module:ec', 'product.only:ec'])->prefix('ec')->name('
         Route::middleware('ec.permission:inventory.view')->group(function () {
             Route::get('inventory', [InventoryController::class, 'index'])->name('inventory.index');
             Route::get('inventory/documents', [InventoryController::class, 'documents'])->name('inventory.document.index');
-            Route::get('inventory/documents/{id}', [InventoryController::class, 'documentShow'])->name('inventory.document.show');
+            Route::get('inventory/documents/{id}', [InventoryController::class, 'documentShow'])->whereNumber('id')->name('inventory.document.show');
+            Route::get('inventory/adjust', [InventoryController::class, 'adjust'])->middleware('ec.permission:inventory.document.manage')->name('inventory.adjust');
+            Route::post('inventory/adjust', [InventoryController::class, 'adjustStore'])->middleware('ec.permission:inventory.document.manage')->name('inventory.adjust.store');
+            Route::get('inventory/reservations', [InventoryController::class, 'reservations'])->name('inventory.reservations');
             Route::get('inventory/warehouses', [InventoryController::class, 'warehouses'])->name('inventory.warehouses');
             Route::get('inventory/warnings', [InventoryController::class, 'warnings'])->name('inventory.warnings');
         });
@@ -135,6 +152,20 @@ Route::middleware(['web', 'module:ec', 'product.only:ec'])->prefix('ec')->name('
         Route::middleware('ec.permission:integration.view')->group(function () {
             Route::get('integration/sync', [IntegrationController::class, 'index'])->name('integration.index');
             Route::post('integration/sync', [IntegrationController::class, 'sync'])->middleware('ec.permission:integration.sync')->name('integration.sync');
+
+            // 平台适配层：账号授权 / API 日志 / Webhook / 状态映射
+            Route::get('connector/accounts', [ConnectorController::class, 'accounts'])->name('connector.accounts');
+            Route::get('connector/logs', [ConnectorController::class, 'logs'])->name('connector.logs');
+            Route::get('connector/logs/{id}', [ConnectorController::class, 'logShow'])->whereNumber('id')->name('connector.log.show');
+            Route::get('connector/webhooks', [ConnectorController::class, 'webhooks'])->name('connector.webhooks');
+            Route::get('connector/mappings', [ConnectorController::class, 'mappings'])->name('connector.mappings');
+
+            Route::middleware('ec.permission:integration.sync')->group(function () {
+                Route::post('connector/accounts/{id}/test', [ConnectorController::class, 'testAccount'])->whereNumber('id')->name('connector.account.test');
+                Route::post('connector/accounts/{id}/refresh', [ConnectorController::class, 'refreshAccount'])->whereNumber('id')->name('connector.account.refresh');
+                Route::post('connector/accounts/{id}/revoke', [ConnectorController::class, 'revokeAccount'])->whereNumber('id')->name('connector.account.revoke');
+                Route::patch('connector/mappings/{id}', [ConnectorController::class, 'mappingUpdate'])->whereNumber('id')->name('connector.mapping.update');
+            });
         });
 
         // 后台用户管理：列表沿用统一后台，编辑在本模块内完成（岗位决定角色）

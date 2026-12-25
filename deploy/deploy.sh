@@ -144,7 +144,7 @@ log "重放 Shop 权限角色兜底（幂等，更新权限目录/角色授权/�
   --database=shop --force --no-interaction || warn "Shop RbacSeeder 重放失败，请手动检查演示账号角色绑定"
 
 log "重放 EC 权限、岗位角色与演示账号兜底（幂等，避免旧库新门禁全 403）"
-for ecSeeder in PermissionSeeder RoleSeeder OrgDemoSeeder DemoUserSeeder; do
+for ecSeeder in PermissionSeeder RoleSeeder OrgDemoSeeder DemoUserSeeder AdapterDemoSeeder; do
   "$PHP_BIN" artisan db:seed \
     --class="App\\Modules\\Ec\\Database\\Seeders\\${ecSeeder}" \
     --database=ec --force --no-interaction || warn "EC ${ecSeeder} 重放失败，请手动检查演示账号角色绑定"
