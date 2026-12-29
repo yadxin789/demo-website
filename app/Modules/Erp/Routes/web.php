@@ -42,6 +42,7 @@ use App\Modules\Erp\Http\Controllers\EventController;
 use App\Modules\Erp\Http\Controllers\FinanceAdvancedController;
 use App\Modules\Erp\Http\Controllers\FinanceController;
 use App\Modules\Erp\Http\Controllers\GlController;
+use App\Modules\Erp\Http\Controllers\GlBusinessPostingController;
 use App\Modules\Erp\Http\Controllers\HomeController;
 use App\Modules\Erp\Http\Controllers\HrAdvancedController;
 use App\Modules\Erp\Http\Controllers\HrController;
@@ -573,6 +574,8 @@ Route::middleware(['auth:erp', \App\Modules\Erp\Http\Middleware\SetTenantContext
             Route::get('/trial-balance', [GlController::class, 'trialBalance'])->name('trial-balance');
             Route::get('/balance-sheet', [GlController::class, 'balanceSheet'])->name('balance-sheet');
             Route::get('/income-statement', [GlController::class, 'incomeStatement'])->name('income-statement');
+            // 业务凭证中心：业务单据 ⇄ 总账凭证对照与补生成（财务闭环）
+            Route::get('/business-documents', [GlBusinessPostingController::class, 'index'])->name('business-documents');
         });
 
         // 记账类（建科目 / 开期间 / 结账 / 录凭证 / 过账）：仅会计
@@ -586,6 +589,11 @@ Route::middleware(['auth:erp', \App\Modules\Erp\Http\Middleware\SetTenantContext
             Route::post('/vouchers', [GlController::class, 'voucherStore'])->name('vouchers.store');
             Route::post('/vouchers/{voucher}/post', [GlController::class, 'voucherPost'])
                 ->whereNumber('voucher')->name('vouchers.post');
+            // 业务凭证中心：单条补生成 / 一键补齐
+            Route::post('/business-documents/post-all', [GlBusinessPostingController::class, 'postAll'])
+                ->name('business-documents.post-all');
+            Route::post('/business-documents/{type}/{id}/post', [GlBusinessPostingController::class, 'post'])
+                ->whereNumber('id')->name('business-documents.post');
         });
     });
 

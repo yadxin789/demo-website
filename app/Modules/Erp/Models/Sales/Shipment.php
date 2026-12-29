@@ -26,4 +26,16 @@ class Shipment extends \App\Modules\Erp\Models\BaseModel
     {
         return $this->belongsTo(Customer::class);
     }
+
+    /** 出货明细（财务闭环：出库数量与结转成本） */
+    public function lines(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ShipmentLine::class, 'shipment_id');
+    }
+
+    /** 本次出库结转成本合计 */
+    public function costTotal(): float
+    {
+        return round((float) $this->lines()->sum('cost_amount'), 2);
+    }
 }

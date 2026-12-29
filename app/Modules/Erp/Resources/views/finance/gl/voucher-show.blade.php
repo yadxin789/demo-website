@@ -48,6 +48,19 @@
                 <div class="text-muted small">摘要</div>
                 <div>{{ $voucher->summary }}</div>
             </div>
+            <div class="col-md-12">
+                <div class="text-muted small">来源单据</div>
+                <div>
+                    @if ($voucher->source_type)
+                        <span class="badge bg-info text-dark me-1">业务单据自动记账</span>
+                        {{ \App\Modules\Erp\Services\GlPostingService::TYPES[$voucher->source_type] ?? $voucher->source_type }}
+                        <span class="font-monospace">{{ $voucher->source_no }}</span>
+                    @else
+                        <span class="badge bg-secondary me-1">手工录入</span>
+                        <span class="text-muted">非业务单据生成</span>
+                    @endif
+                </div>
+            </div>
         </div>
     </div>
 </div>

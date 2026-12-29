@@ -10,6 +10,7 @@ class GlVoucher extends BaseModel
 {
     protected $fillable = [
         'voucher_no', 'period_code', 'voucher_date', 'summary', 'status',
+        'source_type', 'source_id', 'source_no',
         'total_debit', 'total_credit', 'created_by', 'posted_by', 'posted_at',
     ];
 

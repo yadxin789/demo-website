@@ -18,7 +18,8 @@ class FinanceController extends Controller
 {
     public function __construct(
         protected ApprovalService $approvals,
-        protected SettlementService $settlements
+        protected SettlementService $settlements,
+        protected \App\Modules\Erp\Services\GlPostingService $glPosting
     ) {
     }
     public function invoices(Request $request)
@@ -78,6 +79,11 @@ class FinanceController extends Controller
             return back()->withErrors(['invoice' => $e->getMessage()]);
         }
 
+        // 财务闭环：发票即形成应收（借 应收账款 / 贷 收入 + 销项税）；审批中的先不记账，通过后由凭证中心补生成
+        if ($invoice->status !== 'pending_approval') {
+            $this->glPosting->tryPost(\App\Modules\Erp\Services\GlPostingService::TYPE_CUSTOMER_INVOICE, (int) $invoice->id);
+        }
+
         return back()->with('success', '发票已开具。');
     }
 
@@ -102,7 +108,10 @@ class FinanceController extends Controller
         $data['status'] = 'unpaid';
         // P0-08：账单按采购责任人归属；录入人是会计时记录 owner_id，避免列表不可见
         $data['owner_id'] = auth()->id();
-        SupplierBill::create($data);
+        $bill = SupplierBill::create($data);
+
+        // 财务闭环：账单即形成应付（借 原材料 / 贷 应付账款）
+        $this->glPosting->tryPost(\App\Modules\Erp\Services\GlPostingService::TYPE_SUPPLIER_BILL, (int) $bill->id);
 
         return back()->with('success', '供应商账单已录入。');
     }
@@ -162,6 +171,7 @@ class FinanceController extends Controller
         // 无审批流时收付款登记即执行，核销立即回写
         if (! $instance) {
             $this->settlements->apply($payment->id);
+            $this->glPosting->tryPost(\App\Modules\Erp\Services\GlPostingService::TYPE_PAYMENT, (int) $payment->id);
         }
 
         Log::info('收付款已登记', [
@@ -196,6 +206,8 @@ class FinanceController extends Controller
         $payment->update(['status' => 'executed']);
         // P1-03：执行后才把核销金额回写到发票/账单（审批中的不算已收/已付）
         $this->settlements->apply($payment->id);
+        // 财务闭环：资金实际收付才记账（收款 借 银行存款 贷 应收；付款 借 应付 贷 银行存款）
+        $this->glPosting->tryPost(\App\Modules\Erp\Services\GlPostingService::TYPE_PAYMENT, (int) $payment->id);
         Log::info('收付款已执行', ['payment_id' => $payment->id, 'user_id' => auth()->id()]);
 
         return back()->with('success', "收付款 {$payment->payment_no} 已执行。");

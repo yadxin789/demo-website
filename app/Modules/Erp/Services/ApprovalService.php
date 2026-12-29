@@ -255,6 +255,8 @@ class ApprovalService
         }
         if ($invoice->status === 'pending_approval') {
             $invoice->update(['status' => 'unpaid']);
+            // 财务闭环：审批通过才计应收，此时生成"借 应收账款 / 贷 收入 + 销项税"凭证
+            app(GlPostingService::class)->tryPost(GlPostingService::TYPE_CUSTOMER_INVOICE, (int) $invoice->id);
         }
     }
 

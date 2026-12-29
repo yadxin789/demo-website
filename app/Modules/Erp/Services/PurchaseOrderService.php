@@ -19,7 +19,8 @@ class PurchaseOrderService
     public function __construct(
         protected InventoryService $inventory,
         protected StandardCostService $standardCost,
-        protected QualityService $quality
+        protected QualityService $quality,
+        protected GlPostingService $glPosting
     ) {
     }
 
@@ -228,6 +229,11 @@ class PurchaseOrderService
                 : null;
             if ($po) {
                 $this->checkPoCompletion($po);
+            }
+
+            // 财务闭环：质检合格即形成存货与暂估应付 → 自动生成并过账（借 原材料 / 贷 应付账款）
+            if ($receipt->status === GoodsReceiptStatus::QcPassed->value) {
+                $this->glPosting->tryPost(GlPostingService::TYPE_GOODS_RECEIPT, (int) $receipt->id);
             }
 
             return $receipt->load('lines.material');

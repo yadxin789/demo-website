@@ -50,6 +50,8 @@ class DatabaseSeeder extends Seeder
             BomDemoSeeder::class,
             // 总账（GL）：科目表 + 11/12 月会计期间 + 期初结转与 12 月业务凭证（1 张草稿待过账）
             GlDemoSeeder::class,
+            // 财务闭环：把已有业务单据（发票/账单/收付款/入库/出库）批量补生成总账凭证（幂等）
+            GlBusinessPostingSeeder::class,
             // 兜底：按岗位 role_names 补齐漏绑角色（幂等，旧库可单独重放），保证每个演示账号都有可演示岗位
             PositionRoleSeeder::class,
         ]);

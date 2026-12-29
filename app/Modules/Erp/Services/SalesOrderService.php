@@ -11,6 +11,7 @@ use App\Modules\Erp\Models\Sales\SalesOrder;
 use App\Modules\Erp\Models\Sales\SalesOrderLine;
 use App\Modules\Erp\Models\Sales\SalesQuote;
 use App\Modules\Erp\Models\Sales\Shipment;
+use App\Modules\Erp\Models\Sales\ShipmentLine;
 use App\Modules\Erp\Support\NumberGenerator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +26,8 @@ class SalesOrderService
 {
     public function __construct(
         protected InventoryService $inventory,
-        protected StandardCostService $standardCost
+        protected StandardCostService $standardCost,
+        protected GlPostingService $glPosting
     ) {
     }
 
@@ -302,6 +304,17 @@ class SalesOrderService
                     $line->std_cost_amount = round((float) $line->std_cost_amount + $stdUnit * $qty, 2);
                 }
                 $line->save();
+
+                // 财务闭环：按出货单记明细，供总账生成"借 主营业务成本 / 贷 库存商品"
+                ShipmentLine::create([
+                    'shipment_id' => $shipment->id,
+                    'order_line_id' => $line->id,
+                    'material_id' => $line->material_id,
+                    'qty' => $qty,
+                    'unit_cost' => $stdUnit,
+                    'cost_amount' => $stdUnit === null ? 0 : round($stdUnit * $qty, 2),
+                ]);
+
                 $totalShipped += $qty;
             }
 
@@ -313,6 +326,9 @@ class SalesOrderService
             ]);
 
             $shipment->update(['total_qty' => $totalShipped]);
+
+            // 财务闭环：出库即结转销售成本（借 主营业务成本 / 贷 库存商品），失败只记日志可补生成
+            $this->glPosting->tryPost(GlPostingService::TYPE_SHIPMENT, (int) $shipment->id);
 
             return $shipment;
         });
