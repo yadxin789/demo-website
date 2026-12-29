@@ -93,6 +93,24 @@ ok "nginx 站点：/etc/nginx/conf.d/demo-website.conf（端口 ${APP_PORT}）"
   warn "已停用 nginx 默认站点（default.conf → default.conf.disabled）"
 }
 
+# SELinux 下 nginx 只能绑定 http_port_t 里的端口；9090 不在默认清单，必须先声明，
+# 否则 systemctl start nginx 会以 "bind() to 0.0.0.0:9090 failed (13: Permission denied)" 失败
+if command -v getenforce >/dev/null 2>&1 && [ "$(getenforce 2>/dev/null || echo Disabled)" = "Enforcing" ]; then
+  if command -v semanage >/dev/null 2>&1; then
+    if semanage port -l 2>/dev/null | awk '$1=="http_port_t"{print}' | grep -qw "${APP_PORT}"; then
+      ok "SELinux 已允许 nginx 绑定 ${APP_PORT}/tcp"
+    else
+      semanage port -a -t http_port_t -p tcp "${APP_PORT}" >/dev/null 2>&1 \
+        || semanage port -m -t http_port_t -p tcp "${APP_PORT}" >/dev/null 2>&1 \
+        || warn "SELinux 端口 ${APP_PORT} 声明失败，需 dnf install policycoreutils-python-utils"
+      semanage port -l 2>/dev/null | awk '$1=="http_port_t"{print}' | grep -qw "${APP_PORT}" \
+        && ok "SELinux 已放行端口 ${APP_PORT}" || warn "SELinux 端口 ${APP_PORT} 仍未放行"
+    fi
+  else
+    warn "缺少 semanage，SELinux=Enforcing 时 nginx 可能无法绑定 ${APP_PORT}（dnf install policycoreutils-python-utils）"
+  fi
+fi
+
 systemctl enable nginx >/dev/null 2>&1 || true
 systemctl enable php-fpm >/dev/null 2>&1 || true
 nginx -t || die "nginx 配置检查失败，先修 /etc/nginx/conf.d/demo-website.conf"

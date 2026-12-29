@@ -134,6 +134,26 @@ if [ "$MODE" = "check" ]; then
   done
   echo
 
+  log "端口与 SELinux"
+  printf '  %-14s %s\n' "SELinux" "$(getenforce 2>/dev/null || echo '未启用')"
+  if command -v semanage >/dev/null 2>&1; then
+    if semanage port -l 2>/dev/null | awk '$1=="http_port_t"{print}' | grep -qw "${APP_PORT}"; then
+      printf '  %-14s %s\n' "${APP_PORT}/tcp" "SELinux http_port_t 已放行"
+    else
+      printf '  %-14s %s\n' "${APP_PORT}/tcp" "SELinux 未放行（semanage port -a -t http_port_t -p tcp ${APP_PORT}）"
+    fi
+  fi
+  if command -v firewall-cmd >/dev/null 2>&1 && systemctl is-active --quiet firewalld; then
+    if firewall-cmd --query-port="${APP_PORT}/tcp" >/dev/null 2>&1; then
+      printf '  %-14s %s\n' "firewalld" "已放行 ${APP_PORT}/tcp"
+    else
+      printf '  %-14s %s\n' "firewalld" "未放行（firewall-cmd --permanent --add-port=${APP_PORT}/tcp && firewall-cmd --reload）"
+    fi
+  else
+    printf '  %-14s %s\n' "firewalld" "未运行"
+  fi
+  echo
+
   # ---- 运维自检：自动化脚本是否就位（一条命令看全） ----
   log "自动化脚本清单"
   for f in deploy/deploy.sh deploy/install-openeuler.sh deploy/openeuler/nginx-demo-website-9090.conf \
@@ -151,7 +171,14 @@ if [ "$MODE" = "check" ]; then
 
   log "队列"
   printf '  %-12s %s\n' "驱动" "$("$PHP_BIN" artisan tinker --execute='echo config("queue.default");' 2>/dev/null | tr -d '\n')"
-  printf '  %-12s %s\n' "worker" "$(systemctl is-active demo-website-queue 2>/dev/null || echo 未安装)"
+  Q_STATE="$(systemctl is-active demo-website-queue 2>/dev/null)"
+  case "$Q_STATE" in
+    active)     Q_STATE="active（运行中）" ;;
+    activating) Q_STATE="activating（启动中，稍后再看一次）" ;;
+    failed)     Q_STATE="failed（journalctl -u demo-website-queue -n 50）" ;;
+    "")         Q_STATE="未安装（deploy.sh ops）" ;;
+  esac
+  printf '  %-12s %s\n' "worker" "$Q_STATE"
   printf '  %-12s %s\n' "待处理任务" "$("$PHP_BIN" artisan tinker --execute='echo \Illuminate\Support\Facades\DB::connection("erp")->table("jobs")->count();' 2>/dev/null | tr -dc '0-9')"
   echo
 
