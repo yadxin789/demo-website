@@ -12,7 +12,8 @@
 #    ./deploy/deploy.sh ops         只装/刷新运维单元（队列 systemd + cron 定时任务）并自检
 #    ./deploy/deploy.sh help        帮助
 #
-#  端口/目录：APP_PORT（默认 80，本机演示环境用 9090）、APP_DIR（默认 /var/www/demo-website）
+#  端口：APP_HTTPS_PORT（默认 443，站点主入口）、APP_HTTP_PORT（默认 80，只做 301 跳转）
+#  目录：APP_DIR（默认 /var/www/demo-website）
 #  代码更新流程：rsync/git pull 到 $APP_DIR → ./deploy/deploy.sh
 #  openEuler 首次装机见 deploy/install-openeuler.sh 与 deploy/openeuler.md
 # ============================================================================
@@ -20,7 +21,8 @@
 set -euo pipefail
 
 APP_DIR="${APP_DIR:-/var/www/demo-website}"
-APP_PORT="${APP_PORT:-80}"
+APP_HTTP_PORT="${APP_HTTP_PORT:-80}"
+APP_HTTPS_PORT="${APP_HTTPS_PORT:-443}"
 COMPOSER_BIN="${COMPOSER_BIN:-composer}"
 
 # ---- 发行版探测：Ubuntu 用 www-data/php8.3-fpm，openEuler 用 nginx/php-fpm ----
@@ -127,28 +129,34 @@ if [ "$MODE" = "check" ]; then
   log "演示账号角色绑定巡检（无角色的启用账号会在此暴露）"
   "$PHP_BIN" artisan demo:role:audit || warn "存在未绑定角色的演示账号，请按规划书 §12.15 补齐"
   echo
-  log "门户与六产品登录页可达性（端口 ${APP_PORT}）"
+  log "门户与六产品登录页可达性（https ${APP_HTTPS_PORT}）"
   for u in / /about /erp/login /pm/login /shop/login /mes/login /hr/login /ec/login; do
-    code=$(curl -s -o /dev/null -w '%{http_code}' -m 8 "http://127.0.0.1:${APP_PORT}${u}" || echo 'ERR')
+    code=$(curl -sk -o /dev/null -w '%{http_code}' -m 8 "https://127.0.0.1:${APP_HTTPS_PORT}${u}" || echo 'ERR')
     printf '  %-14s %s\n' "$u" "$code"
   done
+  # 80 端口只做跳转，验一下 301 与 Location 是否指向 https
+  printf '  %-14s %s\n' "http→https" "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -m 8 "http://127.0.0.1:${APP_HTTP_PORT}/" || echo 'ERR')"
   echo
 
   log "端口与 SELinux"
   printf '  %-14s %s\n' "SELinux" "$(getenforce 2>/dev/null || echo '未启用')"
   if command -v semanage >/dev/null 2>&1; then
-    if semanage port -l 2>/dev/null | awk '$1=="http_port_t"{print}' | grep -qw "${APP_PORT}"; then
-      printf '  %-14s %s\n' "${APP_PORT}/tcp" "SELinux http_port_t 已放行"
-    else
-      printf '  %-14s %s\n' "${APP_PORT}/tcp" "SELinux 未放行（semanage port -a -t http_port_t -p tcp ${APP_PORT}）"
-    fi
+    for p in "$APP_HTTP_PORT" "$APP_HTTPS_PORT"; do
+      if semanage port -l 2>/dev/null | awk '$1=="http_port_t"{print}' | sed 's/tcp//' | grep -qw "$p"; then
+        printf '  %-14s %s\n' "${p}/tcp" "SELinux http_port_t 已放行"
+      else
+        printf '  %-14s %s\n' "${p}/tcp" "SELinux 未放行（semanage port -a -t http_port_t -p tcp ${p}）"
+      fi
+    done
   fi
   if command -v firewall-cmd >/dev/null 2>&1 && systemctl is-active --quiet firewalld; then
-    if firewall-cmd --query-port="${APP_PORT}/tcp" >/dev/null 2>&1; then
-      printf '  %-14s %s\n' "firewalld" "已放行 ${APP_PORT}/tcp"
-    else
-      printf '  %-14s %s\n' "firewalld" "未放行（firewall-cmd --permanent --add-port=${APP_PORT}/tcp && firewall-cmd --reload）"
-    fi
+    for p in "$APP_HTTP_PORT" "$APP_HTTPS_PORT"; do
+      if firewall-cmd --query-port="${p}/tcp" >/dev/null 2>&1; then
+        printf '  %-14s %s\n' "firewalld" "已放行 ${p}/tcp"
+      else
+        printf '  %-14s %s\n' "firewalld" "未放行（firewall-cmd --permanent --add-port=${p}/tcp && firewall-cmd --reload）"
+      fi
+    done
   else
     printf '  %-14s %s\n' "firewalld" "未运行"
   fi
@@ -156,9 +164,9 @@ if [ "$MODE" = "check" ]; then
 
   # ---- 运维自检：自动化脚本是否就位（一条命令看全） ----
   log "自动化脚本清单"
-  for f in deploy/deploy.sh deploy/install-openeuler.sh deploy/openeuler/nginx-demo-website-9090.conf \
+  for f in deploy/deploy.sh deploy/install-openeuler.sh deploy/openeuler/nginx-demo-website.conf \
            deploy/openeuler/php-fpm-demo-website.conf deploy/systemd/demo-website-queue.service \
-           deploy/cron/demo-website.cron; do
+           deploy/systemd/README.md deploy/cron/demo-website.cron; do
     printf '  %-46s %s\n' "$f" "$([ -f "$f" ] && echo 存在 || echo 缺失)"
   done
   echo

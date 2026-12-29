@@ -1,5 +1,11 @@
 # openEuler 部署指南（PHP 8.3 + Nginx + SQLite）
 
+> **先看这里**：openEuler 24.03 已有官方 PHP 8.3 包，日常部署不必按本文手工编译，直接跑
+> `sudo APP_HOST=<服务器IP> ./deploy/install-openeuler.sh` 即可完成装包、FPM 池、HTTPS 站点（443 自签证书）、
+> 队列 systemd、cron、SELinux 与防火墙放行；随后 `./deploy/deploy.sh demo` 建库灌演示数据。
+> 站点默认 **https://<IP>/**（80 只做 301 跳转），自签证书用 SAN=IP 生成，浏览器首次访问需点"继续"。
+> 本文余下内容是手工逐步操作与排错参考（历史 9090 纯 HTTP 方案已废弃）。
+
 目标环境：**openEuler 22.03 LTS / 24.03 LTS**，Nginx 静态托管 + PHP 8.3-FPM，六个产品各一个 SQLite 库。
 `deploy/deploy.sh` 会自动识别 openEuler（`/etc/os-release` 含 `euler`），把运行用户切到 `nginx`、FPM 单元切到 `php-fpm`（或 `php83-php-fpm`），并处理 SELinux 上下文；**PHP 版本必须是 8.3.x**，脚本会做闸门检查，8.0/8.1/8.2 直接退出。
 

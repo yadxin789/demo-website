@@ -5,14 +5,16 @@
 #  做五件事（全部幂等，可重复执行）：
 #    1) 装 PHP 8.3 + php-fpm + 扩展 + Nginx（openEuler 官方源，无需第三方源）
 #    2) 建站点目录 /var/www/demo-website 与运行用户（nginx）
-#    3) 装 php-fpm 池与 nginx 站点（默认端口 9090）
+#    3) 装 php-fpm 池 + nginx 站点（HTTPS，默认 443，自签证书；80 全量跳转）
 #    4) 装队列 systemd 单元并开机自启
 #    5) 装 /etc/cron.d 定时任务入口（schedule:run 每分钟）
 #
 #  用法：
-#    sudo ./deploy/install-openeuler.sh                # 默认 /var/www/demo-website + 9090
-#    sudo APP_DIR=/var/www/demo-website APP_PORT=9090 ./deploy/install-openeuler.sh
-#    sudo ./deploy/install-openeuler.sh --skip-packages   # 已装过 PHP/Nginx 时跳过装包
+#    sudo ./deploy/install-openeuler.sh                     # 默认 /var/www/demo-website + https 443
+#    sudo APP_HOST=192.168.2.102 ./deploy/install-openeuler.sh
+#    sudo ./deploy/install-openeuler.sh --skip-packages    # 已装过 PHP/Nginx 时跳过装包
+#
+#  端口/证书可用环境变量覆盖：APP_HTTP_PORT(80) APP_HTTPS_PORT(443) TLS_CERT TLS_KEY
 #
 #  装完继续：把代码放到 APP_DIR → cp deploy/env.production.example .env → key:generate
 #           → ./deploy/deploy.sh demo
@@ -21,7 +23,11 @@
 set -euo pipefail
 
 APP_DIR="${APP_DIR:-/var/www/demo-website}"
-APP_PORT="${APP_PORT:-9090}"
+APP_HOST="${APP_HOST:-192.168.2.102}"
+APP_HTTP_PORT="${APP_HTTP_PORT:-80}"
+APP_HTTPS_PORT="${APP_HTTPS_PORT:-443}"
+TLS_CERT="${TLS_CERT:-/etc/pki/tls/certs/demo-website.crt}"
+TLS_KEY="${TLS_KEY:-/etc/pki/tls/private/demo-website.key}"
 PHP_BIN="${PHP_BIN:-/usr/bin/php}"
 SKIP_PACKAGES=0
 [ "${1:-}" = "--skip-packages" ] && SKIP_PACKAGES=1
@@ -83,9 +89,30 @@ if ! grep -q '^include=/etc/php-fpm.d/\*.conf' /etc/php-fpm.conf 2>/dev/null; th
 fi
 
 mkdir -p /etc/nginx/conf.d
-cp "$SCRIPT_DIR/openeuler/nginx-demo-website-9090.conf" /etc/nginx/conf.d/demo-website.conf
-sed -i "s#/var/www/demo-website#${APP_DIR}#g; s#listen 9090;#listen ${APP_PORT};#g; s#listen \[::\]:9090;#listen [::]:${APP_PORT};#g" /etc/nginx/conf.d/demo-website.conf
-ok "nginx 站点：/etc/nginx/conf.d/demo-website.conf（端口 ${APP_PORT}）"
+
+# --- 自签证书（IP 直连没有域名，只能靠 SAN=IP 的自签证书）-------------------
+if [ ! -f "$TLS_CERT" ] || [ ! -f "$TLS_KEY" ]; then
+  command -v openssl >/dev/null 2>&1 || die "缺少 openssl，无法生成自签证书"
+  mkdir -p "$(dirname "$TLS_CERT")" "$(dirname "$TLS_KEY")"
+  log "生成自签证书：CN=${APP_HOST}（SAN=IP:${APP_HOST}，10 年）"
+  openssl req -x509 -nodes -newkey rsa:2048 -days 3650 -sha256 \
+    -keyout "$TLS_KEY" -out "$TLS_CERT" \
+    -subj "/C=CN/ST=Guangdong/L=Shenzhen/O=demo-website/CN=${APP_HOST}" \
+    -addext "subjectAltName=IP:${APP_HOST},DNS:${APP_HOST}" >/dev/null 2>&1 \
+    || openssl req -x509 -nodes -newkey rsa:2048 -days 3650 -sha256 \
+         -keyout "$TLS_KEY" -out "$TLS_CERT" \
+         -subj "/C=CN/ST=Guangdong/L=Shenzhen/O=demo-website/CN=${APP_HOST}" >/dev/null 2>&1 \
+    || die "自签证书生成失败（请检查 openssl 版本）"
+  chmod 600 "$TLS_KEY"
+  chmod 644 "$TLS_CERT"
+  ok "自签证书：$TLS_CERT"
+else
+  ok "复用已有证书：$TLS_CERT"
+fi
+
+cp "$SCRIPT_DIR/openeuler/nginx-demo-website.conf" /etc/nginx/conf.d/demo-website.conf
+sed -i "s#__APP_DIR__#${APP_DIR}#g; s#__HTTP_PORT__#${APP_HTTP_PORT}#g; s#__HTTPS_PORT__#${APP_HTTPS_PORT}#g; s#__TLS_CERT__#${TLS_CERT}#g; s#__TLS_KEY__#${TLS_KEY}#g" /etc/nginx/conf.d/demo-website.conf
+ok "nginx 站点：/etc/nginx/conf.d/demo-website.conf（https ${APP_HTTPS_PORT}，http ${APP_HTTP_PORT} → 301）"
 
 # 演示站是单入口站点：默认欢迎页会抢占 server_name _ 的匹配
 [ -f /etc/nginx/conf.d/default.conf ] && [ ! -f /etc/nginx/conf.d/default.conf.disabled ] && {
@@ -93,21 +120,27 @@ ok "nginx 站点：/etc/nginx/conf.d/demo-website.conf（端口 ${APP_PORT}）"
   warn "已停用 nginx 默认站点（default.conf → default.conf.disabled）"
 }
 
-# SELinux 下 nginx 只能绑定 http_port_t 里的端口；9090 不在默认清单，必须先声明，
-# 否则 systemctl start nginx 会以 "bind() to 0.0.0.0:9090 failed (13: Permission denied)" 失败
+# SELinux 下 nginx 只能绑定 http_port_t 里的端口；非 80/443 的自定义端口必须先声明，
+# 否则 systemctl start nginx 会以 "bind() to 0.0.0.0:<port> failed (13: Permission denied)" 失败
 if command -v getenforce >/dev/null 2>&1 && [ "$(getenforce 2>/dev/null || echo Disabled)" = "Enforcing" ]; then
   if command -v semanage >/dev/null 2>&1; then
-    if semanage port -l 2>/dev/null | awk '$1=="http_port_t"{print}' | grep -qw "${APP_PORT}"; then
-      ok "SELinux 已允许 nginx 绑定 ${APP_PORT}/tcp"
-    else
-      semanage port -a -t http_port_t -p tcp "${APP_PORT}" >/dev/null 2>&1 \
-        || semanage port -m -t http_port_t -p tcp "${APP_PORT}" >/dev/null 2>&1 \
-        || warn "SELinux 端口 ${APP_PORT} 声明失败，需 dnf install policycoreutils-python-utils"
-      semanage port -l 2>/dev/null | awk '$1=="http_port_t"{print}' | grep -qw "${APP_PORT}" \
-        && ok "SELinux 已放行端口 ${APP_PORT}" || warn "SELinux 端口 ${APP_PORT} 仍未放行"
-    fi
+    ALLOWED_PORTS="$(semanage port -l 2>/dev/null | awk '$1=="http_port_t"{print}' | tr -d ' ')"
+    for p in "$APP_HTTP_PORT" "$APP_HTTPS_PORT"; do
+      if echo "$ALLOWED_PORTS" | sed 's/tcp//' | grep -qw "$p"; then
+        ok "SELinux 已允许 nginx 绑定 ${p}/tcp"
+      else
+        semanage port -a -t http_port_t -p tcp "$p" >/dev/null 2>&1 \
+          || semanage port -m -t http_port_t -p tcp "$p" >/dev/null 2>&1 \
+          || warn "SELinux 端口 ${p} 声明失败，需 dnf install policycoreutils-python-utils"
+        if semanage port -l 2>/dev/null | awk '$1=="http_port_t"{print}' | sed 's/tcp//' | grep -qw "$p"; then
+          ok "SELinux 已放行端口 ${p}"
+        else
+          warn "SELinux 端口 ${p} 仍未放行"
+        fi
+      fi
+    done
   else
-    warn "缺少 semanage，SELinux=Enforcing 时 nginx 可能无法绑定 ${APP_PORT}（dnf install policycoreutils-python-utils）"
+    warn "缺少 semanage，SELinux=Enforcing 时 nginx 可能无法绑定 ${APP_HTTPS_PORT}（dnf install policycoreutils-python-utils）"
   fi
 fi
 
@@ -165,9 +198,10 @@ if command -v getenforce >/dev/null 2>&1; then
 fi
 
 if systemctl is-active --quiet firewalld; then
-  firewall-cmd --permanent --add-port="${APP_PORT}/tcp" >/dev/null 2>&1 || true
+  firewall-cmd --permanent --add-port="${APP_HTTP_PORT}/tcp" >/dev/null 2>&1 || true
+  firewall-cmd --permanent --add-port="${APP_HTTPS_PORT}/tcp" >/dev/null 2>&1 || true
   firewall-cmd --reload >/dev/null 2>&1 || true
-  ok "firewalld 已放行 ${APP_PORT}/tcp"
+  ok "firewalld 已放行 ${APP_HTTP_PORT}/tcp、${APP_HTTPS_PORT}/tcp"
 else
   warn "firewalld 未运行（若外网访问不通，检查云安全组或 iptables）"
 fi
@@ -182,7 +216,8 @@ printf '  %-24s %s\n' "php-fpm" "$(systemctl is-active php-fpm)"
 printf '  %-24s %s\n' "nginx" "$(systemctl is-active nginx)"
 printf '  %-24s %s\n' "crond" "$(systemctl is-active crond 2>/dev/null || systemctl is-active cron 2>/dev/null || echo inactive)"
 printf '  %-24s %s\n' "socket" "$([ -S /run/php-fpm/demo-website.sock ] && echo 存在 || echo '未生成（启动后生成）')"
-printf '  %-24s %s\n' "监听端口" "$(ss -tlnp 2>/dev/null | awk -v p=":${APP_PORT}" '$4 ~ p {print $4; exit}')"
+printf '  %-24s %s\n' "证书" "$(openssl x509 -in "$TLS_CERT" -noout -enddate 2>/dev/null | sed 's/notAfter=//' || echo 缺失)"
+printf '  %-24s %s\n' "监听端口" "$(ss -tlnp 2>/dev/null | awk -v p=":${APP_HTTPS_PORT}" '$4 ~ p {print $4; exit}')"
 
 ok "初始化完成。下一步：把代码放到 ${APP_DIR}，配 .env，再执行 ./deploy/deploy.sh demo"
-log "验证：curl -I http://127.0.0.1:${APP_PORT}/"
+log "验证：curl -kI https://${APP_HOST}/"
