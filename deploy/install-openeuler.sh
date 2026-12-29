@@ -257,7 +257,7 @@ printf '  %-24s %s\n' "证书主体" "$(openssl x509 -in "$TLS_CERT" -noout -sub
 printf '  %-24s %s\n' "证书签发者" "$(openssl x509 -in "$TLS_CERT" -noout -issuer 2>/dev/null | sed 's/issuer=//' || echo 缺失)"
 printf '  %-24s %s\n' "证书有效期至" "$(openssl x509 -in "$TLS_CERT" -noout -enddate 2>/dev/null | sed 's/notAfter=//' || echo 缺失)"
 printf '  %-24s %s\n' "链校验(对 CA)" "$(openssl verify -CAfile "$CA_CERT" "$TLS_CERT" 2>/dev/null | tail -1 || echo 失败)"
-printf '  %-24s %s\n' "监听端口" "$(ss -tlnp 2>/dev/null | awk -v p=":${APP_HTTPS_PORT}" '$4 ~ p {print $4; exit}')"
+printf '  %-24s %s\n' "监听端口" "$(ss -tlnp 2>/dev/null | awk -v p=":${APP_HTTPS_PORT}" '$4 ~ p"$" {print $4; exit}')"
 
 ok "初始化完成。下一步：把代码放到 ${APP_DIR}，配 .env，再执行 ./deploy/deploy.sh demo"
 log "验证：curl -kI https://${APP_HOST}/"
