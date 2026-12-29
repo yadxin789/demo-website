@@ -162,6 +162,17 @@ if [ "$MODE" = "check" ]; then
   fi
   echo
 
+  # ---- 配置核对：.env 读不到会让整站 500，且 app.url 回落 localhost ----
+  log "配置核对"
+  if $SUDO -u "$WEB_USER" test -r .env 2>/dev/null; then
+    printf '  %-14s %s\n' ".env 可读" "是（$WEB_USER）"
+  else
+    printf '  %-14s %s\n' ".env 可读" "否 → chown root:$WEB_GROUP .env && chmod 640 .env"
+  fi
+  printf '  %-14s %s\n' "APP_URL" "$(awk -F= '/^APP_URL=/{print $2}' .env 2>/dev/null)"
+  printf '  %-14s %s\n' "config app.url" "$("$PHP_BIN" artisan tinker --execute='echo config("app.url");' 2>/dev/null | tail -1)"
+  echo
+
   # ---- 运维自检：自动化脚本是否就位（一条命令看全） ----
   log "自动化脚本清单"
   for f in deploy/deploy.sh deploy/install-openeuler.sh deploy/openeuler/nginx-demo-website.conf \
@@ -392,6 +403,10 @@ $SUDO chown -R "$WEB_USER:$WEB_GROUP" "$APP_DIR/storage" "$APP_DIR/bootstrap/cac
 chmod 770 "$APP_DIR/database"
 chmod 660 "$APP_DIR"/database/*.sqlite 2>/dev/null || true
 chmod g+s "$APP_DIR/database"
+# .env 归 root:$WEB_GROUP 640：FPM 要读得到（否则 php artisan / config:cache 读不到 APP_KEY，
+# 站点直接 500，且 config('app.url') 回落成 http://localhost）；同时不能让 other 读到密钥。
+# 注意 sed -i 改 .env 会把文件重建为 root:root，必须重新 chown/ chmod。
+$SUDO chown "root:$WEB_GROUP" "$APP_DIR/.env"
 chmod 640 "$APP_DIR/.env"
 chmod -R g+rwX "$APP_DIR/storage" "$APP_DIR/bootstrap/cache"
 
