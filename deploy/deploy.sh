@@ -162,6 +162,24 @@ if [ "$MODE" = "check" ]; then
   fi
   echo
 
+  # ---- HTTPS 证书：主体/签发者/到期/是否由内网 CA 签发 ----
+  log "HTTPS 证书"
+  CERT_PATH="$(awk '/^[[:space:]]*ssl_certificate[[:space:]]/{print $2; exit}' /etc/nginx/conf.d/demo-website.conf 2>/dev/null | tr -d ';')"
+  [ -n "$CERT_PATH" ] || CERT_PATH="/etc/pki/tls/certs/demo-website.crt"
+  if [ -f "$CERT_PATH" ]; then
+    printf '  %-14s %s\n' "证书文件" "$CERT_PATH"
+    printf '  %-14s %s\n' "主体" "$(openssl x509 -in "$CERT_PATH" -noout -subject 2>/dev/null | sed 's/subject=//')"
+    printf '  %-14s %s\n' "签发者" "$(openssl x509 -in "$CERT_PATH" -noout -issuer 2>/dev/null | sed 's/issuer=//')"
+    printf '  %-14s %s\n' "到期" "$(openssl x509 -in "$CERT_PATH" -noout -enddate 2>/dev/null | sed 's/notAfter=//')"
+    if [ -f /etc/pki/demo-website/ca.crt ]; then
+      printf '  %-14s %s\n' "链校验" "$(openssl verify -CAfile /etc/pki/demo-website/ca.crt "$CERT_PATH" 2>&1 | tail -1)"
+      printf '  %-14s %s\n' "CA 下载" "https://127.0.0.1/ca.crt（客户端装到受信任根）"
+    fi
+  else
+    printf '  %-14s %s\n' "证书" "未找到（$CERT_PATH）"
+  fi
+  echo
+
   # ---- 配置核对：.env 读不到会让整站 500，且 app.url 回落 localhost ----
   log "配置核对"
   # 必须以 web 用户身份实测：root 永远能读，root 视角看不出 FPM 读不到 .env 导致的整站 500

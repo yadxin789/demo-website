@@ -26,8 +26,14 @@ APP_DIR="${APP_DIR:-/var/www/demo-website}"
 APP_HOST="${APP_HOST:-192.168.2.102}"
 APP_HTTP_PORT="${APP_HTTP_PORT:-80}"
 APP_HTTPS_PORT="${APP_HTTPS_PORT:-443}"
+# 内网 CA（自建）：私钥只留在服务器，客户端装 ca.crt 即可消除浏览器告警
+PKI_DIR="${PKI_DIR:-/etc/pki/demo-website}"
+CA_CERT="${CA_CERT:-$PKI_DIR/ca.crt}"
+CA_KEY="${CA_KEY:-$PKI_DIR/ca.key}"
 TLS_CERT="${TLS_CERT:-/etc/pki/tls/certs/demo-website.crt}"
 TLS_KEY="${TLS_KEY:-/etc/pki/tls/private/demo-website.key}"
+# 825 天：贴合主流浏览器对"非公开可信"证书的有效期上限习惯，续签脚本一年跑一次即可
+TLS_DAYS="${TLS_DAYS:-825}"
 PHP_BIN="${PHP_BIN:-/usr/bin/php}"
 SKIP_PACKAGES=0
 [ "${1:-}" = "--skip-packages" ] && SKIP_PACKAGES=1
@@ -90,28 +96,59 @@ fi
 
 mkdir -p /etc/nginx/conf.d
 
-# --- 自签证书（IP 直连没有域名，只能靠 SAN=IP 的自签证书）-------------------
-if [ ! -f "$TLS_CERT" ] || [ ! -f "$TLS_KEY" ]; then
-  command -v openssl >/dev/null 2>&1 || die "缺少 openssl，无法生成自签证书"
-  mkdir -p "$(dirname "$TLS_CERT")" "$(dirname "$TLS_KEY")"
-  log "生成自签证书：CN=${APP_HOST}（SAN=IP:${APP_HOST}，10 年）"
-  openssl req -x509 -nodes -newkey rsa:2048 -days 3650 -sha256 \
-    -keyout "$TLS_KEY" -out "$TLS_CERT" \
-    -subj "/C=CN/ST=Guangdong/L=Shenzhen/O=demo-website/CN=${APP_HOST}" \
-    -addext "subjectAltName=IP:${APP_HOST},DNS:${APP_HOST}" >/dev/null 2>&1 \
-    || openssl req -x509 -nodes -newkey rsa:2048 -days 3650 -sha256 \
-         -keyout "$TLS_KEY" -out "$TLS_CERT" \
-         -subj "/C=CN/ST=Guangdong/L=Shenzhen/O=demo-website/CN=${APP_HOST}" >/dev/null 2>&1 \
-    || die "自签证书生成失败（请检查 openssl 版本）"
-  chmod 600 "$TLS_KEY"
-  chmod 644 "$TLS_CERT"
-  ok "自签证书：$TLS_CERT"
+# ---------------------------------------------------------------------------
+#  内网 CA + 服务器证书（IP 直连没有公网域名，只能自建 CA 并签发 SAN=IP 的证书）
+#  - CA 私钥只留在服务器（/etc/pki/demo-website/ca.key，600），仓库里只放 ca.crt
+#  - 客户端装一次 ca.crt 到"受信任的根证书颁发机构"，浏览器就不再报不安全
+#  - 站点另开 /ca.crt 供内网其他机器下载
+# ---------------------------------------------------------------------------
+command -v openssl >/dev/null 2>&1 || die "缺少 openssl，无法生成证书"
+mkdir -p "$PKI_DIR" "$(dirname "$TLS_CERT")" "$(dirname "$TLS_KEY")"
+umask 077
+
+if [ ! -f "$CA_KEY" ] || [ ! -f "$CA_CERT" ]; then
+  log "生成内网 CA：CN=demo-website Internal CA（10 年）"
+  openssl req -x509 -newkey rsa:4096 -days 3650 -sha256 -nodes \
+    -keyout "$CA_KEY" -out "$CA_CERT" \
+    -subj "/C=CN/ST=Guangdong/L=Shenzhen/O=demo-website/CN=demo-website Internal CA" \
+    -addext "basicConstraints=critical,CA:TRUE,pathlen:0" \
+    -addext "keyUsage=critical,keyCertSign,cRLSign" \
+    -addext "subjectKeyIdentifier=hash" >/dev/null 2>&1 || die "内网 CA 生成失败"
+  chmod 600 "$CA_KEY"
+  chmod 644 "$CA_CERT"
+  ok "内网 CA：$CA_CERT（私钥 $CA_KEY 仅本机）"
 else
-  ok "复用已有证书：$TLS_CERT"
+  ok "复用已有内网 CA：$CA_CERT"
 fi
 
+# 服务器证书：必须由上面这把 CA 签发，否则客户端装了 CA 也仍然告警
+if [ ! -f "$TLS_KEY" ] || [ ! -f "$TLS_CERT" ] || ! openssl verify -CAfile "$CA_CERT" "$TLS_CERT" >/dev/null 2>&1; then
+  log "由内网 CA 签发服务器证书：CN=${APP_HOST}（SAN=IP:${APP_HOST}，${TLS_DAYS} 天）"
+  EXT_FILE="$(mktemp /tmp/demo-website-san.XXXXXX.cnf)"
+  cat > "$EXT_FILE" <<EOF
+basicConstraints=CA:FALSE
+keyUsage=critical,digitalSignature,keyEncipherment
+extendedKeyUsage=serverAuth
+subjectAltName=IP:${APP_HOST},DNS:${APP_HOST},DNS:dedao-erp
+subjectKeyIdentifier=hash
+authorityKeyIdentifier=keyid,issuer
+EOF
+  openssl req -new -newkey rsa:2048 -nodes -keyout "$TLS_KEY" -out /tmp/demo-website.csr \
+    -subj "/C=CN/ST=Guangdong/L=Shenzhen/O=demo-website/CN=${APP_HOST}" >/dev/null 2>&1
+  openssl x509 -req -in /tmp/demo-website.csr -CA "$CA_CERT" -CAkey "$CA_KEY" -CAcreateserial \
+    -out "$TLS_CERT" -days "$TLS_DAYS" -sha256 -extfile "$EXT_FILE" >/dev/null 2>&1 \
+    || die "服务器证书签发失败"
+  rm -f /tmp/demo-website.csr "$EXT_FILE"
+  chmod 600 "$TLS_KEY"
+  chmod 644 "$TLS_CERT"
+  ok "服务器证书：$TLS_CERT（有效期 ${TLS_DAYS} 天，重启 nginx 生效）"
+else
+  ok "复用已有服务器证书（已验证由内网 CA 签发）：$TLS_CERT"
+fi
+umask 022
+
 cp "$SCRIPT_DIR/openeuler/nginx-demo-website.conf" /etc/nginx/conf.d/demo-website.conf
-sed -i "s#__APP_DIR__#${APP_DIR}#g; s#__HTTP_PORT__#${APP_HTTP_PORT}#g; s#__HTTPS_PORT__#${APP_HTTPS_PORT}#g; s#__TLS_CERT__#${TLS_CERT}#g; s#__TLS_KEY__#${TLS_KEY}#g" /etc/nginx/conf.d/demo-website.conf
+sed -i "s#__APP_DIR__#${APP_DIR}#g; s#__HTTP_PORT__#${APP_HTTP_PORT}#g; s#__HTTPS_PORT__#${APP_HTTPS_PORT}#g; s#__TLS_CERT__#${TLS_CERT}#g; s#__TLS_KEY__#${TLS_KEY}#g; s#__CA_CERT__#${CA_CERT}#g" /etc/nginx/conf.d/demo-website.conf
 ok "nginx 站点：/etc/nginx/conf.d/demo-website.conf（https ${APP_HTTPS_PORT}，http ${APP_HTTP_PORT} → 301）"
 
 # 演示站是单入口站点：默认欢迎页会抢占 server_name _ 的匹配
@@ -216,8 +253,12 @@ printf '  %-24s %s\n' "php-fpm" "$(systemctl is-active php-fpm)"
 printf '  %-24s %s\n' "nginx" "$(systemctl is-active nginx)"
 printf '  %-24s %s\n' "crond" "$(systemctl is-active crond 2>/dev/null || systemctl is-active cron 2>/dev/null || echo inactive)"
 printf '  %-24s %s\n' "socket" "$([ -S /run/php-fpm/demo-website.sock ] && echo 存在 || echo '未生成（启动后生成）')"
-printf '  %-24s %s\n' "证书" "$(openssl x509 -in "$TLS_CERT" -noout -enddate 2>/dev/null | sed 's/notAfter=//' || echo 缺失)"
+printf '  %-24s %s\n' "证书主体" "$(openssl x509 -in "$TLS_CERT" -noout -subject 2>/dev/null | sed 's/subject=//' || echo 缺失)"
+printf '  %-24s %s\n' "证书签发者" "$(openssl x509 -in "$TLS_CERT" -noout -issuer 2>/dev/null | sed 's/issuer=//' || echo 缺失)"
+printf '  %-24s %s\n' "证书有效期至" "$(openssl x509 -in "$TLS_CERT" -noout -enddate 2>/dev/null | sed 's/notAfter=//' || echo 缺失)"
+printf '  %-24s %s\n' "链校验(对 CA)" "$(openssl verify -CAfile "$CA_CERT" "$TLS_CERT" 2>/dev/null | tail -1 || echo 失败)"
 printf '  %-24s %s\n' "监听端口" "$(ss -tlnp 2>/dev/null | awk -v p=":${APP_HTTPS_PORT}" '$4 ~ p {print $4; exit}')"
 
 ok "初始化完成。下一步：把代码放到 ${APP_DIR}，配 .env，再执行 ./deploy/deploy.sh demo"
 log "验证：curl -kI https://${APP_HOST}/"
+log "客户端信任：把 ${CA_CERT} 装进「受信任的根证书颁发机构」（或访问 https://${APP_HOST}/ca.crt 下载）"
