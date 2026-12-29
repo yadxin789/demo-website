@@ -48,6 +48,8 @@ class DatabaseSeeder extends Seeder
             DemoCoverageFinalSeeder::class,   // 第三批：设计图档/回收站/目录类主数据补充
             // BOM 2.0：六类子表演示工程（分类目录/编码规则/模板/阶梯价/替代/ECN/快照/文档）
             BomDemoSeeder::class,
+            // 总账（GL）：科目表 + 11/12 月会计期间 + 期初结转与 12 月业务凭证（1 张草稿待过账）
+            GlDemoSeeder::class,
             // 兜底：按岗位 role_names 补齐漏绑角色（幂等，旧库可单独重放），保证每个演示账号都有可演示岗位
             PositionRoleSeeder::class,
         ]);

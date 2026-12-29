@@ -21,7 +21,7 @@
                     <td>{{ $p->closed_at?->format('Y-m-d H:i') ?? '-' }}</td>
                     <td>
                         @if (! $p->isClosed())
-                            @can('finance.operate')
+                            @can('finance.gl.manage')
                             <form method="POST" action="{{ route('erp.finance.gl.periods.close', $p) }}" class="d-inline" onsubmit="return confirm('确认结账？结账后不可再录入该期间凭证。')">
                                 @csrf
                                 <button class="btn btn-sm btn-outline-danger">结账</button>
@@ -38,7 +38,7 @@
     </div>
 </div>
 
-@can('finance.operate')
+@can('finance.gl.manage')
 <div class="card">
     <div class="card-header">新增会计期间</div>
     <div class="card-body">

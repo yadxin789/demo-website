@@ -322,8 +322,39 @@ class GlController extends Controller
                     continue;
                 }
 
-                $groups[$account->account_type][] = ['account' => $account, 'amount' => round($amount, 2)];
+                $groups[$account->account_type][] = [
+                    'account' => $account,
+                    'code' => $account->account_code,
+                    'name' => $account->account_name,
+                    'amount' => round($amount, 2),
+                ];
                 $totals[$account->account_type] += $amount;
+            }
+
+            // 未结转损益：收入 - 成本费用 暂挂所有者权益（本年利润），
+            // 否则当月利润未做结转凭证时资产 ≠ 负债 + 权益，报表会呈现假性不平。
+            $incomeNet = 0.0;
+            $expenseNet = 0.0;
+            foreach (GlAccount::whereIn('account_type', ['income', 'expense'])->get() as $account) {
+                $code = $account->account_code;
+                $debit = (float) ($current[$code]['debit'] ?? 0);
+                $credit = (float) ($current[$code]['credit'] ?? 0);
+                if ($account->account_type === 'income') {
+                    $incomeNet += $credit - $debit;
+                } else {
+                    $expenseNet += $debit - $credit;
+                }
+            }
+
+            $profit = round($incomeNet - $expenseNet, 2);
+            if (abs($profit) >= 0.005) {
+                $groups['equity'][] = [
+                    'account' => null,
+                    'code' => '3103',
+                    'name' => '本年利润（未结转）',
+                    'amount' => $profit,
+                ];
+                $totals['equity'] += $profit;
             }
         }
 

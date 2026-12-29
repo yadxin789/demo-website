@@ -93,6 +93,8 @@ class PermissionSeeder extends Seeder
 
             // 财务
             'finance.view', 'finance.operate',
+            'finance.gl.view',                   // 总账查询：科目/期间/凭证/三张报表
+            'finance.gl.manage',                 // 总账记账：建科目、开期间、结账、录凭证、过账
 
             // HR
             'hr.view', 'hr.operate',

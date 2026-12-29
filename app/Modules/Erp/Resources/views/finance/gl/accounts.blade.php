@@ -26,7 +26,7 @@
                     <td>{{ $a->level }}</td>
                     <td><span class="badge bg-{{ $a->is_active ? 'success' : 'secondary' }}">{{ $a->is_active ? '启用' : '停用' }}</span></td>
                     <td>
-                        @can('finance.operate')
+                        @can('finance.gl.manage')
                         <form method="POST" action="{{ route('erp.finance.gl.accounts.toggle', $a) }}" class="d-inline">
                             @csrf
                             <button class="btn btn-sm btn-outline-secondary">{{ $a->is_active ? '停用' : '启用' }}</button>
@@ -42,7 +42,7 @@
     </div>
 </div>
 
-@can('finance.operate')
+@can('finance.gl.manage')
 <div class="card">
     <div class="card-header">新增会计科目</div>
     <div class="card-body">

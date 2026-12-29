@@ -79,11 +79,11 @@ class NavigationRoleSeeder extends Seeder
             'role_wh_receiver' => ['inventory.view', 'material.list', 'material.read', 'purchase.receive', 'quality.inspection.view'],   // 收货员
             'role_adm_manager' => ['announcement.manage', 'hr.operate', 'hr.position.manage', 'hr.view', 'system.voice', 'rnd.view', 'rnd.approve'],   // 行政经理（含研发任务审核）
             'role_hr_specialist' => ['hr.operate', 'hr.view'],   // 人事专员
-            'role_fin_accountant' => ['cost.standard.manage', 'cost.standard.view', 'finance.arap.view', 'finance.bill.manage', 'finance.invoice.approve', 'finance.invoice.manage', 'finance.payment.approve', 'finance.payment.manage', 'finance.payment.view', 'finance.reconcile.manage', 'finance.salary.manage', 'report.finance'],   // 会计（P1-02 标准成本维护）
+            'role_fin_accountant' => ['cost.standard.manage', 'cost.standard.view', 'finance.arap.view', 'finance.bill.manage', 'finance.invoice.approve', 'finance.invoice.manage', 'finance.payment.approve', 'finance.payment.manage', 'finance.payment.view', 'finance.reconcile.manage', 'finance.gl.manage', 'finance.gl.view', 'finance.salary.manage', 'report.finance'],   // 会计（P1-02 标准成本维护 + GL 总账记账）
             'role_fin_cashier' => ['finance.arap.view', 'finance.bank.reconcile', 'finance.cashbook.manage', 'finance.note.manage', 'finance.payment.execute', 'finance.payment.view'],   // 出纳（不得开票：D-15 财务分离，已收回 finance.invoice.manage）
             'role_ecom_operator' => ['ecom.operate', 'ecom.view', 'inventory.view', 'marketing.operate', 'marketing.view', 'material.list', 'material.read', 'procurement.operate', 'procurement.view', 'product.operate', 'product.view'],   // 电商运营
             'role_ecom_cs' => ['ecom.view', 'marketing.operate', 'marketing.view', 'product.view'],   // 电商客服（售后工单只看不改）
-            'role_gm' => ['cost.standard.view', 'dashboard.view', 'finance.arap.view', 'finance.invoice.approve', 'finance.payment.approve', 'purchase.confirm', 'report.finance', 'report.quality', 'report.sales', 'report.supplier', 'sales.return.approve'],   // 总经理（老板）：兼采购确认代批（D-21）
+            'role_gm' => ['cost.standard.view', 'dashboard.view', 'finance.arap.view', 'finance.invoice.approve', 'finance.gl.view', 'finance.payment.approve', 'purchase.confirm', 'report.finance', 'report.quality', 'report.sales', 'report.supplier', 'sales.return.approve'],   // 总经理（老板）：兼采购确认代批（D-21）
             'role_project_creator' => ['project.template.manage', 'rnd.project.create', 'rnd.view'],   // 项目创建人（兼容）
             'role_task_executor' => ['rnd.create', 'rnd.view'],   // 项目任务执行人（兼容）
             'role_task_auditor' => ['rnd.approve', 'rnd.view'],   // 项目任务审核人（兼容）

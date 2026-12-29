@@ -41,6 +41,7 @@ use App\Modules\Erp\Http\Controllers\EcomController;
 use App\Modules\Erp\Http\Controllers\EventController;
 use App\Modules\Erp\Http\Controllers\FinanceAdvancedController;
 use App\Modules\Erp\Http\Controllers\FinanceController;
+use App\Modules\Erp\Http\Controllers\GlController;
 use App\Modules\Erp\Http\Controllers\HomeController;
 use App\Modules\Erp\Http\Controllers\HrAdvancedController;
 use App\Modules\Erp\Http\Controllers\HrController;
@@ -557,6 +558,35 @@ Route::middleware(['auth:erp', \App\Modules\Erp\Http\Middleware\SetTenantContext
     Route::middleware('permission:finance.note.manage')->group(function () {
         Route::get('/finance/notes', [FinanceController::class, 'notes'])->name('finance.notes');
         Route::post('/finance/notes', [FinanceController::class, 'noteStore'])->name('finance.notes.store');
+    });
+
+    // 总账（GL）：科目 → 凭证 → 过账 → 试算平衡 / 资产负债表 / 利润表
+    Route::prefix('finance/gl')->name('finance.gl.')->group(function () {
+        // 查询类：会计、总经理只读
+        Route::middleware('permission:finance.gl.view')->group(function () {
+            Route::get('/accounts', [GlController::class, 'accounts'])->name('accounts');
+            Route::get('/periods', [GlController::class, 'periods'])->name('periods');
+            Route::get('/vouchers', [GlController::class, 'vouchers'])->name('vouchers');
+            Route::get('/vouchers/create', [GlController::class, 'voucherCreate'])->name('vouchers.create');
+            Route::get('/vouchers/{voucher}', [GlController::class, 'voucherShow'])
+                ->whereNumber('voucher')->name('vouchers.show');
+            Route::get('/trial-balance', [GlController::class, 'trialBalance'])->name('trial-balance');
+            Route::get('/balance-sheet', [GlController::class, 'balanceSheet'])->name('balance-sheet');
+            Route::get('/income-statement', [GlController::class, 'incomeStatement'])->name('income-statement');
+        });
+
+        // 记账类（建科目 / 开期间 / 结账 / 录凭证 / 过账）：仅会计
+        Route::middleware(['permission:finance.gl.manage', 'sensitive:finance'])->group(function () {
+            Route::post('/accounts', [GlController::class, 'accountStore'])->name('accounts.store');
+            Route::post('/accounts/{account}/toggle', [GlController::class, 'accountToggle'])
+                ->whereNumber('account')->name('accounts.toggle');
+            Route::post('/periods', [GlController::class, 'periodStore'])->name('periods.store');
+            Route::post('/periods/{period}/close', [GlController::class, 'periodClose'])
+                ->whereNumber('period')->name('periods.close');
+            Route::post('/vouchers', [GlController::class, 'voucherStore'])->name('vouchers.store');
+            Route::post('/vouchers/{voucher}/post', [GlController::class, 'voucherPost'])
+                ->whereNumber('voucher')->name('vouchers.post');
+        });
     });
 
     // 项目模板（G11）

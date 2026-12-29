@@ -21,7 +21,7 @@
                 </select>
                 <button class="btn btn-sm btn-outline-secondary">筛选</button>
             </form>
-            @can('finance.operate')
+            @can('finance.gl.manage')
             <a href="{{ route('erp.finance.gl.vouchers.create') }}" class="btn btn-primary btn-sm">录入凭证</a>
             @endcan
         </div>
