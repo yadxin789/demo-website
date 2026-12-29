@@ -55,11 +55,11 @@ class CheckoutService
         PosSession $session,
         array $cart,
         array $payments,
+        int $operatorId,
         ?int $customerId = null,
         float $orderDiscountRate = 0,
         ?float $orderDiscountAmount = null,
-        ?string $note = null,
-        int $operatorId
+        ?string $note = null
     ): PosOrder {
         if (! $session->isOpen()) {
             throw new PosException('当前收银台会话已交班，不能结账');

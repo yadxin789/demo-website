@@ -1565,14 +1565,12 @@ class DemoDataSeeder extends Seeder
                 }
 
                 $order = $checkout->checkout(
-                    $session,
-                    $lines,
-                    $payments,
-                    $customerId,
-                    0,
-                    null,
-                    '演示 POS 订单 '.$date->format('m-d').' #'.($j + 1),
-                    $this->cashier->id
+                    session: $session,
+                    cart: $lines,
+                    payments: $payments,
+                    operatorId: $this->cashier->id,
+                    customerId: $customerId,
+                    note: '演示 POS 订单 '.$date->format('m-d').' #'.($j + 1),
                 );
 
                 if ($i === 2 && $j === 0) {

@@ -573,14 +573,14 @@ class PosController extends Controller
         $session = $this->currentSession();
 
         $order = $service->checkout(
-            $session,
-            $data['lines'],
-            $data['payments'],
-            $data['customer_id'] ?? null,
-            isset($data['discount_rate']) ? (float) $data['discount_rate'] : 0,
-            isset($data['discount_amount']) ? (float) $data['discount_amount'] : null,
-            $data['note'] ?? null,
-            auth()->id()
+            session: $session,
+            cart: $data['lines'],
+            payments: $data['payments'],
+            operatorId: (int) auth()->id(),
+            customerId: $data['customer_id'] ?? null,
+            orderDiscountRate: isset($data['discount_rate']) ? (float) $data['discount_rate'] : 0,
+            orderDiscountAmount: isset($data['discount_amount']) ? (float) $data['discount_amount'] : null,
+            note: $data['note'] ?? null,
         );
 
         return response()->json([
