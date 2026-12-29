@@ -1,0 +1,407 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Erp\Http\Controllers;
+
+use App\Modules\Erp\Models\Finance\GlAccount;
+use App\Modules\Erp\Models\Finance\GlPeriod;
+use App\Modules\Erp\Models\Finance\GlVoucher;
+use App\Modules\Erp\Models\Finance\GlVoucherLine;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * 总账（GL）：科目表、记账凭证、会计期间、三张报表。
+ *
+ * 参考目录 ruoyi-erp 的 fin/gl 有独立的总账模块；演示站此前只有应收应付/收付款，
+ * 没有复式记账闭环。本控制器补上"科目 → 凭证 → 过账 → 试算平衡 / 资产负债表 / 利润表"。
+ */
+class GlController extends Controller
+{
+    /* ---------- 科目表 ---------- */
+
+    public function accounts(Request $request)
+    {
+        $accounts = GlAccount::query()
+            ->when($request->q, fn ($q, $kw) => $q->where('account_code', 'like', "%{$kw}%")
+                ->orWhere('account_name', 'like', "%{$kw}%"))
+            ->orderBy('account_code')
+            ->get();
+
+        $types = GlAccount::TYPES;
+
+        return view('erp::finance.gl.accounts', compact('accounts', 'types'));
+    }
+
+    public function accountStore(Request $request)
+    {
+        $data = $request->validate([
+            'account_code' => ['required', 'string', 'max:32', 'unique:gl_accounts,account_code'],
+            'account_name' => ['required', 'string', 'max:100'],
+            'account_type' => ['required', 'in:asset,liability,equity,income,expense'],
+            'direction' => ['required', 'in:debit,credit'],
+            'parent_code' => ['nullable', 'string', 'max:32'],
+            'remark' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        $parent = $data['parent_code'] ? GlAccount::where('account_code', $data['parent_code'])->first() : null;
+
+        GlAccount::create([
+            'account_code' => trim($data['account_code']),
+            'account_name' => $data['account_name'],
+            'account_type' => $data['account_type'],
+            'direction' => $data['direction'],
+            'parent_code' => $data['parent_code'] ?: null,
+            'level' => $parent ? ((int) $parent->level + 1) : 1,
+            'is_active' => true,
+            'remark' => $data['remark'] ?? null,
+        ]);
+
+        return redirect()->route('erp.finance.gl.accounts')->with('success', '会计科目已创建。');
+    }
+
+    public function accountToggle(GlAccount $account)
+    {
+        $account->update(['is_active' => ! $account->is_active]);
+
+        return back()->with('success', sprintf('科目 %s 已%s。', $account->account_code, $account->is_active ? '启用' : '停用'));
+    }
+
+    /* ---------- 会计期间 ---------- */
+
+    public function periods()
+    {
+        $periods = GlPeriod::orderByDesc('period_code')->get();
+
+        return view('erp::finance.gl.periods', compact('periods'));
+    }
+
+    public function periodStore(Request $request)
+    {
+        $data = $request->validate([
+            'period_code' => ['required', 'regex:/^\d{4}-\d{2}$/', 'unique:gl_periods,period_code'],
+        ]);
+
+        $start = Carbon::createFromFormat('Y-m', $data['period_code'])->startOfMonth();
+
+        GlPeriod::create([
+            'period_code' => $data['period_code'],
+            'start_date' => $start->toDateString(),
+            'end_date' => $start->copy()->endOfMonth()->toDateString(),
+            'status' => 'open',
+        ]);
+
+        return back()->with('success', '会计期间已创建：' . $data['period_code']);
+    }
+
+    public function periodClose(GlPeriod $period)
+    {
+        if ($period->isClosed()) {
+            return back()->with('error', '该期间已结账，不能重复结账。');
+        }
+
+        // 未过账凭证必须先处理，否则结账后报表口径会漂移
+        $drafts = GlVoucher::where('period_code', $period->period_code)->where('status', 'draft')->count();
+        if ($drafts > 0) {
+            return back()->with('error', "该期间还有 {$drafts} 张未过账凭证，请先过账再结账。");
+        }
+
+        $period->update([
+            'status' => 'closed',
+            'closed_by' => auth()->id(),
+            'closed_at' => now(),
+        ]);
+
+        return back()->with('success', '期间 ' . $period->period_code . ' 已结账。');
+    }
+
+    /* ---------- 记账凭证 ---------- */
+
+    public function vouchers(Request $request)
+    {
+        $vouchers = GlVoucher::query()
+            ->when($request->period, fn ($q, $p) => $q->where('period_code', $p))
+            ->when($request->status, fn ($q, $s) => $q->where('status', $s))
+            ->orderByDesc('voucher_date')
+            ->orderByDesc('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        $periods = GlPeriod::orderByDesc('period_code')->get();
+
+        return view('erp::finance.gl.vouchers', compact('vouchers', 'periods'));
+    }
+
+    public function voucherCreate()
+    {
+        $accounts = GlAccount::where('is_active', true)->orderBy('account_code')->get();
+        $periods = GlPeriod::where('status', 'open')->orderByDesc('period_code')->get();
+
+        return view('erp::finance.gl.voucher-create', compact('accounts', 'periods'));
+    }
+
+    public function voucherStore(Request $request)
+    {
+        $data = $request->validate([
+            'period_code' => ['required', 'exists:gl_periods,period_code'],
+            'voucher_date' => ['required', 'date'],
+            'summary' => ['required', 'string', 'max:200'],
+            'account_code' => ['required', 'array', 'min:2'],
+            'account_code.*' => ['required', 'string', 'exists:gl_accounts,account_code'],
+            'debit' => ['required', 'array', 'min:2'],
+            'debit.*' => ['nullable', 'numeric', 'min:0'],
+            'credit' => ['required', 'array', 'min:2'],
+            'credit.*' => ['nullable', 'numeric', 'min:0'],
+        ]);
+
+        $period = GlPeriod::where('period_code', $data['period_code'])->first();
+        if (! $period || $period->isClosed()) {
+            return back()->withInput()->with('error', '该会计期间已结账或不存在，不能录入凭证。');
+        }
+
+        $lines = [];
+        $totalDebit = 0.0;
+        $totalCredit = 0.0;
+        foreach ($data['account_code'] as $i => $code) {
+            $debit = round((float) ($data['debit'][$i] ?? 0), 2);
+            $credit = round((float) ($data['credit'][$i] ?? 0), 2);
+            if ($debit <= 0 && $credit <= 0) {
+                continue;
+            }
+            $account = GlAccount::where('account_code', $code)->first();
+            $lines[] = [
+                'line_no' => count($lines) + 1,
+                'account_code' => $code,
+                'account_name' => $account?->account_name,
+                'debit' => $debit,
+                'credit' => $credit,
+            ];
+            $totalDebit += $debit;
+            $totalCredit += $credit;
+        }
+
+        if (count($lines) < 2) {
+            return back()->withInput()->with('error', '凭证至少需要两条有金额的分录。');
+        }
+        if (abs($totalDebit - $totalCredit) >= 0.005) {
+            return back()->withInput()->with('error', sprintf('借贷不平衡：借方 %.2f，贷方 %.2f。', $totalDebit, $totalCredit));
+        }
+
+        $voucher = DB::transaction(function () use ($data, $lines, $totalDebit, $totalCredit) {
+            $seq = GlVoucher::where('period_code', $data['period_code'])->count() + 1;
+            $no = 'PZ' . str_replace('-', '', $data['period_code']) . str_pad((string) $seq, 3, '0', STR_PAD_LEFT);
+
+            while (GlVoucher::where('voucher_no', $no)->exists()) {
+                $seq++;
+                $no = 'PZ' . str_replace('-', '', $data['period_code']) . str_pad((string) $seq, 3, '0', STR_PAD_LEFT);
+            }
+
+            $voucher = GlVoucher::create([
+                'voucher_no' => $no,
+                'period_code' => $data['period_code'],
+                'voucher_date' => $data['voucher_date'],
+                'summary' => $data['summary'],
+                'status' => 'draft',
+                'total_debit' => $totalDebit,
+                'total_credit' => $totalCredit,
+                'created_by' => auth()->id(),
+            ]);
+
+            foreach ($lines as $line) {
+                GlVoucherLine::create(array_merge($line, ['voucher_id' => $voucher->id]));
+            }
+
+            return $voucher;
+        });
+
+        return redirect()->route('erp.finance.gl.vouchers.show', $voucher)
+            ->with('success', '凭证已保存（草稿）：' . $voucher->voucher_no);
+    }
+
+    public function voucherShow(GlVoucher $voucher)
+    {
+        $voucher->load('lines');
+
+        return view('erp::finance.gl.voucher-show', compact('voucher'));
+    }
+
+    public function voucherPost(GlVoucher $voucher)
+    {
+        if ($voucher->status === 'posted') {
+            return back()->with('error', '该凭证已过账。');
+        }
+        if (! $voucher->isBalanced()) {
+            return back()->with('error', '借贷不平衡，不能过账。');
+        }
+
+        $period = GlPeriod::where('period_code', $voucher->period_code)->first();
+        if (! $period || $period->isClosed()) {
+            return back()->with('error', '所属会计期间已结账，不能过账。');
+        }
+
+        $voucher->update([
+            'status' => 'posted',
+            'posted_by' => auth()->id(),
+            'posted_at' => now(),
+        ]);
+
+        return back()->with('success', '凭证已过账：' . $voucher->voucher_no);
+    }
+
+    /* ---------- 报表 ---------- */
+
+    public function trialBalance(Request $request)
+    {
+        $periodCode = $request->period ?: GlPeriod::orderByDesc('period_code')->value('period_code');
+        $period = $periodCode ? GlPeriod::where('period_code', $periodCode)->first() : null;
+
+        $rows = [];
+        $sumDebit = 0.0;
+        $sumCredit = 0.0;
+        $sumOpening = 0.0;
+
+        if ($period) {
+            $opening = $this->movementByAccount($period->start_date->toDateString(), null);
+            $current = $this->movementByAccount($period->start_date->toDateString(), $period->end_date->toDateString());
+
+            foreach (GlAccount::orderBy('account_code')->get() as $account) {
+                $code = $account->account_code;
+                $open = (float) ($opening[$code]['debit'] ?? 0) - (float) ($opening[$code]['credit'] ?? 0);
+                $debit = (float) ($current[$code]['debit'] ?? 0);
+                $credit = (float) ($current[$code]['credit'] ?? 0);
+                $close = $open + $debit - $credit;
+
+                if (abs($open) < 0.005 && abs($debit) < 0.005 && abs($credit) < 0.005) {
+                    continue;
+                }
+
+                $rows[] = [
+                    'account' => $account,
+                    'opening' => round($open, 2),
+                    'debit' => round($debit, 2),
+                    'credit' => round($credit, 2),
+                    'closing' => round($close, 2),
+                ];
+                $sumOpening += $open;
+                $sumDebit += $debit;
+                $sumCredit += $credit;
+            }
+        }
+
+        $periods = GlPeriod::orderByDesc('period_code')->get();
+
+        return view('erp::finance.gl.trial-balance', compact(
+            'period', 'periods', 'rows', 'sumDebit', 'sumCredit', 'sumOpening'
+        ));
+    }
+
+    public function balanceSheet(Request $request)
+    {
+        $periodCode = $request->period ?: GlPeriod::orderByDesc('period_code')->value('period_code');
+        $period = $periodCode ? GlPeriod::where('period_code', $periodCode)->first() : null;
+
+        $groups = ['asset' => [], 'liability' => [], 'equity' => []];
+        $totals = ['asset' => 0.0, 'liability' => 0.0, 'equity' => 0.0];
+
+        if ($period) {
+            $opening = $this->movementByAccount($period->start_date->toDateString(), null);
+            $current = $this->movementByAccount($period->start_date->toDateString(), $period->end_date->toDateString());
+
+            foreach (GlAccount::whereIn('account_type', ['asset', 'liability', 'equity'])->orderBy('account_code')->get() as $account) {
+                $code = $account->account_code;
+                $open = (float) ($opening[$code]['debit'] ?? 0) - (float) ($opening[$code]['credit'] ?? 0);
+                $debit = (float) ($current[$code]['debit'] ?? 0);
+                $credit = (float) ($current[$code]['credit'] ?? 0);
+                $balance = $open + $debit - $credit; // 借方为正
+
+                // 负债/权益科目余额在贷方，展示为正数
+                $amount = $account->account_type === 'asset' ? $balance : -$balance;
+                if (abs($amount) < 0.005) {
+                    continue;
+                }
+
+                $groups[$account->account_type][] = ['account' => $account, 'amount' => round($amount, 2)];
+                $totals[$account->account_type] += $amount;
+            }
+        }
+
+        $periods = GlPeriod::orderByDesc('period_code')->get();
+
+        return view('erp::finance.gl.balance-sheet', compact('period', 'periods', 'groups', 'totals'));
+    }
+
+    public function incomeStatement(Request $request)
+    {
+        $periodCode = $request->period ?: GlPeriod::orderByDesc('period_code')->value('period_code');
+        $period = $periodCode ? GlPeriod::where('period_code', $periodCode)->first() : null;
+
+        $income = [];
+        $expense = [];
+        $incomeTotal = 0.0;
+        $expenseTotal = 0.0;
+
+        if ($period) {
+            $current = $this->movementByAccount($period->start_date->toDateString(), $period->end_date->toDateString());
+
+            foreach (GlAccount::whereIn('account_type', ['income', 'expense'])->orderBy('account_code')->get() as $account) {
+                $code = $account->account_code;
+                $debit = (float) ($current[$code]['debit'] ?? 0);
+                $credit = (float) ($current[$code]['credit'] ?? 0);
+
+                if ($account->account_type === 'income') {
+                    $amount = $credit - $debit;
+                    if (abs($amount) < 0.005) {
+                        continue;
+                    }
+                    $income[] = ['account' => $account, 'amount' => round($amount, 2)];
+                    $incomeTotal += $amount;
+                } else {
+                    $amount = $debit - $credit;
+                    if (abs($amount) < 0.005) {
+                        continue;
+                    }
+                    $expense[] = ['account' => $account, 'amount' => round($amount, 2)];
+                    $expenseTotal += $amount;
+                }
+            }
+        }
+
+        $periods = GlPeriod::orderByDesc('period_code')->get();
+
+        return view('erp::finance.gl.income-statement', compact(
+            'period', 'periods', 'income', 'expense', 'incomeTotal', 'expenseTotal'
+        ));
+    }
+
+    /**
+     * 按科目汇总已过账凭证发生额。
+     * $from 起（含），$to 止（含，null = 到 $from 之前）
+     *
+     * @return array<string, array{debit: float, credit: float}>
+     */
+    private function movementByAccount(string $from, ?string $to): array
+    {
+        $query = GlVoucherLine::query()
+            ->join('gl_vouchers', 'gl_vouchers.id', '=', 'gl_voucher_lines.voucher_id')
+            ->where('gl_vouchers.status', 'posted');
+
+        if ($to === null) {
+            $query->where('gl_vouchers.voucher_date', '<', $from);
+        } else {
+            $query->whereBetween('gl_vouchers.voucher_date', [$from, $to]);
+        }
+
+        $rows = $query->selectRaw('gl_voucher_lines.account_code as code, SUM(gl_voucher_lines.debit) as debit, SUM(gl_voucher_lines.credit) as credit')
+            ->groupBy('gl_voucher_lines.account_code')
+            ->get();
+
+        $result = [];
+        foreach ($rows as $row) {
+            $result[$row->code] = ['debit' => (float) $row->debit, 'credit' => (float) $row->credit];
+        }
+
+        return $result;
+    }
+}
