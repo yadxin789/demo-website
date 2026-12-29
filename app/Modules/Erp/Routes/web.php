@@ -20,6 +20,17 @@ use App\Modules\Erp\Http\Controllers\ReportController;
 use App\Modules\Erp\Http\Controllers\ApprovalController;
 use App\Modules\Erp\Http\Controllers\AuthController;
 use App\Modules\Erp\Http\Controllers\BomController;
+use App\Modules\Erp\Http\Controllers\Bom\BomAdminController;
+use App\Modules\Erp\Http\Controllers\Bom\BomAlternateController;
+use App\Modules\Erp\Http\Controllers\Bom\BomCompareController;
+use App\Modules\Erp\Http\Controllers\Bom\BomDocumentController;
+use App\Modules\Erp\Http\Controllers\Bom\BomEcnController;
+use App\Modules\Erp\Http\Controllers\Bom\BomEngineeringImportController;
+use App\Modules\Erp\Http\Controllers\Bom\BomExportController;
+use App\Modules\Erp\Http\Controllers\Bom\BomItemController;
+use App\Modules\Erp\Http\Controllers\Bom\BomMaterialController;
+use App\Modules\Erp\Http\Controllers\Bom\BomProjectController;
+use App\Modules\Erp\Http\Controllers\Bom\BomWorkbenchController;
 use App\Modules\Erp\Http\Controllers\BomImportController;
 use App\Modules\Erp\Http\Controllers\CustomerController;
 use App\Modules\Erp\Http\Controllers\CrmController;
@@ -141,6 +152,77 @@ Route::middleware(['auth:erp', \App\Modules\Erp\Http\Middleware\SetTenantContext
     });
     Route::middleware('permission:bom.approve')->group(function () {
         Route::post('/bom/{bom}/approve', [BomImportController::class, 'approve'])->name('bom.approve');
+    });
+
+    // BOM 工程化（六类子表 / 层级 / 成本 / 版本快照 / ECN / 文档 / 导出 / 标签）
+    Route::prefix('bom')->name('bom.')->group(function () {
+        Route::middleware('permission:bom.view')->group(function () {
+            Route::get('/workbench', [BomWorkbenchController::class, 'index'])->name('workbench');
+            Route::get('/projects', [BomProjectController::class, 'index'])->name('projects.index');
+            Route::get('/projects/{bom}', [BomProjectController::class, 'show'])->whereNumber('bom')->name('projects.show');
+            Route::get('/projects/{bom}/export/{type}', [BomExportController::class, 'download'])->whereNumber('bom')->name('exports.download');
+            Route::get('/projects/{bom}/labels', [BomExportController::class, 'labels'])->whereNumber('bom')->name('labels');
+            Route::get('/projects/{bom}/compare', [BomCompareController::class, 'index'])->whereNumber('bom')->name('compare');
+            Route::get('/material-search', [BomItemController::class, 'searchMaterials'])->name('material-search');
+            Route::get('/item-fields/{category}', [BomItemController::class, 'fields'])->name('items.fields');
+            Route::get('/materials', [BomMaterialController::class, 'index'])->name('materials.index');
+            Route::get('/materials/{material}', [BomMaterialController::class, 'show'])->whereNumber('material')->name('materials.show');
+            Route::get('/ecns', [BomEcnController::class, 'index'])->name('ecns.index');
+            Route::get('/ecns/{ecn}', [BomEcnController::class, 'show'])->whereNumber('ecn')->name('ecns.show');
+            Route::get('/documents', [BomDocumentController::class, 'index'])->name('documents.index');
+            Route::get('/documents/{document}/download', [BomDocumentController::class, 'download'])->whereNumber('document')->name('documents.download');
+            Route::get('/exports', [BomExportController::class, 'index'])->name('exports.index');
+        });
+
+        Route::middleware('permission:bom.create')->group(function () {
+            Route::post('/projects', [BomProjectController::class, 'store'])->name('projects.store');
+        });
+
+        Route::middleware('permission:bom.edit')->group(function () {
+            Route::put('/projects/{bom}', [BomProjectController::class, 'update'])->whereNumber('bom')->name('projects.update');
+            Route::post('/projects/{bom}/validate', [BomProjectController::class, 'validateBom'])->whereNumber('bom')->name('projects.validate');
+            Route::post('/projects/{bom}/review', [BomProjectController::class, 'review'])->whereNumber('bom')->name('projects.review');
+            Route::post('/projects/{bom}/snapshot', [BomProjectController::class, 'snapshot'])->whereNumber('bom')->name('projects.snapshot');
+            Route::post('/projects/{bom}/items', [BomItemController::class, 'store'])->whereNumber('bom')->name('items.store');
+            Route::put('/items/{item}', [BomItemController::class, 'update'])->whereNumber('item')->name('items.update');
+            Route::delete('/items/{item}', [BomItemController::class, 'destroy'])->whereNumber('item')->name('items.destroy');
+            Route::post('/projects/{bom}/alternates', [BomAlternateController::class, 'storeGroup'])->whereNumber('bom')->name('alternates.store');
+            Route::post('/alternates/{group}/items', [BomAlternateController::class, 'storeItem'])->whereNumber('group')->name('alternates.items.store');
+            Route::delete('/alternates/{group}', [BomAlternateController::class, 'destroyGroup'])->whereNumber('group')->name('alternates.destroy');
+            Route::delete('/alternate-items/{alternate}', [BomAlternateController::class, 'destroyItem'])->whereNumber('alternate')->name('alternate-items.destroy');
+            Route::post('/documents', [BomDocumentController::class, 'store'])->name('documents.store');
+            Route::post('/documents/{document}/void', [BomDocumentController::class, 'void'])->whereNumber('document')->name('documents.void');
+            Route::post('/materials/{material}/quote-tiers', [BomMaterialController::class, 'storeTier'])->whereNumber('material')->name('materials.tiers.store');
+            Route::delete('/quote-tiers/{tier}', [BomMaterialController::class, 'destroyTier'])->whereNumber('tier')->name('materials.tiers.destroy');
+            Route::post('/projects/{bom}/ecns', [BomEcnController::class, 'store'])->whereNumber('bom')->name('ecns.store');
+            Route::post('/ecns/{ecn}/transition', [BomEcnController::class, 'transition'])->whereNumber('ecn')->name('ecns.transition');
+        });
+
+        Route::middleware('permission:bom.approve')->group(function () {
+            Route::post('/projects/{bom}/release', [BomProjectController::class, 'release'])->whereNumber('bom')->name('projects.release');
+            Route::post('/projects/{bom}/reopen', [BomProjectController::class, 'reopen'])->whereNumber('bom')->name('projects.reopen');
+            Route::post('/projects/{bom}/archive', [BomProjectController::class, 'archive'])->whereNumber('bom')->name('projects.archive');
+        });
+
+        Route::middleware('permission:bom.import')->group(function () {
+            Route::get('/projects/{bom}/import', [BomEngineeringImportController::class, 'create'])->whereNumber('bom')->name('import.engineering.create');
+            Route::post('/projects/{bom}/import', [BomEngineeringImportController::class, 'stage'])->whereNumber('bom')->name('import.engineering.stage');
+            Route::get('/projects/{bom}/import/{token}', [BomEngineeringImportController::class, 'preview'])->whereNumber('bom')->name('import.engineering.preview');
+            Route::post('/projects/{bom}/import/{token}/confirm', [BomEngineeringImportController::class, 'confirm'])->whereNumber('bom')->name('import.engineering.confirm');
+        });
+
+        Route::middleware('permission:bom.settings.manage')->group(function () {
+            Route::get('/settings', [BomAdminController::class, 'settings'])->name('admin.settings');
+            Route::post('/settings', [BomAdminController::class, 'saveSettings'])->name('admin.settings.save');
+            Route::get('/categories', [BomAdminController::class, 'categories'])->name('admin.categories');
+            Route::post('/categories', [BomAdminController::class, 'storeCategory'])->name('admin.categories.store');
+            Route::delete('/categories/{category}', [BomAdminController::class, 'destroyCategory'])->whereNumber('category')->name('admin.categories.destroy');
+            Route::get('/coding', [BomAdminController::class, 'coding'])->name('admin.coding');
+            Route::put('/coding/{rule}', [BomAdminController::class, 'updateRule'])->whereNumber('rule')->name('admin.coding.update');
+            Route::get('/templates', [BomAdminController::class, 'templates'])->name('admin.templates');
+            Route::post('/templates', [BomAdminController::class, 'storeTemplate'])->name('admin.templates.store');
+            Route::post('/templates/{template}/validate', [BomAdminController::class, 'validateTemplate'])->whereNumber('template')->name('admin.templates.validate');
+        });
     });
 
     // 销售管理

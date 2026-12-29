@@ -44,6 +44,8 @@ class PermissionSeeder extends Seeder
 
             // BOM
             'bom.view', 'bom.create', 'bom.edit', 'bom.approve', 'bom.import',
+            // BOM 2.0：快照、导出、文档、ECN 审批、设置
+            'bom.snapshot', 'bom.export', 'bom.document.upload', 'bom.ecn.approve', 'bom.settings.manage',
 
             // 采购
             'purchase.view', 'purchase.create', 'purchase.edit', 'purchase.approve', 'purchase.confirm',

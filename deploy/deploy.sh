@@ -2,7 +2,8 @@
 # ============================================================================
 #  demo-website 一键部署 / 重部署（五产品单入口演示站）
 #
-#  适用：Ubuntu 22.04/24.04 + Nginx + PHP 8.3-FPM，SQLite（无 MySQL/Redis 依赖）
+#  适用：Ubuntu 22.04/24.04 或 openEuler 22.03/24.03 + Nginx + PHP 8.3-FPM，
+#        SQLite（无 MySQL/Redis 依赖）
 #
 #  用法（在服务器项目目录）：
 #    ./deploy/deploy.sh             常规部署：装依赖、六库迁移、种子、缓存、权限、reload
@@ -11,16 +12,45 @@
 #    ./deploy/deploy.sh help        帮助
 #
 #  代码更新流程：rsync/git pull 到 $APP_DIR → ./deploy/deploy.sh
+#  openEuler 首次装机见 deploy/openeuler.md（PHP 8.3 安装、SELinux、FPM 池）
 # ============================================================================
 
 set -euo pipefail
 
 APP_DIR="${APP_DIR:-/var/www/demo-website}"
-PHP_BIN="${PHP_BIN:-$(command -v php8.3 || command -v php)}"
 COMPOSER_BIN="${COMPOSER_BIN:-composer}"
-WEB_USER="${WEB_USER:-www-data}"
-WEB_GROUP="${WEB_GROUP:-www-data}"
-FPM_SERVICE="${FPM_SERVICE:-php8.3-fpm}"
+
+# ---- 发行版探测：Ubuntu 用 www-data/php8.3-fpm，openEuler 用 nginx/php-fpm ----
+OS_RELEASE="$(cat /etc/os-release 2>/dev/null || true)"
+OS_FAMILY="debian"
+if printf '%s' "$OS_RELEASE" | grep -qi 'euler'; then
+  OS_FAMILY="euler"
+fi
+
+if [ "$OS_FAMILY" = "euler" ]; then
+  DEFAULT_WEB_USER="nginx"
+  DEFAULT_WEB_GROUP="nginx"
+  DEFAULT_FPM_SERVICE="php-fpm"
+else
+  DEFAULT_WEB_USER="www-data"
+  DEFAULT_WEB_GROUP="www-data"
+  DEFAULT_FPM_SERVICE="php8.3-fpm"
+fi
+
+PHP_BIN="${PHP_BIN:-$(command -v php8.3 || command -v php83 || command -v php)}"
+WEB_USER="${WEB_USER:-$DEFAULT_WEB_USER}"
+WEB_GROUP="${WEB_GROUP:-$DEFAULT_WEB_GROUP}"
+FPM_SERVICE="${FPM_SERVICE:-$DEFAULT_FPM_SERVICE}"
+
+# openEuler/RHEL 系的单元名可能是 php-fpm 或 php83-php-fpm，按实际存在的挑
+if ! systemctl list-unit-files "${FPM_SERVICE}.service" >/dev/null 2>&1; then
+  for candidate in php-fpm php83-php-fpm php8.3-fpm; do
+    if systemctl list-unit-files "${candidate}.service" >/dev/null 2>&1; then
+      FPM_SERVICE="$candidate"
+      break
+    fi
+  done
+fi
 
 # 六个产品：ERP、PM、Shop、MES、HR、EC 多平台电商统一管理演示系统
 PRODUCTS=(erp pm shop mes hr ec)
@@ -37,6 +67,21 @@ die()  { echo -e "\033[1;31m[fail]\033[0m $*" >&2; exit 1; }
 cd "$APP_DIR" 2>/dev/null || die "项目目录不存在：$APP_DIR"
 [ -f artisan ] || die "当前目录不是 Laravel 项目（缺少 artisan）"
 
+# ---- PHP 版本闸门：本项目锁定 PHP 8.3（composer.json 要求 ^8.3）----
+check_php() {
+  [ -n "${PHP_BIN:-}" ] || die "未找到 php 命令；先安装 PHP 8.3（openEuler 见 deploy/openeuler.md）"
+  PHP_VER="$("$PHP_BIN" -r 'echo PHP_VERSION;' 2>/dev/null || echo 'unknown')"
+  case "$PHP_VER" in
+    8.3.*) ;;
+    8.0.*|8.1.*|8.2.*|7.*) die "当前 PHP ${PHP_VER}，低于项目要求；请安装 PHP 8.3.x 并让 PHP_BIN 指向它" ;;
+    unknown) die "无法读取 PHP 版本：$PHP_BIN" ;;
+    *) warn "当前 PHP ${PHP_VER}，可运行但生产按 PHP 8.3 验收（composer.json 要求 ^8.3）" ;;
+  esac
+  OS_LABEL="Debian/Ubuntu"
+  [ "$OS_FAMILY" = "euler" ] && OS_LABEL="openEuler"
+  log "环境：${OS_LABEL} · PHP ${PHP_VER} · FPM ${FPM_SERVICE} · 运行用户 ${WEB_USER}"
+}
+
 case "$MODE" in
   help|-h|--help)
     grep -E '^#( |$)' "$0" | sed 's/^# \{0,1\}//'
@@ -45,6 +90,8 @@ case "$MODE" in
   deploy|demo|check) ;;
   *) die "未知模式：$MODE（可用：deploy / demo / check / help）" ;;
 esac
+
+check_php
 
 # ============================================================================
 #  check 模式：只读健康检查
@@ -202,10 +249,26 @@ chmod g+s "$APP_DIR/database"
 chmod 640 "$APP_DIR/.env"
 chmod -R g+rwX "$APP_DIR/storage" "$APP_DIR/bootstrap/cache"
 
+# openEuler 默认开 SELinux（enforcing）：FPM 读写 SQLite 与 storage 会被 httpd_t 拦成
+# "attempt to write a readonly database"，必须把可写目录打上 httpd_sys_rw_content_t。
+if command -v getenforce >/dev/null 2>&1 && [ "$(getenforce 2>/dev/null || echo Disabled)" = "Enforcing" ]; then
+  log "SELinux 处于 Enforcing，写入上下文 httpd_sys_rw_content_t"
+  if command -v semanage >/dev/null 2>&1; then
+    $SUDO semanage fcontext -a -t httpd_sys_rw_content_t "$APP_DIR/(storage|bootstrap/cache|database)(/.*)?" 2>/dev/null || true
+    $SUDO restorecon -R "$APP_DIR/storage" "$APP_DIR/bootstrap/cache" "$APP_DIR/database" >/dev/null 2>&1 || warn "restorecon 失败，请手动执行（见 deploy/openeuler.md）"
+  else
+    $SUDO chcon -R -t httpd_sys_rw_content_t "$APP_DIR/storage" "$APP_DIR/bootstrap/cache" "$APP_DIR/database" 2>/dev/null || warn "chcon 失败（缺 policycoreutils-python-utils），可临时 setenforce 0 排查"
+  fi
+  # Nginx 反代/FPM socket 相关布尔值（幂等）
+  $SUDO setsebool -P httpd_can_network_connect 1 2>/dev/null || true
+else
+  command -v getenforce >/dev/null 2>&1 && warn "SELinux 未启用或为 permissive（$(getenforce 2>/dev/null)），跳过上下文设置"
+fi
+
 # ---- 6. 重载服务 ----
 log "重载 PHP-FPM 与 Nginx"
-$SUDO systemctl reload "$FPM_SERVICE"
-$SUDO systemctl reload nginx 2>/dev/null || warn "nginx reload 失败，请手动检查配置"
+$SUDO systemctl reload "$FPM_SERVICE" 2>/dev/null || $SUDO systemctl restart "$FPM_SERVICE" || warn "$FPM_SERVICE reload/restart 失败，请手动检查"
+$SUDO systemctl reload nginx 2>/dev/null || $SUDO systemctl restart nginx 2>/dev/null || warn "nginx reload 失败，请手动检查配置"
 
 ok "部署完成 → $("$PHP_BIN" artisan tinker --execute="echo config('app.url');" 2>/dev/null)"
 log "自检：./deploy/deploy.sh check"

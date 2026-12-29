@@ -21,6 +21,22 @@ class HomeTest extends TestCase
         $this->assertCount(6, $response->viewData('products'));
     }
 
+    public function test_home_has_stats_charts_and_icp_safe_copy(): void
+    {
+        $response = $this->get(route('portal.home'));
+
+        $response->assertOk()
+            ->assertSee('项目统计概览')
+            ->assertSee('套独立系统')
+            ->assertSee('各系统功能条目数')
+            ->assertSee('条可点开的功能条目')
+            ->assertSee('关于与合规')
+            ->assertDontSee('预约演示')
+            ->assertDontSee('客户留言');
+
+        $this->assertGreaterThanOrEqual(6, count($response->viewData('products')));
+    }
+
     public function test_cards_point_to_public_preview_pages(): void
     {
         $response = $this->get(route('portal.home'));
