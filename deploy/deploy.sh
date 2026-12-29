@@ -164,7 +164,8 @@ if [ "$MODE" = "check" ]; then
 
   # ---- 配置核对：.env 读不到会让整站 500，且 app.url 回落 localhost ----
   log "配置核对"
-  if $SUDO -u "$WEB_USER" test -r .env 2>/dev/null; then
+  # 必须以 web 用户身份实测：root 永远能读，root 视角看不出 FPM 读不到 .env 导致的整站 500
+  if su -s /bin/sh "$WEB_USER" -c "test -r .env" 2>/dev/null; then
     printf '  %-14s %s\n' ".env 可读" "是（$WEB_USER）"
   else
     printf '  %-14s %s\n' ".env 可读" "否 → chown root:$WEB_GROUP .env && chmod 640 .env"
