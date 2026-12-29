@@ -1,0 +1,23 @@
+[Unit]
+Description=demo-website 队列工作进程（Laravel queue:work, database 驱动）
+Documentation=file:///var/www/demo-website/deploy/systemd/README.md
+After=network.target php-fpm.service
+Wants=network.target
+
+[Service]
+Type=simple
+User=nginx
+Group=nginx
+WorkingDirectory=/var/www/demo-website
+ExecStart=/usr/bin/php /var/www/demo-website/artisan queue:work database --queue=default --sleep=3 --tries=3 --max-time=3600 --timeout=120
+Restart=always
+RestartSec=5
+# 内存暴涨（例如导出大报表）时自动重启，避免拖死整机
+MemoryMax=512M
+LimitNOFILE=65535
+StandardOutput=append:/var/www/demo-website/storage/logs/queue-worker.log
+StandardError=append:/var/www/demo-website/storage/logs/queue-worker.log
+Environment=TZ=Asia/Shanghai
+
+[Install]
+WantedBy=multi-user.target

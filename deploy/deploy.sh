@@ -9,15 +9,18 @@
 #    ./deploy/deploy.sh             常规部署：装依赖、六库迁移、种子、缓存、权限、reload
 #    ./deploy/deploy.sh demo        同上，并在空库里补灌 Shop 演示业务数据
 #    ./deploy/deploy.sh check       只做健康检查（不写库、不改权限）
+#    ./deploy/deploy.sh ops         只装/刷新运维单元（队列 systemd + cron 定时任务）并自检
 #    ./deploy/deploy.sh help        帮助
 #
+#  端口/目录：APP_PORT（默认 80，本机演示环境用 9090）、APP_DIR（默认 /var/www/demo-website）
 #  代码更新流程：rsync/git pull 到 $APP_DIR → ./deploy/deploy.sh
-#  openEuler 首次装机见 deploy/openeuler.md（PHP 8.3 安装、SELinux、FPM 池）
+#  openEuler 首次装机见 deploy/install-openeuler.sh 与 deploy/openeuler.md
 # ============================================================================
 
 set -euo pipefail
 
 APP_DIR="${APP_DIR:-/var/www/demo-website}"
+APP_PORT="${APP_PORT:-80}"
 COMPOSER_BIN="${COMPOSER_BIN:-composer}"
 
 # ---- 发行版探测：Ubuntu 用 www-data/php8.3-fpm，openEuler 用 nginx/php-fpm ----
@@ -87,8 +90,8 @@ case "$MODE" in
     grep -E '^#( |$)' "$0" | sed 's/^# \{0,1\}//'
     exit 0
     ;;
-  deploy|demo|check) ;;
-  *) die "未知模式：$MODE（可用：deploy / demo / check / help）" ;;
+  deploy|demo|check|ops) ;;
+  *) die "未知模式：$MODE（可用：deploy / demo / check / ops / help）" ;;
 esac
 
 check_php
@@ -124,11 +127,94 @@ if [ "$MODE" = "check" ]; then
   log "演示账号角色绑定巡检（无角色的启用账号会在此暴露）"
   "$PHP_BIN" artisan demo:role:audit || warn "存在未绑定角色的演示账号，请按规划书 §12.15 补齐"
   echo
-  log "门户与六产品登录页可达性"
+  log "门户与六产品登录页可达性（端口 ${APP_PORT}）"
   for u in / /about /erp/login /pm/login /shop/login /mes/login /hr/login /ec/login; do
-    code=$(curl -s -o /dev/null -w '%{http_code}' -m 8 "http://127.0.0.1${u}" || echo 'ERR')
+    code=$(curl -s -o /dev/null -w '%{http_code}' -m 8 "http://127.0.0.1:${APP_PORT}${u}" || echo 'ERR')
     printf '  %-14s %s\n' "$u" "$code"
   done
+  echo
+
+  # ---- 运维自检：自动化脚本是否就位（一条命令看全） ----
+  log "自动化脚本清单"
+  for f in deploy/deploy.sh deploy/install-openeuler.sh deploy/openeuler/nginx-demo-website-9090.conf \
+           deploy/openeuler/php-fpm-demo-website.conf deploy/systemd/demo-website-queue.service \
+           deploy/cron/demo-website.cron; do
+    printf '  %-46s %s\n' "$f" "$([ -f "$f" ] && echo 存在 || echo 缺失)"
+  done
+  echo
+
+  log "定时任务（routes/console.php）"
+  "$PHP_BIN" artisan schedule:list 2>/dev/null || warn "schedule:list 失败"
+  printf '  cron 入口 %s\n' "$([ -f /etc/cron.d/demo-website ] && echo '/etc/cron.d/demo-website 已安装' || echo '未安装（deploy.sh ops）')"
+  printf '  crond     %s\n' "$(systemctl is-active crond 2>/dev/null || systemctl is-active cron 2>/dev/null || echo unknown)"
+  echo
+
+  log "队列"
+  printf '  %-12s %s\n' "驱动" "$("$PHP_BIN" artisan tinker --execute='echo config("queue.default");' 2>/dev/null | tr -d '\n')"
+  printf '  %-12s %s\n' "worker" "$(systemctl is-active demo-website-queue 2>/dev/null || echo 未安装)"
+  printf '  %-12s %s\n' "待处理任务" "$("$PHP_BIN" artisan tinker --execute='echo \Illuminate\Support\Facades\DB::connection("erp")->table("jobs")->count();' 2>/dev/null | tr -dc '0-9')"
+  echo
+
+  log "磁盘与备份"
+  df -h "$APP_DIR" | tail -1
+  printf '  最近备份：%s\n' "$(ls -1dt storage/app/backups/*/ 2>/dev/null | head -1 || echo 无)"
+  printf '  备份份数：%s\n' "$(ls -1d storage/app/backups/*/ 2>/dev/null | wc -l)"
+  echo
+
+  log "库存报警报告"
+  if [ -f storage/app/alerts/stock-latest.json ]; then
+    "$PHP_BIN" -r '$j=json_decode(file_get_contents("storage/app/alerts/stock-latest.json"),true); printf("  生成时间 %s · 共 %d 项（断货 %d / 低于安全库存 %d / 超储 %d）\n", $j["generated_at"] ?? "-", $j["total"] ?? 0, $j["shortage"] ?? 0, $j["below_safety"] ?? 0, $j["over_stock"] ?? 0);'
+  else
+    warn "还没有库存报警报告（php artisan stock:alert）"
+  fi
+  echo
+
+  log "演示基线快照（demo:reset 依赖）"
+  for c in "${PRODUCTS[@]}"; do
+    f="storage/app/demo-baseline/${c}.sqlite"
+    printf '  %-34s %s\n' "$f" "$([ -s "$f" ] && echo "$(stat -c%s "$f") B" || echo 缺失)"
+  done
+  echo
+  exit 0
+fi
+
+# ============================================================================
+#  ops 模式：只装/刷新运维单元（队列 systemd + cron 定时任务），不动数据库
+# ============================================================================
+install_ops() {
+  local root_hint="需要 root 权限"
+  if [ "$(id -u)" -ne 0 ] && [ -z "$SUDO" ]; then
+    warn "非 root 运行，跳过系统单元安装（$root_hint）"
+    return 0
+  fi
+
+  if [ -f deploy/systemd/demo-website-queue.service ]; then
+    sed "s#/var/www/demo-website#${APP_DIR}#g" deploy/systemd/demo-website-queue.service \
+      | $SUDO tee /etc/systemd/system/demo-website-queue.service >/dev/null
+    $SUDO systemctl daemon-reload
+    $SUDO systemctl enable demo-website-queue >/dev/null 2>&1 || true
+    $SUDO systemctl restart demo-website-queue || warn "队列 worker 重启失败，检查 journalctl -u demo-website-queue"
+    ok "队列单元已安装并启动（demo-website-queue）"
+  else
+    warn "缺少 deploy/systemd/demo-website-queue.service"
+  fi
+
+  if [ -f deploy/cron/demo-website.cron ]; then
+    sed "s#/var/www/demo-website#${APP_DIR}#g" deploy/cron/demo-website.cron \
+      | $SUDO tee /etc/cron.d/demo-website >/dev/null
+    $SUDO chmod 644 /etc/cron.d/demo-website
+    $SUDO systemctl enable crond >/dev/null 2>&1 || $SUDO systemctl enable cron >/dev/null 2>&1 || true
+    $SUDO systemctl restart crond 2>/dev/null || $SUDO systemctl restart cron 2>/dev/null || warn "crond 重启失败"
+    ok "定时任务已安装（/etc/cron.d/demo-website，每分钟 schedule:run）"
+  else
+    warn "缺少 deploy/cron/demo-website.cron"
+  fi
+
+  ok "运维单元自检：$(systemctl is-active demo-website-queue 2>/dev/null || echo '?') / crond $(systemctl is-active crond 2>/dev/null || echo '?')"
+}
+
+if [ "$MODE" = "ops" ]; then
+  install_ops
   exit 0
 fi
 
@@ -219,6 +305,31 @@ else
   warn "未补灌 Shop / EC 业务数据；需要时执行 ./deploy/deploy.sh demo"
 fi
 
+# ---- 3.5 演示基线快照（demo:reset 的复位源）----
+# 只补缺失的，绝不覆盖已有基线：已有基线说明这台机器的"出厂状态"已定格，
+# 重灌会把手改过的演示数据固化成新基线。
+BASELINE_DIR="$APP_DIR/storage/app/demo-baseline"
+mkdir -p "$BASELINE_DIR"
+baseline_made=0
+for c in "${PRODUCTS[@]}"; do
+  src="database/${c}.sqlite"
+  dst="$BASELINE_DIR/${c}.sqlite"
+  if [ -s "$dst" ]; then
+    continue
+  fi
+  if [ -s "$src" ]; then
+    cp "$src" "$dst"
+    baseline_made=$((baseline_made + 1))
+  else
+    warn "基线缺失且源库不存在：$src"
+  fi
+done
+if [ "$baseline_made" -gt 0 ]; then
+  ok "已生成演示基线快照 ${baseline_made} 个（$BASELINE_DIR）"
+else
+  ok "演示基线快照齐全（$BASELINE_DIR）"
+fi
+
 # ---- 4. 存储与缓存 ----
 "$PHP_BIN" artisan storage:link >/dev/null 2>&1 || true
 
@@ -269,6 +380,10 @@ fi
 log "重载 PHP-FPM 与 Nginx"
 $SUDO systemctl reload "$FPM_SERVICE" 2>/dev/null || $SUDO systemctl restart "$FPM_SERVICE" || warn "$FPM_SERVICE reload/restart 失败，请手动检查"
 $SUDO systemctl reload nginx 2>/dev/null || $SUDO systemctl restart nginx 2>/dev/null || warn "nginx reload 失败，请手动检查配置"
+
+# ---- 7. 运维单元（队列 systemd + cron 定时任务）----
+log "安装/刷新运维单元（队列 worker + 定时任务入口）"
+install_ops
 
 ok "部署完成 → $("$PHP_BIN" artisan tinker --execute="echo config('app.url');" 2>/dev/null)"
 log "自检：./deploy/deploy.sh check"

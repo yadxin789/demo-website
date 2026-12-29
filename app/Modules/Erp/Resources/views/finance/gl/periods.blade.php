@@ -4,7 +4,13 @@
 
 @section('content')
 <div class="card mb-3">
-    <div class="card-header">会计期间（结账 = 先把损益结转到本年利润，再封账；结账后该期间不可再录入/过账凭证）</div>
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span>会计期间（月结顺序：结转模板 → 期末结转（损益 → 本年利润）→ 结账；结账后该期间不可再录入/过账凭证）</span>
+        <div class="d-flex gap-2">
+            <a href="{{ route('erp.finance.gl.closing-templates') }}" class="btn btn-sm btn-outline-primary">期末结转模板</a>
+            <a href="{{ route('erp.finance.gl.year-end') }}" class="btn btn-sm btn-outline-primary">年度结转</a>
+        </div>
+    </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">

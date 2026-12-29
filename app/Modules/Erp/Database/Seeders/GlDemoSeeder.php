@@ -3,6 +3,8 @@
 namespace App\Modules\Erp\Database\Seeders;
 
 use App\Modules\Erp\Models\Finance\GlAccount;
+use App\Modules\Erp\Models\Finance\GlClosingTemplate;
+use App\Modules\Erp\Models\Finance\GlClosingTemplateLine;
 use App\Modules\Erp\Models\Finance\GlPeriod;
 use App\Modules\Erp\Models\Finance\GlVoucher;
 use App\Modules\Erp\Models\Finance\GlVoucherLine;
@@ -32,6 +34,7 @@ class GlDemoSeeder extends Seeder
         ['1002', '银行存款', 'asset', 'debit', '基本户与一般户'],
         ['1122', '应收账款', 'asset', 'debit', '客户赊销应收'],
         ['1123', '预付账款', 'asset', 'debit', '预付供应商货款'],
+        ['1231', '坏账准备', 'asset', 'credit', '应收账款备抵科目'],
         ['1403', '原材料', 'asset', 'debit', '电子料、结构件、包材'],
         ['1405', '库存商品', 'asset', 'debit', '产成品库存'],
         ['1601', '固定资产', 'asset', 'debit', '设备、模具、办公资产'],
@@ -42,12 +45,60 @@ class GlDemoSeeder extends Seeder
         ['2221', '应交税费', 'liability', 'credit', '增值税、附加税、所得税'],
         ['3001', '实收资本', 'equity', 'credit', '股东实缴出资'],
         ['3103', '本年利润', 'equity', 'credit', '年末结转损益'],
+        ['3104', '未分配利润', 'equity', 'credit', '年结由本年利润转入'],
         ['4001', '主营业务收入', 'income', 'credit', '整机与配件销售'],
         ['4051', '其他业务收入', 'income', 'credit', '模具费、技术服务费'],
         ['5001', '主营业务成本', 'expense', 'debit', '已售商品成本'],
         ['5101', '销售费用', 'expense', 'debit', '推广、差旅、样机'],
         ['5102', '管理费用', 'expense', 'debit', '人工、房租、办公'],
         ['5103', '财务费用', 'expense', 'debit', '手续费、利息'],
+        ['5104', '信用减值损失', 'expense', 'debit', '坏账准备计提'],
+        ['5403', '税金及附加', 'expense', 'debit', '城建税、教育费附加'],
+        ['5501', '所得税费用', 'expense', 'debit', '季度预缴企业所得税'],
+    ];
+
+    /**
+     * 期末结转模板演示数据：把"每月都得做、但业务单据带不出来"的结转做成规则。
+     *
+     * @var array<int, array<string, mixed>>
+     */
+    private const TEMPLATES = [
+        [
+            'code' => 'T01',
+            'name' => '固定资产折旧计提',
+            'frequency' => 'monthly',
+            'remark' => '直线法月折旧，设备与模具合计 8,000 元/月',
+            'lines' => [
+                ['debit' => '5102', 'credit' => '1602', 'basis' => 'fixed', 'source' => null, 'rate' => 0, 'amount' => 8000, 'summary' => '计提本月固定资产折旧'],
+            ],
+        ],
+        [
+            'code' => 'T02',
+            'name' => '坏账准备计提',
+            'frequency' => 'monthly',
+            'remark' => '按应收账款期末余额 0.5% 计提',
+            'lines' => [
+                ['debit' => '5104', 'credit' => '1231', 'basis' => 'balance_rate', 'source' => '1122', 'rate' => 0.5, 'amount' => 0, 'summary' => '按应收余额计提坏账准备'],
+            ],
+        ],
+        [
+            'code' => 'T03',
+            'name' => '附加税计提',
+            'frequency' => 'monthly',
+            'remark' => '城建税与教育费附加，按当期销项测算的定额 1,200 元',
+            'lines' => [
+                ['debit' => '5403', 'credit' => '2221', 'basis' => 'fixed', 'source' => null, 'rate' => 0, 'amount' => 1200, 'summary' => '计提城建税及教育费附加'],
+            ],
+        ],
+        [
+            'code' => 'T04',
+            'name' => '季度所得税计提',
+            'frequency' => 'quarterly',
+            'remark' => '按本季主营业务收入 2.5% 预提企业所得税，季度末执行',
+            'lines' => [
+                ['debit' => '5501', 'credit' => '2221', 'basis' => 'period_rate', 'source' => '4001', 'rate' => 2.5, 'amount' => 0, 'summary' => '按收入预提本季企业所得税'],
+            ],
+        ],
     ];
 
     public function run(): void
@@ -55,6 +106,39 @@ class GlDemoSeeder extends Seeder
         $this->seedAccounts();
         $this->seedPeriods();
         $this->seedVouchers();
+        $this->seedTemplates();
+    }
+
+    private function seedTemplates(): void
+    {
+        foreach (self::TEMPLATES as $spec) {
+            $template = GlClosingTemplate::updateOrCreate(
+                ['code' => $spec['code']],
+                [
+                    'name' => $spec['name'],
+                    'frequency' => $spec['frequency'],
+                    'is_active' => true,
+                    'remark' => $spec['remark'],
+                ]
+            );
+
+            GlClosingTemplateLine::where('template_id', $template->id)->delete();
+
+            $no = 1;
+            foreach ($spec['lines'] as $line) {
+                GlClosingTemplateLine::create([
+                    'template_id' => $template->id,
+                    'line_no' => $no++,
+                    'debit_account' => $line['debit'],
+                    'credit_account' => $line['credit'],
+                    'basis' => $line['basis'],
+                    'source_account' => $line['source'],
+                    'rate' => $line['rate'],
+                    'fixed_amount' => $line['amount'],
+                    'summary' => $line['summary'],
+                ]);
+            }
+        }
     }
 
     private function seedAccounts(): void

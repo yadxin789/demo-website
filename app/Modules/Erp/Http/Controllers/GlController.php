@@ -9,6 +9,7 @@ use App\Modules\Erp\Models\Finance\GlPeriod;
 use App\Modules\Erp\Models\Finance\GlVoucher;
 use App\Modules\Erp\Models\Finance\GlVoucherLine;
 use App\Modules\Erp\Services\GlClosingService;
+use App\Modules\Erp\Services\GlClosingTemplateService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,8 +22,10 @@ use Illuminate\Support\Facades\DB;
  */
 class GlController extends Controller
 {
-    public function __construct(protected GlClosingService $closing)
-    {
+    public function __construct(
+        protected GlClosingService $closing,
+        protected GlClosingTemplateService $closingTemplates,
+    ) {
     }
 
     /* ---------- 科目表 ---------- */
@@ -118,8 +121,9 @@ class GlController extends Controller
             return back()->with('error', "该期间还有 {$drafts} 张未过账凭证，请先过账再结账。");
         }
 
-        // 月结标准动作：先把损益结转到本年利润，再封账；已结转则跳过
+        // 月结标准动作：先跑结转模板（折旧/摊销/坏账等）→ 再把损益结转到本年利润 → 最后封账
         try {
+            $templateResult = $this->closingTemplates->runAll($period);
             $closing = $this->closing->post($period);
         } catch (\DomainException $e) {
             return back()->with('error', '结账中止：' . $e->getMessage());
@@ -131,11 +135,15 @@ class GlController extends Controller
             'closed_at' => now(),
         ]);
 
-        $message = $closing
-            ? sprintf('期间 %s 已结转损益（凭证 %s）并结账。', $period->period_code, $closing->voucher_no)
-            : sprintf('期间 %s 无损益发生额，已直接结账。', $period->period_code);
+        $parts = [];
+        if ($templateResult['vouchers']) {
+            $parts[] = sprintf('执行结转模板 %d 个（%s）', count($templateResult['vouchers']), implode('、', array_map(fn ($v) => $v->voucher_no, $templateResult['vouchers'])));
+        }
+        $parts[] = $closing
+            ? sprintf('损益结转凭证 %s', $closing->voucher_no)
+            : '本期无损益发生额，未生成损益结转凭证';
 
-        return back()->with('success', $message);
+        return back()->with('success', sprintf('期间 %s 已结账：%s。', $period->period_code, implode('，', $parts)));
     }
 
     /**

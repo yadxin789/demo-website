@@ -43,6 +43,8 @@ use App\Modules\Erp\Http\Controllers\FinanceAdvancedController;
 use App\Modules\Erp\Http\Controllers\FinanceController;
 use App\Modules\Erp\Http\Controllers\GlController;
 use App\Modules\Erp\Http\Controllers\GlBusinessPostingController;
+use App\Modules\Erp\Http\Controllers\GlClosingTemplateController;
+use App\Modules\Erp\Http\Controllers\GlYearEndController;
 use App\Modules\Erp\Http\Controllers\HomeController;
 use App\Modules\Erp\Http\Controllers\HrAdvancedController;
 use App\Modules\Erp\Http\Controllers\HrController;
@@ -576,6 +578,9 @@ Route::middleware(['auth:erp', \App\Modules\Erp\Http\Middleware\SetTenantContext
             Route::get('/income-statement', [GlController::class, 'incomeStatement'])->name('income-statement');
             // 业务凭证中心：业务单据 ⇄ 总账凭证对照与补生成（财务闭环）
             Route::get('/business-documents', [GlBusinessPostingController::class, 'index'])->name('business-documents');
+            // 期末结转模板（可配置的月结结转规则）与年度结转
+            Route::get('/closing-templates', [GlClosingTemplateController::class, 'index'])->name('closing-templates');
+            Route::get('/year-end', [GlYearEndController::class, 'index'])->name('year-end');
         });
 
         // 记账类（建科目 / 开期间 / 结账 / 录凭证 / 过账）：仅会计
@@ -599,6 +604,19 @@ Route::middleware(['auth:erp', \App\Modules\Erp\Http\Middleware\SetTenantContext
                 ->name('business-documents.post-all');
             Route::post('/business-documents/{type}/{id}/post', [GlBusinessPostingController::class, 'post'])
                 ->whereNumber('id')->name('business-documents.post');
+            // 结转模板：新建 / 修改 / 启停 / 执行（单条 + 一键）
+            Route::post('/closing-templates', [GlClosingTemplateController::class, 'store'])->name('closing-templates.store');
+            Route::put('/closing-templates/{template}', [GlClosingTemplateController::class, 'update'])
+                ->whereNumber('template')->name('closing-templates.update');
+            Route::post('/closing-templates/{template}/toggle', [GlClosingTemplateController::class, 'toggle'])
+                ->whereNumber('template')->name('closing-templates.toggle');
+            Route::post('/closing-templates/{template}/run', [GlClosingTemplateController::class, 'run'])
+                ->whereNumber('template')->name('closing-templates.run');
+            Route::post('/closing-templates-run-all', [GlClosingTemplateController::class, 'runAll'])
+                ->name('closing-templates.run-all');
+            // 年度结转：执行 / 反年结
+            Route::post('/year-end/close', [GlYearEndController::class, 'close'])->name('year-end.close');
+            Route::post('/year-end/reopen', [GlYearEndController::class, 'reopen'])->name('year-end.reopen');
         });
     });
 

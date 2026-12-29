@@ -48,6 +48,8 @@ class GlPostingService
         self::TYPE_GOODS_RECEIPT => '采购入库',
         self::TYPE_SHIPMENT => '销售出库',
         'period_close' => '期末结转',
+        'closing_template' => '结转模板',
+        'year_close' => '年度结转',
     ];
 
     /**

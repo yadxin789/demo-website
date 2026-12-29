@@ -1,0 +1,21 @@
+# ============================================================================
+#  demo-website 定时任务入口（/etc/cron.d/demo-website）
+#
+#  Laravel 的调度表在 routes/console.php，cron 只负责每分钟敲一次 schedule:run，
+#  具体任务（备份 / 演示复位 / 库存报警 / 磁盘守卫 / 队列清理）由 schedule:list 查看：
+#      cd /var/www/demo-website && php artisan schedule:list
+#
+#  安装：deploy/install-openeuler.sh 自动写入
+#  手工：sudo cp deploy/cron/demo-website.cron /etc/cron.d/demo-website && sudo chmod 644 /etc/cron.d/demo-website
+#
+#  注意：
+#   - 必须以 nginx 用户跑，SQLite 库归 nginx:nginx 所有，root 跑会写出 root 属主文件，
+#     结果 PHP-FPM 反而没权限写库（"attempt to write a readonly database"）
+#   - /etc/cron.d 文件不能带扩展名后缀，且需要写 SHELL/PATH 变量
+# ============================================================================
+
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+MAILTO=""
+
+* * * * * nginx cd /var/www/demo-website && /usr/bin/php artisan schedule:run >> /var/www/demo-website/storage/logs/schedule.log 2>&1
