@@ -8,6 +8,7 @@ use App\Modules\Erp\Models\Finance\GlAccount;
 use App\Modules\Erp\Models\Finance\GlPeriod;
 use App\Modules\Erp\Models\Finance\GlVoucher;
 use App\Modules\Erp\Models\Finance\GlVoucherLine;
+use App\Modules\Erp\Services\GlClosingService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,10 @@ use Illuminate\Support\Facades\DB;
  */
 class GlController extends Controller
 {
+    public function __construct(protected GlClosingService $closing)
+    {
+    }
+
     /* ---------- 科目表 ---------- */
 
     public function accounts(Request $request)
@@ -75,7 +80,12 @@ class GlController extends Controller
     {
         $periods = GlPeriod::orderByDesc('period_code')->get();
 
-        return view('erp::finance.gl.periods', compact('periods'));
+        // 期间是否已完成期末结转（结转凭证按期间 ID 唯一）
+        $closings = GlVoucher::where('source_type', GlClosingService::SOURCE)
+            ->whereNotNull('source_id')
+            ->get()->keyBy('source_id');
+
+        return view('erp::finance.gl.periods', compact('periods', 'closings'));
     }
 
     public function periodStore(Request $request)
@@ -108,13 +118,56 @@ class GlController extends Controller
             return back()->with('error', "该期间还有 {$drafts} 张未过账凭证，请先过账再结账。");
         }
 
+        // 月结标准动作：先把损益结转到本年利润，再封账；已结转则跳过
+        try {
+            $closing = $this->closing->post($period);
+        } catch (\DomainException $e) {
+            return back()->with('error', '结账中止：' . $e->getMessage());
+        }
+
         $period->update([
             'status' => 'closed',
             'closed_by' => auth()->id(),
             'closed_at' => now(),
         ]);
 
-        return back()->with('success', '期间 ' . $period->period_code . ' 已结账。');
+        $message = $closing
+            ? sprintf('期间 %s 已结转损益（凭证 %s）并结账。', $period->period_code, $closing->voucher_no)
+            : sprintf('期间 %s 无损益发生额，已直接结账。', $period->period_code);
+
+        return back()->with('success', $message);
+    }
+
+    /**
+     * 只做期末结转（不结账）：便于先看结转凭证、再决定是否封账。
+     */
+    public function periodClosing(GlPeriod $period)
+    {
+        try {
+            $voucher = $this->closing->post($period);
+        } catch (\DomainException $e) {
+            return back()->with('error', '期末结转失败：' . $e->getMessage());
+        }
+
+        if (! $voucher) {
+            return back()->with('error', '本期没有损益发生额，无需结转。');
+        }
+
+        return back()->with('success', sprintf('期间 %s 已结转损益，凭证 %s。', $period->period_code, $voucher->voucher_no));
+    }
+
+    /**
+     * 反结账：撤销结转凭证并重新开放期间（演示/纠错用，需 finance.gl.manage）。
+     */
+    public function periodReopen(GlPeriod $period)
+    {
+        if (! $period->isClosed()) {
+            return back()->with('error', '该期间未结账，无需反结账。');
+        }
+
+        $this->closing->reopen($period);
+
+        return back()->with('success', '期间 ' . $period->period_code . ' 已反结账（结转凭证已撤销）。');
     }
 
     /* ---------- 记账凭证 ---------- */
@@ -374,7 +427,8 @@ class GlController extends Controller
         $expenseTotal = 0.0;
 
         if ($period) {
-            $current = $this->movementByAccount($period->start_date->toDateString(), $period->end_date->toDateString());
+            // 利润表必须排除期末结转凭证，否则收入/费用被结转分录抵消，利润会显示为 0
+            $current = $this->movementByAccount($period->start_date->toDateString(), $period->end_date->toDateString(), true);
 
             foreach (GlAccount::whereIn('account_type', ['income', 'expense'])->orderBy('account_code')->get() as $account) {
                 $code = $account->account_code;
@@ -400,9 +454,10 @@ class GlController extends Controller
         }
 
         $periods = GlPeriod::orderByDesc('period_code')->get();
+        $closing = $period ? $this->closing->existing($period) : null;
 
         return view('erp::finance.gl.income-statement', compact(
-            'period', 'periods', 'income', 'expense', 'incomeTotal', 'expenseTotal'
+            'period', 'periods', 'income', 'expense', 'incomeTotal', 'expenseTotal', 'closing'
         ));
     }
 
@@ -412,16 +467,23 @@ class GlController extends Controller
      *
      * @return array<string, array{debit: float, credit: float}>
      */
-    private function movementByAccount(string $from, ?string $to): array
+    private function movementByAccount(string $from, ?string $to, bool $excludeClosing = false): array
     {
         $query = GlVoucherLine::query()
             ->join('gl_vouchers', 'gl_vouchers.id', '=', 'gl_voucher_lines.voucher_id')
             ->where('gl_vouchers.status', 'posted');
 
+        if ($excludeClosing) {
+            $query->where(fn ($q) => $q->whereNull('gl_vouchers.source_type')
+                ->orWhere('gl_vouchers.source_type', '<>', GlClosingService::SOURCE));
+        }
+
+        // v2.1 起 gl_vouchers.voucher_date 为 datetime，字符串直接比 'YYYY-MM-DD' 会漏掉末日凭证，
+        // 因此边界统一补全时间部分（SQLite / MySQL 行为一致）。
         if ($to === null) {
-            $query->where('gl_vouchers.voucher_date', '<', $from);
+            $query->where('gl_vouchers.voucher_date', '<', $from . ' 00:00:00');
         } else {
-            $query->whereBetween('gl_vouchers.voucher_date', [$from, $to]);
+            $query->whereBetween('gl_vouchers.voucher_date', [$from . ' 00:00:00', $to . ' 23:59:59']);
         }
 
         $rows = $query->selectRaw('gl_voucher_lines.account_code as code, SUM(gl_voucher_lines.debit) as debit, SUM(gl_voucher_lines.credit) as credit')

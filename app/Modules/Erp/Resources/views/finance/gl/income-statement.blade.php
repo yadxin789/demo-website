@@ -73,8 +73,20 @@
             </tfoot>
         </table>
     </div>
-    <div class="card-footer text-muted small">
-        口径：只统计已过账凭证的本期发生额；收入按贷方净额、成本费用按借方净额取数。
+    <div class="card-footer text-muted small d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span>
+            口径：只统计已过账凭证的本期发生额；收入按贷方净额、成本费用按借方净额取数；已排除期末结转凭证。
+        </span>
+        @if ($period)
+            @if ($closing)
+            <span>
+                期末结转：<a href="{{ route('erp.finance.gl.vouchers.show', $closing) }}" class="font-monospace">{{ $closing->voucher_no }}</a>
+                已结转至本年利润（3103）
+            </span>
+            @else
+            <span>期末结转：本期损益尚未结转到本年利润（{{ $period->isClosed() ? '期间已结账但无损益发生额' : '开放期间，可到「会计期间」执行期末结转' }}）</span>
+            @endif
+        @endif
     </div>
 </div>
 @endunless

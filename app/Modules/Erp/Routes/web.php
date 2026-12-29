@@ -586,6 +586,11 @@ Route::middleware(['auth:erp', \App\Modules\Erp\Http\Middleware\SetTenantContext
             Route::post('/periods', [GlController::class, 'periodStore'])->name('periods.store');
             Route::post('/periods/{period}/close', [GlController::class, 'periodClose'])
                 ->whereNumber('period')->name('periods.close');
+            // 期末结转（只结转不结账）与反结账（撤销结转并重新开放）
+            Route::post('/periods/{period}/closing', [GlController::class, 'periodClosing'])
+                ->whereNumber('period')->name('periods.closing');
+            Route::post('/periods/{period}/reopen', [GlController::class, 'periodReopen'])
+                ->whereNumber('period')->name('periods.reopen');
             Route::post('/vouchers', [GlController::class, 'voucherStore'])->name('vouchers.store');
             Route::post('/vouchers/{voucher}/post', [GlController::class, 'voucherPost'])
                 ->whereNumber('voucher')->name('vouchers.post');

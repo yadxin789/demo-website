@@ -4,34 +4,58 @@
 
 @section('content')
 <div class="card mb-3">
-    <div class="card-header">会计期间（结账后该期间不可再录入/过账凭证）</div>
+    <div class="card-header">会计期间（结账 = 先把损益结转到本年利润，再封账；结账后该期间不可再录入/过账凭证）</div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
-                <tr><th>期间</th><th>开始</th><th>结束</th><th>状态</th><th>结账人</th><th>结账时间</th><th>操作</th></tr>
+                <tr><th>期间</th><th>开始</th><th>结束</th><th>状态</th><th>期末结转</th><th>结账人</th><th>结账时间</th><th>操作</th></tr>
             </thead>
             <tbody>
                 @forelse ($periods as $p)
+                @php($closing = $closings[$p->id] ?? null)
                 <tr>
                     <td class="font-monospace">{{ $p->period_code }}</td>
                     <td>{{ $p->start_date->format('Y-m-d') }}</td>
                     <td>{{ $p->end_date->format('Y-m-d') }}</td>
                     <td><span class="badge bg-{{ $p->isClosed() ? 'secondary' : 'success' }}">{{ $p->isClosed() ? '已结账' : '开放' }}</span></td>
+                    <td>
+                        @if ($closing)
+                            <a href="{{ route('erp.finance.gl.vouchers.show', $closing) }}" class="font-monospace">{{ $closing->voucher_no }}</a>
+                            <span class="badge bg-success ms-1">已结转</span>
+                        @elseif ($p->isClosed())
+                            <span class="text-muted small">无损益，无需结转</span>
+                        @else
+                            <span class="text-muted small">未结转</span>
+                        @endif
+                    </td>
                     <td>{{ $p->closed_by ?? '-' }}</td>
                     <td>{{ $p->closed_at?->format('Y-m-d H:i') ?? '-' }}</td>
                     <td>
-                        @if (! $p->isClosed())
-                            @can('finance.gl.manage')
-                            <form method="POST" action="{{ route('erp.finance.gl.periods.close', $p) }}" class="d-inline" onsubmit="return confirm('确认结账？结账后不可再录入该期间凭证。')">
+                        @can('finance.gl.manage')
+                            @if (! $p->isClosed())
+                            <div class="d-flex gap-1">
+                                <form method="POST" action="{{ route('erp.finance.gl.periods.closing', $p) }}" onsubmit="return confirm('确认期末结转？将把本期损益结转到本年利润。')">
+                                    @csrf
+                                    <button class="btn btn-sm btn-outline-primary" @disabled($closing !== null)>期末结转</button>
+                                </form>
+                                <form method="POST" action="{{ route('erp.finance.gl.periods.close', $p) }}" onsubmit="return confirm('确认结账？会先结转损益再封账，之后不可再录入该期间凭证。')">
+                                    @csrf
+                                    <button class="btn btn-sm btn-outline-danger">结账</button>
+                                </form>
+                            </div>
+                            @else
+                            <form method="POST" action="{{ route('erp.finance.gl.periods.reopen', $p) }}" onsubmit="return confirm('确认反结账？将撤销本期结转凭证并重新开放期间。')">
                                 @csrf
-                                <button class="btn btn-sm btn-outline-danger">结账</button>
+                                <button class="btn btn-sm btn-outline-secondary">反结账</button>
                             </form>
-                            @endcan
-                        @endif
+                            @endif
+                        @else
+                            <span class="text-muted small">—</span>
+                        @endcan
                     </td>
                 </tr>
                 @empty
-                <tr><td colspan="7" class="text-center text-muted py-4">暂无会计期间</td></tr>
+                <tr><td colspan="8" class="text-center text-muted py-4">暂无会计期间</td></tr>
                 @endforelse
             </tbody>
         </table>

@@ -52,9 +52,15 @@
                 <div class="text-muted small">来源单据</div>
                 <div>
                     @if ($voucher->source_type)
-                        <span class="badge bg-info text-dark me-1">业务单据自动记账</span>
-                        {{ \App\Modules\Erp\Services\GlPostingService::TYPES[$voucher->source_type] ?? $voucher->source_type }}
-                        <span class="font-monospace">{{ $voucher->source_no }}</span>
+                        @if ($voucher->source_type === \App\Modules\Erp\Services\GlClosingService::SOURCE)
+                            <span class="badge bg-warning text-dark me-1">期末结转自动生成</span>
+                            会计期间 <span class="font-monospace">{{ $voucher->source_no }}</span>
+                            <a href="{{ route('erp.finance.gl.periods') }}" class="small ms-1">查看会计期间</a>
+                        @else
+                            <span class="badge bg-info text-dark me-1">业务单据自动记账</span>
+                            {{ \App\Modules\Erp\Services\GlPostingService::TYPES[$voucher->source_type] ?? $voucher->source_type }}
+                            <span class="font-monospace">{{ $voucher->source_no }}</span>
+                        @endif
                     @else
                         <span class="badge bg-secondary me-1">手工录入</span>
                         <span class="text-muted">非业务单据生成</span>

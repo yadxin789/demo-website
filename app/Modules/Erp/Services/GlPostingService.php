@@ -47,6 +47,7 @@ class GlPostingService
         self::TYPE_PAYMENT => '收付款',
         self::TYPE_GOODS_RECEIPT => '采购入库',
         self::TYPE_SHIPMENT => '销售出库',
+        'period_close' => '期末结转',
     ];
 
     /**
